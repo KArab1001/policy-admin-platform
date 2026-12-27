@@ -1,0 +1,65 @@
+export type Row = Record<string, any>;
+export type Q = <T = Row>(sql: string, params?: unknown[]) => Promise<T[]>;
+type Driver = { query: Q; tx: <T>(fn: (q: Q) => Promise<T>) => Promise<T> };
+
+const SCHEMA = `
+create table if not exists customers (id text primary key, business text not null, owner text not null, email text not null, created_at text not null);
+create table if not exists policies (id text primary key, number text not null unique, customer_id text not null references customers(id),
+  start_date text not null, end_date text not null, status text not null, cancelled_on text, created_at text not null);
+create table if not exists coverages (id text primary key, policy_id text not null references policies(id), product text not null, name text not null,
+  insured_value integer not null, rate_bps integer not null, annual integer not null, effective_date text not null, created_at text not null);
+create table if not exists payments (id text primary key, policy_id text not null references policies(id), direction text not null, amount integer not null check (amount > 0),
+  status text not null, provider text not null, session_id text, provider_ref text, refund_of text references payments(id), created_at text not null, updated_at text not null);
+create table if not exists ledger (seq bigserial primary key, id text not null unique, policy_id text not null references policies(id), coverage_id text references coverages(id),
+  type text not null, amount integer not null, title text not null, reason text, calc jsonb, corrects_id text references ledger(id),
+  payment_id text unique references payments(id), actor text not null, created_at text not null);
+create table if not exists payment_entries (payment_id text not null references payments(id), entry_id text not null references ledger(id), primary key (payment_id, entry_id));
+create table if not exists events (seq bigserial primary key, policy_id text not null references policies(id), title text not null, detail text not null, actor text not null, created_at text not null);
+create table if not exists integration_log (seq bigserial primary key, external_id text unique, provider text not null, mode text not null, action text not null,
+  status text not null, detail text not null, policy_id text, created_at text not null);
+create or replace function ledger_is_append_only() returns trigger as $$ begin raise exception 'ledger entries cannot be edited'; end $$ language plpgsql;
+drop trigger if exists ledger_no_update on ledger;
+create trigger ledger_no_update before update on ledger for each row execute function ledger_is_append_only();
+`;
+
+async function connect(): Promise<Driver> {
+  if (process.env.DATABASE_URL) {
+    const { default: pg } = await import("pg");
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      await client.query("select pg_advisory_xact_lock(727401)");
+      await client.query(SCHEMA);
+      await client.query("commit");
+    } catch (e) { await client.query("rollback"); throw e; } finally { client.release(); }
+    return {
+      query: async (s, p) => (await pool.query(s, p as any[])).rows as any,
+      tx: async (fn) => {
+        const c = await pool.connect();
+        try {
+          await c.query("begin");
+          const out = await fn(async (s, p) => (await c.query(s, p as any[])).rows as any);
+          await c.query("commit");
+          return out;
+        } catch (e) { await c.query("rollback"); throw e; } finally { c.release(); }
+      },
+    };
+  }
+  if (process.env.VERCEL) throw new Error("DATABASE_URL is not set. Connect a Postgres database to this project.");
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { mkdirSync } = await import("node:fs");
+  const dir = process.env.PGLITE_DIR ?? ".data/pg";
+  if (!dir.startsWith("memory:")) mkdirSync(dir, { recursive: true });
+  const db = await PGlite.create(dir);
+  await db.exec(SCHEMA);
+  return {
+    query: async (s, p) => (await db.query(s, p as any[])).rows as any,
+    tx: (fn) => db.transaction((t) => fn(async (s, p) => (await t.query(s, p as any[])).rows as any)) as any,
+  };
+}
+
+const g = globalThis as unknown as { __poise?: Promise<Driver> };
+const driver = () => (g.__poise ??= connect().catch((e) => { g.__poise = undefined; throw e; }));
+export const query: Q = async (s, p) => (await driver()).query(s, p) as any;
+export const tx = async <T>(fn: (q: Q) => Promise<T>): Promise<T> => (await driver()).tx(fn);

@@ -1,0 +1,15 @@
+# Decision log
+
+**27 Dec 2026: Track 1, for beauty studios.** I wanted to show that women-led industries are serious insurance customers, and Corgi's new carrier is reported to be targeting salons.
+
+**27 Dec 2026: Property and equipment, not car insurance.** I looked at auto first because so many people need it. In 2025, US commercial auto ran at a combined ratio of about 102.6% (a loss), while commercial property ran at about 79.6% (AM Best figures). Studios also keep buying equipment, which means mid-term changes.
+
+**27 Dec 2026: Corrections are new lines, never edits.** The customer already saw and paid the original charge. Changing it would hide what happened.
+
+**27 Dec 2026: The preview and the saved result share one calculation file.** The broker should never see one price and save another.
+
+**27 Dec 2026: Each payment records which lines it settled.** That lets anyone trace an amount to its action and its payment.
+
+**27 Dec 2026: Pro-rata cancellation, no fee.** It is the easiest rule for a customer to check. A real product would follow state rules.
+
+**27 Dec 2026: Left out claims, renewals and commissions.** The core workflow and the correction scenario came first.

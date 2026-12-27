@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { annualPremium, daysBetween, isDate, priceCancel, priceCharge, priceCorrection, proRata, termEnd } from "../lib/pricing.ts";
+
+const termStart = "2026-10-28", end = termEnd(termStart);
+test("a normal term is 365 days, a leap term is 366", () => {
+  assert.equal(daysBetween(termStart, end), 365);
+  assert.equal(daysBetween("2027-03-01", termEnd("2027-03-01")), 366);
+});
+test("a $40,000 laser costs $1,460 a year, or $4 a day", () => {
+  assert.equal(annualPremium(4_000_000, 365), 146_000);
+  assert.equal(proRata(146_000, 1, 365), 400);
+});
+test("starting a week earlier adds exactly seven days", () => {
+  const c = priceCharge({ insuredValue: 4_000_000, rateBps: 365, from: "2026-12-06", termStart, termEnd: end });
+  const x = priceCorrection({ annual: c.annual, billed: c.amount, oldFrom: "2026-12-06", newFrom: "2026-11-29", termStart, termEnd: end });
+  assert.equal(x.newDays - x.oldDays, 7);
+  assert.equal(x.amount, 2_800);
+});
+test("starting later gives money back", () => {
+  const x = priceCorrection({ annual: 146_000, billed: 130_400, oldFrom: "2026-12-06", newFrom: "2026-12-16", termStart, termEnd: end });
+  assert.equal(x.amount, -4_000);
+});
+test("cancelling keeps only the days used", () => {
+  assert.equal(priceCancel({ annual: 146_000, billed: 146_000, from: termStart, cancelOn: "2026-11-07", termStart, termEnd: end }).amount, -142_000);
+  assert.equal(priceCancel({ annual: 146_000, billed: 146_000, from: termStart, cancelOn: termStart, termStart, termEnd: end }).amount, -146_000);
+});
+test("impossible dates are rejected", () => {
+  assert.equal(isDate("2026-02-30"), false);
+  assert.equal(isDate("2026-02-28"), true);
+});

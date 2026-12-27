@@ -1,0 +1,308 @@
+import { randomUUID } from "node:crypto";
+import { query, tx, type Q, type Row } from "./db.ts";
+import { log, notify, stripe } from "./integrations.ts";
+import { PRODUCTS, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, termEnd, type Calc, type ProductKey } from "./pricing.ts";
+
+/** A mistake the user can fix. Its message is safe to show. */
+export class UserError extends Error {}
+function must(ok: unknown, msg: string): asserts ok { if (!ok) throw new UserError(msg); }
+const id = (p: string) => `${p}_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+const now = () => new Date().toISOString();
+export const today = () => now().slice(0, 10);
+
+export type Entry = { id: string; policy_id: string; coverage_id: string | null; type: string; amount: number; title: string; reason: string | null; calc: Calc | null; corrects_id: string | null; payment_id: string | null; actor: string; created_at: string };
+export type Payment = { id: string; policy_id: string; direction: "payment" | "refund"; amount: number; status: string; provider: string; session_id: string | null; provider_ref: string | null; refund_of: string | null; created_at: string; updated_at: string };
+
+const sum = (rows: { amount: number }[]) => rows.reduce((t, r) => t + r.amount, 0);
+const balanceOf = async (q: Q, policyId: string) => sum(await q<Entry>("select amount from ledger where policy_id=$1", [policyId]));
+const billedFor = async (q: Q, coverageId: string) => sum(await q<Entry>("select amount from ledger where coverage_id=$1", [coverageId]));
+
+/** Every write takes this lock first, so two clicks can never calculate from the same stale balance. */
+async function lockPolicy(q: Q, policyId: string) {
+  const [p] = await q("select * from policies where id=$1 for update", [policyId]);
+  must(p, "That policy no longer exists.");
+  return p;
+}
+async function post(q: Q, e: { policyId: string; coverageId?: string; type: string; amount: number; title: string; reason?: string; calc?: Calc; correctsId?: string; paymentId?: string; actor: string; at?: string }) {
+  const eid = id("led");
+  await q(`insert into ledger (id,policy_id,coverage_id,type,amount,title,reason,calc,corrects_id,payment_id,actor,created_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [eid, e.policyId, e.coverageId ?? null, e.type, e.amount, e.title, e.reason ?? null, e.calc ? JSON.stringify(e.calc) : null, e.correctsId ?? null, e.paymentId ?? null, e.actor, e.at ?? now()]);
+  return eid;
+}
+const event = (q: Q, policyId: string, title: string, detail: string, actor: string, at = now()) =>
+  q("insert into events (policy_id,title,detail,actor,created_at) values ($1,$2,$3,$4,$5)", [policyId, title, detail, actor, at]);
+
+function checkValue(cents: number) {
+  must(Number.isInteger(cents) && cents >= 100_000 && cents <= 500_000_000, "Insured value must be between $1,000 and $5,000,000.");
+}
+
+async function insertCoverage(q: Q, policy: Row, product: ProductKey, name: string, insuredValue: number, from: string, actor: string, at?: string) {
+  const { rateBps } = { rateBps: PRODUCTS[product].rateBps };
+  const calc = priceCharge({ insuredValue, rateBps, from, termStart: policy.start_date, termEnd: policy.end_date });
+  const cid = id("cov");
+  await q("insert into coverages (id,policy_id,product,name,insured_value,rate_bps,annual,effective_date,created_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+    [cid, policy.id, product, name, insuredValue, rateBps, calc.annual, from, at ?? now()]);
+  await post(q, { policyId: policy.id, coverageId: cid, type: "charge", amount: calc.amount, title: `${name} premium`, calc, actor, at });
+  return { cid, calc };
+}
+
+async function insertPolicy(q: Q, i: { business: string; owner: string; email: string; start: string; insuredValue: number }, at?: string) {
+  const customerId = id("cus"), policyId = id("pol"), end = termEnd(i.start), when = at ?? now();
+  await q("insert into customers values ($1,$2,$3,$4,$5)", [customerId, i.business, i.owner, i.email, when]);
+  const policy = { id: policyId, number: "POI-" + randomUUID().slice(0, 6).toUpperCase(), start_date: i.start, end_date: end };
+  await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at) values ($1,$2,$3,$4,$5,'active',$6)", [policyId, policy.number, customerId, i.start, end, when]);
+  const { calc } = await insertCoverage(q, policy, "studio", PRODUCTS.studio.label, i.insuredValue, i.start, "Broker", at);
+  await event(q, policyId, "Policy issued", `${money(i.insuredValue)} of studio property, ${niceDate(i.start)} to ${niceDate(end)}. Premium ${money(calc.amount)}.`, "Broker", at);
+  return { policy, calc };
+}
+
+export async function issuePolicy(i: { business: string; owner: string; email: string; start: string; insuredValue: number }) {
+  must(i.business.trim() && i.owner.trim(), "Add the studio name and the owner's name.");
+  must(/^\S+@\S+\.\S+$/.test(i.email), "That email address doesn't look right.");
+  must(isDate(i.start), "Choose a valid start date.");
+  must(Math.abs(daysBetween(today(), i.start)) <= 365, "Start date must be within a year of today.");
+  checkValue(i.insuredValue);
+  const { policy, calc } = await tx((q) => insertPolicy(q, i));
+  await notify(policy.id, "Your Poise policy is ready", `Hi ${i.owner}, ${i.business} is covered from ${niceDate(i.start)}. Your premium is ${money(calc.amount)}.`);
+  return policy.id;
+}
+
+export async function addCoverage(policyId: string, i: { product: ProductKey; name: string; insuredValue: number; from: string }) {
+  must(i.product in PRODUCTS && i.product !== "studio", "Choose a type of cover.");
+  must(i.name.trim(), "Give the new cover a name.");
+  checkValue(i.insuredValue);
+  const calc = await tx(async (q) => {
+    const p = await lockPolicy(q, policyId);
+    must(p.status === "active", "This policy is cancelled, so cover can't be added.");
+    checkInTerm(p, i.from);
+    const r = await insertCoverage(q, p, i.product, i.name.trim(), i.insuredValue, i.from, "Broker");
+    await event(q, policyId, "Cover added", `${i.name.trim()}, ${money(i.insuredValue)}, from ${niceDate(i.from)}. ${money(r.calc.amount)} for ${plural(r.calc.days, "day")}.`, "Broker");
+    return r.calc;
+  });
+  await notify(policyId, `${i.name.trim()} is now covered`, `Cover starts ${niceDate(i.from)}. The extra premium is ${money(calc.amount)} for the ${plural(calc.days, "day")} left on your policy.`);
+}
+
+function checkInTerm(p: Row, d: string) {
+  must(isDate(d), "Choose a valid date.");
+  must(d >= p.start_date && d < p.end_date, `The date must be between ${niceDate(p.start_date)} and ${niceDate(addDays(p.end_date, -1))}.`);
+}
+
+export async function correctDate(policyId: string, coverageId: string, newFrom: string, reason: string) {
+  must(reason.trim(), "Say why the date is changing. The customer will see it.");
+  const calc = await tx(async (q) => {
+    const p = await lockPolicy(q, policyId);
+    must(p.status === "active", "This policy is cancelled, so its dates are locked.");
+    checkInTerm(p, newFrom);
+    const [c] = await q("select * from coverages where id=$1 and policy_id=$2", [coverageId, policyId]);
+    must(c, "That cover isn't on this policy.");
+    must(c.product !== "studio", "The main cover always starts with the policy.");
+    must(c.effective_date !== newFrom, "That's already the start date.");
+    const calc = priceCorrection({ annual: c.annual, billed: await billedFor(q, coverageId), oldFrom: c.effective_date, newFrom, termStart: p.start_date, termEnd: p.end_date });
+    const [original] = await q<Entry>("select id from ledger where coverage_id=$1 and type='charge'", [coverageId]);
+    await q("update coverages set effective_date=$1 where id=$2", [newFrom, coverageId]);
+    await post(q, { policyId, coverageId, type: "correction", amount: calc.amount, title: `${c.name} date correction`, reason: reason.trim(), calc, correctsId: original.id, actor: "Broker" });
+    await event(q, policyId, "Start date corrected", `${c.name}: ${niceDate(calc.oldFrom)} changed to ${niceDate(newFrom)}. ${calc.amount >= 0 ? money(calc.amount) + " more" : money(-calc.amount) + " less"}. Reason: ${reason.trim()}`, "Broker");
+    return calc;
+  });
+  await notify(policyId, "We corrected a date on your policy", `Your cover started ${niceDate(newFrom)}, not ${niceDate(calc.oldFrom)}. ${calc.amount >= 0 ? `That adds ${money(calc.amount)}.` : `That takes off ${money(-calc.amount)}.`}`);
+}
+
+export async function cancelPolicy(policyId: string, cancelOn: string, reason: string) {
+  must(reason.trim(), "Add a reason for cancelling.");
+  const credit = await tx(async (q) => {
+    const p = await lockPolicy(q, policyId);
+    must(p.status === "active", "This policy is already cancelled.");
+    checkInTerm(p, cancelOn);
+    let total = 0;
+    for (const c of await q("select * from coverages where policy_id=$1 order by created_at", [policyId])) {
+      const calc = priceCancel({ annual: c.annual, billed: await billedFor(q, c.id), from: c.effective_date, cancelOn, termStart: p.start_date, termEnd: p.end_date });
+      const [original] = await q<Entry>("select id from ledger where coverage_id=$1 and type='charge'", [c.id]);
+      if (calc.amount !== 0) await post(q, { policyId, coverageId: c.id, type: "cancellation", amount: calc.amount, title: `${c.name} unused cover`, reason: reason.trim(), calc, correctsId: original.id, actor: "Broker" });
+      total += calc.amount;
+    }
+    await q("update policies set status='cancelled', cancelled_on=$1 where id=$2", [cancelOn, policyId]);
+    await event(q, policyId, "Policy cancelled", `Cover ends ${niceDate(cancelOn)}. ${money(-total)} credited for unused days. Reason: ${reason.trim()}`, "Broker");
+    return total;
+  });
+  await notify(policyId, "Your policy has been cancelled", `Cover ends ${niceDate(cancelOn)}. We credited ${money(-credit)} for the days you won't use.`);
+}
+
+async function linkOpenEntries(q: Q, paymentId: string, policyId: string) {
+  await q(`insert into payment_entries (payment_id, entry_id)
+    select $1, l.id from ledger l where l.policy_id=$2 and l.payment_id is null and l.amount<>0
+    and not exists (select 1 from payment_entries pe join payments p on p.id=pe.payment_id where pe.entry_id=l.id and p.status='succeeded')`, [paymentId, policyId]);
+}
+
+/** Moves a payment to its final state exactly once, however many times it is told to. */
+export async function settle(paymentId: string, status: "succeeded" | "failed" | "expired", ref?: string | null) {
+  const done = await tx(async (q) => {
+    const [found] = await q<Payment>("select policy_id from payments where id=$1", [paymentId]);
+    if (!found) return null;
+    await lockPolicy(q, found.policy_id);
+    const [p] = await q<Payment>("select * from payments where id=$1", [paymentId]);
+    if (p.status === "succeeded" || p.status === status) return null;
+    if (p.status === "expired" && status === "failed") return null;
+    await q("update payments set status=$1, provider_ref=coalesce($2,provider_ref), updated_at=$3 where id=$4", [status, ref ?? null, now(), paymentId]);
+    const out = p.direction === "refund";
+    if (status === "succeeded") {
+      await post(q, { policyId: p.policy_id, type: p.direction, amount: out ? p.amount : -p.amount, title: out ? "Refund sent" : "Payment received", paymentId, actor: p.provider === "stripe" ? "Stripe" : "Simulated" });
+      await event(q, p.policy_id, out ? "Refund sent" : "Payment received", money(p.amount), p.provider === "stripe" ? "Stripe" : "Simulated");
+    } else if (status === "failed") {
+      await event(q, p.policy_id, out ? "Refund failed" : "Payment failed", `${money(p.amount)}. Nothing was ${out ? "sent" : "taken"}.`, p.provider === "stripe" ? "Stripe" : "Simulated");
+    }
+    return p;
+  });
+  if (done && status === "succeeded")
+    await notify(done.policy_id, done.direction === "refund" ? "Your refund is on its way" : "Payment received, thank you", `${money(done.amount)}. Open your statement to see exactly what it covers.`);
+  return Boolean(done);
+}
+
+/** Asks Stripe what really happened. Used on return from checkout, so a late webhook doesn't matter. */
+export async function syncSession(paymentId: string) {
+  const [p] = await query<Payment>("select * from payments where id=$1", [paymentId]);
+  const s = stripe();
+  if (!p || !s || !p.session_id || p.status === "succeeded") return p ?? null;
+  const session = await s.checkout.sessions.retrieve(p.session_id);
+  if (session.payment_status === "paid") await settle(p.id, "succeeded", String(session.payment_intent));
+  else if (session.status === "expired") await settle(p.id, "expired");
+  return (await query<Payment>("select * from payments where id=$1", [paymentId]))[0];
+}
+
+export async function startPayment(policyId: string, origin: string): Promise<string> {
+  const s = stripe();
+  // Close earlier unfinished checkouts so the same bill can't be paid twice.
+  for (const old of await query<Payment>("select * from payments where policy_id=$1 and direction='payment' and status in ('pending','failed')", [policyId])) {
+    if (old.provider === "stripe" && s && old.session_id) {
+      const fresh = await syncSession(old.id);
+      if (fresh?.status === "succeeded" || fresh?.status === "expired") continue;
+      await s.checkout.sessions.expire(old.session_id);
+    }
+    if (old.status === "pending") await settle(old.id, "expired");
+  }
+  const provider = s ? "stripe" : "simulated";
+  const pay = await tx(async (q) => {
+    const p = await lockPolicy(q, policyId);
+    const amount = await balanceOf(q, policyId);
+    must(amount > 0, "There's nothing to pay right now.");
+    must(amount >= 50, `${money(amount)} is below the $0.50 card minimum, so it carries over to your next bill.`);
+    const pid = id("pay");
+    await q("insert into payments (id,policy_id,direction,amount,status,provider,created_at,updated_at) values ($1,$2,'payment',$3,'pending',$4,$5,$5)", [pid, policyId, amount, provider, now()]);
+    await linkOpenEntries(q, pid, policyId);
+    return { pid, amount, number: p.number };
+  });
+  if (!s) return `/pay/${pay.pid}`;
+  try {
+    const session = await s.checkout.sessions.create({
+      mode: "payment",
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: pay.amount, product_data: { name: `Poise policy ${pay.number}` } } }],
+      metadata: { payment_id: pay.pid },
+      payment_intent_data: { metadata: { payment_id: pay.pid } },
+      success_url: `${origin}/pay/return?p=${pay.pid}`,
+      cancel_url: `${origin}/policies/${policyId}`,
+    }, { idempotencyKey: pay.pid });
+    await query("update payments set session_id=$1 where id=$2", [session.id, pay.pid]);
+    await log({ externalId: session.id, provider: "stripe", mode: "sandbox", action: "checkout session created", status: "pending", detail: money(pay.amount), policyId });
+    return session.url!;
+  } catch (e) {
+    console.error("stripe checkout failed", e);
+    await settle(pay.pid, "failed");
+    throw new UserError("Stripe couldn't open the checkout. Nothing was charged. Please try again.");
+  }
+}
+
+export async function sendRefund(policyId: string) {
+  const refunds = await tx(async (q) => {
+    await lockPolicy(q, policyId);
+    const waiting = sum(await q<Payment>("select amount from payments where policy_id=$1 and direction='refund' and status='pending'", [policyId]));
+    let due = -(await balanceOf(q, policyId)) - waiting;
+    must(due > 0, waiting ? "A refund is already on its way." : "There's no refund due.");
+    const made: Payment[] = [];
+    // Newest payment first, never more than each payment has left.
+    for (const p of await q<Payment>("select * from payments where policy_id=$1 and direction='payment' and status='succeeded' order by created_at desc", [policyId])) {
+      const used = sum(await q<Payment>("select amount from payments where refund_of=$1 and status in ('pending','succeeded')", [p.id]));
+      const amount = Math.min(due, p.amount - used);
+      if (amount <= 0) continue;
+      const rid = id("ref");
+      await q("insert into payments (id,policy_id,direction,amount,status,provider,refund_of,created_at,updated_at) values ($1,$2,'refund',$3,'pending',$4,$5,$6,$6)", [rid, policyId, amount, p.provider, p.id, now()]);
+      made.push({ ...p, id: rid, amount });
+      due -= amount;
+      if (!due) break;
+    }
+    must(due === 0, "The refund is larger than the payments we hold. Check the statement.");
+    for (const r of made) await linkOpenEntries(q, r.id, policyId);
+    return made;
+  });
+  let failed = false;
+  for (const r of refunds) {
+    if (r.provider !== "stripe") {
+      await log({ provider: "stripe", mode: "simulated", action: "refund", status: "succeeded", detail: money(r.amount), policyId });
+      await settle(r.id, "succeeded", "sim_" + r.id.slice(4));
+      continue;
+    }
+    try {
+      const s = stripe();
+      if (!s) throw new Error("Stripe key missing for a Stripe payment");
+      const res = await s.refunds.create({ payment_intent: r.provider_ref!, amount: r.amount, metadata: { payment_id: r.id } }, { idempotencyKey: r.id });
+      await log({ externalId: res.id, provider: "stripe", mode: "sandbox", action: "refund", status: res.status ?? "unknown", detail: money(r.amount), policyId });
+      if (res.status === "succeeded") await settle(r.id, "succeeded", res.id);
+      else if (res.status === "failed" || res.status === "canceled") { failed = true; await settle(r.id, "failed", res.id); }
+    } catch (e) {
+      console.error("stripe refund failed", e);
+      failed = true;
+      await settle(r.id, "failed");
+    }
+  }
+  must(!failed, "Stripe couldn't complete the refund. It's still owed, so you can try again.");
+}
+
+export async function getPolicy(policyId: string) {
+  const [policy] = await query("select p.*, c.business, c.owner, c.email from policies p join customers c on c.id=p.customer_id where p.id=$1", [policyId]);
+  if (!policy) return null;
+  const [coverages, ledger, payments, links, events] = await Promise.all([
+    query("select * from coverages where policy_id=$1 order by created_at, id", [policyId]),
+    query<Entry>("select * from ledger where policy_id=$1 order by seq", [policyId]),
+    query<Payment>("select * from payments where policy_id=$1 order by created_at", [policyId]),
+    query("select pe.* from payment_entries pe join payments p on p.id=pe.payment_id where p.policy_id=$1", [policyId]),
+    query("select * from events where policy_id=$1 order by seq desc", [policyId]),
+  ]);
+  const billed = (cid: string) => sum(ledger.filter((l) => l.coverage_id === cid));
+  return { policy, coverages: coverages.map((c) => ({ ...c, billed: billed(c.id) }) as Row), ledger, payments, links, events, balance: sum(ledger) };
+}
+
+export async function listPolicies(customerId?: string) {
+  const rows = await query(`select p.*, c.business, c.owner from policies p join customers c on c.id=p.customer_id ${customerId ? "where c.id=$1" : ""} order by p.created_at desc, p.id`, customerId ? [customerId] : []);
+  const entries = await query<Entry>("select policy_id, type, amount from ledger");
+  return rows.map((p) => {
+    const mine = entries.filter((e) => e.policy_id === p.id);
+    const cash = mine.filter((e) => e.type === "payment" || e.type === "refund");
+    return { ...p, premium: sum(mine) - sum(cash), collected: -sum(cash), balance: sum(mine) } as Row;
+  });
+}
+
+export const listCustomers = () => query("select id, business, owner from customers order by created_at, id");
+
+/** Fictional demo data. Past payments here are marked simulated because no processor ever saw them. */
+export async function resetDemo(onlyIfEmpty = false) {
+  await tx(async (q) => {
+    if (process.env.DATABASE_URL) await q("select pg_advisory_xact_lock(727402)");
+    if (onlyIfEmpty && (await q("select 1 from customers limit 1")).length) return;
+    for (const t of ["payment_entries", "ledger", "payments", "events", "coverages", "policies", "customers"]) await q(`delete from ${t}`);
+    const t0 = today(), at = (n: number, h = 10) => `${addDays(t0, -n)}T${String(h).padStart(2, "0")}:00:00.000Z`;
+    const paid = async (policyId: string, amount: number, when: string) => {
+      const pid = id("pay");
+      await q("insert into payments (id,policy_id,direction,amount,status,provider,provider_ref,created_at,updated_at) values ($1,$2,'payment',$3,'succeeded','simulated','demo data',$4,$4)", [pid, policyId, amount, when]);
+      await q("insert into payment_entries select $1, id from ledger where policy_id=$2 and payment_id is null and id not in (select entry_id from payment_entries)", [pid, policyId]);
+      await post(q, { policyId, type: "payment", amount: -amount, title: "Payment received", paymentId: pid, actor: "Demo data", at: when });
+      await event(q, policyId, "Payment received", money(amount), "Demo data", when);
+    };
+    const amara = await insertPolicy(q, { business: "Amara Skin Studio", owner: "Amara Bello", email: "amara@example.com", start: addDays(t0, -60), insuredValue: 12_000_000 }, at(60, 9));
+    await paid(amara.policy.id, amara.calc.amount, at(60));
+    const from = addDays(t0, -21);
+    const laser = await insertCoverage(q, amara.policy, "device", "Laser machine", 4_000_000, from, "Broker", at(21, 9));
+    await event(q, amara.policy.id, "Cover added", `Laser machine, ${money(4_000_000)}, from ${niceDate(from)}. ${money(laser.calc.amount)} for ${plural(laser.calc.days, "day")}.`, "Broker", at(21, 9));
+    await paid(amara.policy.id, laser.calc.amount, at(21));
+    await insertPolicy(q, { business: "Lash Theory", owner: "Mei Tan", email: "mei@example.com", start: addDays(t0, -3), insuredValue: 6_500_000 }, at(3));
+    const nails = await insertPolicy(q, { business: "Second Coat Nails", owner: "Rosa Delgado", email: "rosa@example.com", start: addDays(t0, -120), insuredValue: 9_000_000 }, at(120, 9));
+    await paid(nails.policy.id, nails.calc.amount, at(120));
+  });
+}
