@@ -4,7 +4,7 @@ import { AddCover, Cancel, Go, Rewind } from "@/components/forms";
 import { Statement } from "@/components/statement";
 import { pay, refund } from "@/app/actions";
 import { requireAny } from "@/lib/session";
-import { getPolicy, today } from "@/lib/services";
+import { getPolicy, syncPending, today } from "@/lib/services";
 import { PRODUCTS, money, niceDate, type ProductKey } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 
@@ -12,9 +12,11 @@ const STATUS: Record<string, string> = { pending: "Pending", succeeded: "Success
 
 export default async function Policy({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<any> }) {
   const me = await requireAny();
-  const v = await getPolicy((await params).id);
+  const id = (await params).id;
+  let v = await getPolicy(id);
   if (!v) notFound();
   if (me.role === "holder" && v.policy.customer_id !== me.customerId) redirect("/studio");
+  if (v.payments.some((x) => x.status === "pending")) { await syncPending(id); v = (await getPolicy(id))!; }
   const { policy: p, coverages, ledger, payments, links, events, balance } = v;
   const broker = me.role === "broker", active = p.status === "active", t = today();
   const pol = { id: p.id, start: p.start_date, end: p.end_date, balance };

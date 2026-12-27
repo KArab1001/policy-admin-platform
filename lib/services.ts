@@ -163,9 +163,19 @@ export async function syncSession(paymentId: string) {
   const s = stripe();
   if (!p || !s || !p.session_id || p.status === "succeeded") return p ?? null;
   const session = await s.checkout.sessions.retrieve(p.session_id);
-  if (session.payment_status === "paid") await settle(p.id, "succeeded", String(session.payment_intent));
+  if (session.payment_status === "paid") {
+    await settle(p.id, "succeeded", String(session.payment_intent));
+    await log({ externalId: String(session.payment_intent), provider: "stripe", mode: "sandbox", action: "payment confirmed", status: "succeeded", detail: money(p.amount), policyId: p.policy_id });
+  }
   else if (session.status === "expired") await settle(p.id, "expired");
   return (await query<Payment>("select * from payments where id=$1", [paymentId]))[0];
+}
+
+/** Catches payments made by someone who closed the tab before returning from Stripe. */
+export async function syncPending(policyId: string) {
+  if (!stripe()) return;
+  const waiting = await query<Payment>("select id from payments where policy_id=$1 and direction='payment' and provider='stripe' and status='pending' and session_id is not null", [policyId]);
+  for (const p of waiting) await syncSession(p.id).catch((e) => console.error("stripe sync failed", e));
 }
 
 export async function startPayment(policyId: string, origin: string): Promise<string> {
