@@ -9,7 +9,7 @@ export default async function Home() {
     <main className="door">
       <section className="hello">
         <p className="logo">Poise</p>
-        <h1>Beauty is big business. <em>Insure it like one.</em></h1>
+        <h1>Beauty is in the eye of <em>the insured.</em></h1>
         <p>Property and equipment cover for beauty studios, with a receipt behind every dollar.</p>
       </section>
       <section className="keys" aria-label="Choose a role">
