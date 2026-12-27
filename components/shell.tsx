@@ -9,7 +9,7 @@ export function Shell({ me, name, notice, children }: { me: Session; name?: stri
       <header className="bar">
         <Link href={broker ? "/broker" : "/studio"} className="logo">Poise</Link>
         <nav>
-          {broker && <><Link href="/broker">Policies</Link><Link href="/integrations">Integrations</Link></>}
+          {broker && <><Link href="/broker">Policies</Link><Link href="/operations">Operations</Link><Link href="/integrations">Integrations</Link></>}
           <span className="who">{broker ? "Broker" : name}</span>
           <form action={signOut}><button className="link">Switch role</button></form>
         </nav>

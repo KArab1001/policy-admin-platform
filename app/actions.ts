@@ -95,6 +95,15 @@ export async function simulate(f: FormData) {
     return { to: `/policies/${p.policy_id}`, ok: "Payment received." };
   });
 }
+/** Asks Stripe again and records the payment only if Stripe confirms it. */
+export async function recordMissing(f: FormData) {
+  await requireBroker();
+  await run("/operations", async () => {
+    const p = await s.syncSession(str(f, "paymentId"));
+    if (p?.status !== "succeeded") throw new s.UserError("Stripe doesn't confirm that payment, so nothing was changed.");
+    return { to: "/operations", ok: "Payment recorded." };
+  });
+}
 export async function reset() {
   await requireBroker();
   await run("/broker", async () => { await s.resetDemo(); return { to: "/broker", ok: "Demo data is back to the start." }; });

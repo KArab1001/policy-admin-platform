@@ -34,10 +34,28 @@ Example: a $40,000 laser costs $1,460 a year, which is $4 a day in a 365-day ter
 
 The **Integrations** page shows which mode each service is in, with a log. Payments in the sample data are always simulated.
 
+## Operations
+
+The **Operations** page removes two manual jobs:
+
+- **Needs attention** lists refunds to send, declined cards and unpaid bills, worked out from the ledger.
+- **Money check** compares every payment and refund with Stripe's record and our own statement. If Stripe took a payment that we missed, the broker can record it, and only after Stripe confirms it. It checks the latest 40 payments that Poise knows about. It doesn't search Stripe for payments made elsewhere.
+
+## Code map
+
+| File | Job |
+|---|---|
+| `lib/pricing.ts` | All money rules. No database or clock, so the preview, server and tests share it |
+| `lib/services.ts` | Every change to a policy or payment, each in one database transaction |
+| `lib/operations.ts`, `lib/checks.ts` | To-do list and money check |
+| `lib/integrations.ts` | Stripe and Resend |
+| `tests/` | Pricing, the Corgi scenario, double payments, refunds and money checks. Run on every push |
+
 ## Simplified or left out
 
 - Roles are chosen without a password because this is a public demo. Role and studio access are still checked on the server.
 - One policy term, no renewals, claims, commissions, taxes or instalments.
+- Stripe webhooks are built but not switched on in the demo. Payments are confirmed with Stripe when the customer returns or a policy is opened.
 - Dates use UTC.
 - A cancelled policy cannot be reopened or corrected.
 - A refund that Stripe reports as failed after first succeeding needs manual review.

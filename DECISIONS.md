@@ -16,3 +16,5 @@
 
 **27 Dec 2026: Redesigned to feel at home next to Corgi.** I moved from plum and cherry to orange, charcoal and white, with clean type and one italic accent, so a Corgi reviewer finds it familiar. The dog is an original drawing. Poise doesn't use Corgi's logo, mascot or artwork.
 
+
+**27 Dec 2026: Added an Operations page before any extra insurance features.** The role is about removing manual work. Finding who to chase and checking payments against Stripe are jobs people do by hand, so the app now does them.
