@@ -1,3 +1,4 @@
+import { SpaDog } from "@/components/spa-dog";
 import { enter } from "./actions";
 import { listCustomers, resetDemo } from "@/lib/services";
 export const dynamic = "force-dynamic";
@@ -7,10 +8,11 @@ export default async function Home() {
   const customers = await listCustomers();
   return (
     <main className="door">
+      <header className="top"><p className="logo">Poise</p><span>Insurance for beauty studios</span></header>
       <section className="hello">
-        <p className="logo">Poise</p>
+        <SpaDog />
         <h1>Beauty is in the eye of <em>the insured.</em></h1>
-        <p>Property and equipment cover for beauty studios, with a receipt behind every dollar.</p>
+        <p className="lead">Property and equipment cover for beauty studios, with a receipt behind every dollar.</p>
       </section>
       <section className="keys" aria-label="Choose a role">
         <form action={enter}>
@@ -29,7 +31,7 @@ export default async function Home() {
           <input type="hidden" name="who" value="broker" />
           <button className="btn plum">Open the broker desk</button>
         </form>
-        <p className="fine">Demo with fictional studios. No password needed and no real money moves.</p>
+        <p className="fine">Independent work trial project with fictional studios. No password needed and no real money moves.</p>
       </section>
     </main>
   );

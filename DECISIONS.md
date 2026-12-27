@@ -13,3 +13,5 @@
 **27 Dec 2026: Pro-rata cancellation, no fee.** It is the easiest rule for a customer to check. A real product would follow state rules.
 
 **27 Dec 2026: Left out claims, renewals and commissions.** The core workflow and the correction scenario came first.
+
+**27 Dec 2026: Redesigned to feel at home next to Corgi.** I moved from plum and cherry to orange, charcoal and white, with clean type and one italic accent, so a Corgi reviewer finds it familiar. The dog is an original drawing. Poise doesn't use Corgi's logo, mascot or artwork.
