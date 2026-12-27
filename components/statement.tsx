@@ -55,7 +55,7 @@ function Receipt({ e, ledger, payments, links, show, close }: { e: Entry; ledger
   const Jump = ({ x }: { x: Entry }) => <button className="jump" onClick={() => show(x)}><span>{x.title}</span><span>{signed(x.amount)}</span></button>;
   return (
     <div className="paper">
-      <p className="logo">Poise</p>
+      <p className="logo">The Insured</p>
       <h3>{e.title}</h3>
       <p className="when">Posted {niceDate(e.created_at)} by {e.actor}</p>
       <p className="say">{plain(e)}</p>

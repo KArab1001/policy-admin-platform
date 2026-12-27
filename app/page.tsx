@@ -8,7 +8,7 @@ export default async function Home() {
   const customers = await listCustomers();
   return (
     <main className="door">
-      <header className="top"><p className="logo">Poise</p><span>Insurance for beauty studios</span></header>
+      <header className="top"><p className="logo">The Insured</p><span>Built for the Corgi work trial</span></header>
       <section className="hello">
         <SpaDog />
         <h1>Beauty is in the eye of <em>the insured.</em></h1>
@@ -31,7 +31,7 @@ export default async function Home() {
           <input type="hidden" name="who" value="broker" />
           <button className="btn plum">Open the broker desk</button>
         </form>
-        <p className="fine">Independent work trial project with fictional studios. No password needed and no real money moves.</p>
+        <p className="fine">An independent concept with fictional studios, not a Corgi product. No password needed and no real money moves.</p>
       </section>
     </main>
   );

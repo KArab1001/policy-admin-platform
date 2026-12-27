@@ -14,4 +14,6 @@
 
 **27 Dec 2026: Left out claims, renewals and commissions.** The core workflow and the correction scenario came first.
 
-**27 Dec 2026: Redesigned to feel at home next to Corgi.** I moved from plum and cherry to orange, charcoal and white, with clean type and one italic accent, so a Corgi reviewer finds it familiar. The dog is an original drawing. Poise doesn't use Corgi's logo, mascot or artwork.
+**27 Dec 2026: Redesigned to feel at home next to Corgi.** I moved from plum and cherry to orange, charcoal and white, with clean type and one italic accent, so a Corgi reviewer finds it familiar. The dog is an original drawing. The project doesn't use Corgi's logo, mascot or artwork.
+
+**27 Dec 2026: Renamed from Poise to The Insured.** The name now comes from the headline. I kept it separate from the Corgi name so nobody mistakes a public demo for a Corgi product.

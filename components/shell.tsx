@@ -7,7 +7,7 @@ export function Shell({ me, name, notice, children }: { me: Session; name?: stri
   return (
     <div className={broker ? "app broker" : "app holder"}>
       <header className="bar">
-        <Link href={broker ? "/broker" : "/studio"} className="logo">Poise</Link>
+        <Link href={broker ? "/broker" : "/studio"} className="logo">The Insured</Link>
         <nav>
           {broker && <><Link href="/broker">Policies</Link><Link href="/integrations">Integrations</Link></>}
           <span className="who">{broker ? "Broker" : name}</span>
