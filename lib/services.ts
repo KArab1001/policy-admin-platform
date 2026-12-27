@@ -49,7 +49,7 @@ async function insertCoverage(q: Q, policy: Row, product: ProductKey, name: stri
 async function insertPolicy(q: Q, i: { business: string; owner: string; email: string; start: string; insuredValue: number }, at?: string) {
   const customerId = id("cus"), policyId = id("pol"), end = termEnd(i.start), when = at ?? now();
   await q("insert into customers values ($1,$2,$3,$4,$5)", [customerId, i.business, i.owner, i.email, when]);
-  const policy = { id: policyId, number: "INS-" + randomUUID().slice(0, 6).toUpperCase(), start_date: i.start, end_date: end };
+  const policy = { id: policyId, number: "POI-" + randomUUID().slice(0, 6).toUpperCase(), start_date: i.start, end_date: end };
   await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at) values ($1,$2,$3,$4,$5,'active',$6)", [policyId, policy.number, customerId, i.start, end, when]);
   const { calc } = await insertCoverage(q, policy, "studio", PRODUCTS.studio.label, i.insuredValue, i.start, "Broker", at);
   await event(q, policyId, "Policy issued", `${money(i.insuredValue)} of studio property, ${niceDate(i.start)} to ${niceDate(end)}. Premium ${money(calc.amount)}.`, "Broker", at);
@@ -63,7 +63,7 @@ export async function issuePolicy(i: { business: string; owner: string; email: s
   must(Math.abs(daysBetween(today(), i.start)) <= 365, "Start date must be within a year of today.");
   checkValue(i.insuredValue);
   const { policy, calc } = await tx((q) => insertPolicy(q, i));
-  await notify(policy.id, "Your policy is ready", `Hi ${i.owner}, ${i.business} is covered from ${niceDate(i.start)}. Your premium is ${money(calc.amount)}.`);
+  await notify(policy.id, "Your Poise policy is ready", `Hi ${i.owner}, ${i.business} is covered from ${niceDate(i.start)}. Your premium is ${money(calc.amount)}.`);
   return policy.id;
 }
 
@@ -194,7 +194,7 @@ export async function startPayment(policyId: string, origin: string): Promise<st
   try {
     const session = await s.checkout.sessions.create({
       mode: "payment",
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: pay.amount, product_data: { name: `The Insured, policy ${pay.number}` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: pay.amount, product_data: { name: `Poise policy ${pay.number}` } } }],
       metadata: { payment_id: pay.pid },
       payment_intent_data: { metadata: { payment_id: pay.pid } },
       success_url: `${origin}/pay/return?p=${pay.pid}`,

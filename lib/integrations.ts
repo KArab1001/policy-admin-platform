@@ -5,7 +5,7 @@ let client: Stripe | null = null;
 export function stripe(): Stripe | null {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
-  if (!/^(sk|rk)_test_/.test(key)) throw new Error("The Insured only accepts Stripe test keys.");
+  if (!/^(sk|rk)_test_/.test(key)) throw new Error("Poise only accepts Stripe test keys.");
   return (client ??= new Stripe(key));
 }
 export const stripeLive = () => Boolean(process.env.STRIPE_SECRET_KEY);
@@ -28,7 +28,7 @@ export async function notify(policyId: string, subject: string, text: string) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: "The Insured <onboarding@resend.dev>", to: [process.env.NOTIFY_EMAIL || "delivered@resend.dev"], subject, text }),
+      body: JSON.stringify({ from: "Poise <onboarding@resend.dev>", to: [process.env.NOTIFY_EMAIL || "delivered@resend.dev"], subject, text }),
       signal: AbortSignal.timeout(8000),
     });
     const body: any = await res.json().catch(() => ({}));

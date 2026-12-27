@@ -8,7 +8,7 @@ export default async function Home() {
   const customers = await listCustomers();
   return (
     <main className="door">
-      <header className="top"><p className="logo">The Insured</p><span>Built for the Corgi work trial</span></header>
+      <header className="top"><p className="logo">Poise</p><span>Built for the Corgi work trial</span></header>
       <section className="hello">
         <SpaDog />
         <h1>Beauty is in the eye of <em>the insured.</em></h1>

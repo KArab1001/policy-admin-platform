@@ -1,10 +1,10 @@
-# The Insured
+# Poise
 
 **Beauty is in the eye of the insured.**
 
 Track 1: Policy administration, for the Corgi work trial.
 
-The Insured is property and equipment insurance for beauty studios. A broker issues, changes, corrects and cancels policies. The studio owner sees her cover and can open a receipt behind every dollar.
+Poise is property and equipment insurance for beauty studios. A broker issues, changes, corrects and cancels policies. The studio owner sees her cover and can open a receipt behind every dollar.
 
 ## Try the test scenario
 
