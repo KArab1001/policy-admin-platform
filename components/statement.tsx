@@ -1,18 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
 import { money, niceDate, plural, type Calc } from "@/lib/pricing";
+import { owed, plain, verb } from "@/lib/explain";
 import type { Entry, Payment } from "@/lib/services";
 
-const signed = (n: number) => (n > 0 ? "+" : "") + money(n);
-
-export function plain(e: Entry): string {
-  const c = e.calc as Calc | null;
-  if (!c) return e.type === "refund" ? `We sent ${money(e.amount)} back to the card.` : `${money(-e.amount)} was received.`;
-  if (c.kind === "charge") return `Cover from ${niceDate(c.from)}, for the ${plural(c.days, "day")} to ${niceDate(c.to)}.`;
-  if (c.kind === "cancel") return `Cover ended ${niceDate(c.cancelOn)}, so you only pay for ${plural(c.usedDays, "day")}.`;
-  const d = c.newDays - c.oldDays;
-  return `Cover started ${plural(Math.abs(d), "day")} ${d > 0 ? "earlier" : "later"} than we recorded, so this ${d > 0 ? `adds ${money(e.amount)}` : `takes off ${money(-e.amount)}`}.`;
-}
+const signed = (e: Entry) => `${verb(e)} ${money(Math.abs(e.amount))}`;
 
 export function Statement({ ledger, payments, links }: { ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[] }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -26,10 +18,10 @@ export function Statement({ ledger, payments, links }: { ledger: Entry[]; paymen
           run += e.amount;
           return (
             <li key={e.id} className={e.corrects_id ? "linked" : ""}>
-              <button onClick={() => show(e)} aria-label={`${e.title}, ${money(e.amount)}. Open receipt`}>
+              <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. Open receipt`}>
                 <time>{niceDate(e.created_at)}</time>
                 <span className="what"><b>{e.title}</b><small>{plain(e)}</small></span>
-                <span className={`amt ${e.amount < 0 ? "minus" : ""}`}>{signed(e.amount)}<small>Balance {money(run)}</small></span>
+                <span className={`amt ${e.amount < 0 ? "minus" : ""}`}><small>{verb(e)}</small>{money(Math.abs(e.amount))}<small>{owed(run)}</small></span>
               </button>
             </li>
           );
@@ -52,7 +44,7 @@ function Receipt({ e, ledger, payments, links, show, close }: { e: Entry; ledger
   const original = ledger.find((l) => l.id === e.corrects_id);
   const corrections = ledger.filter((l) => l.corrects_id === e.id);
   const source = own?.refund_of ? payments.find((p) => p.id === own.refund_of) : null;
-  const Jump = ({ x }: { x: Entry }) => <button className="jump" onClick={() => show(x)}><span>{x.title}</span><span>{signed(x.amount)}</span></button>;
+  const Jump = ({ x }: { x: Entry }) => <button className="jump" onClick={() => show(x)}><span>{x.title}</span><span>{signed(x)}</span></button>;
   return (
     <div className="paper">
       <p className="logo">Poise</p>
@@ -87,7 +79,7 @@ function Receipt({ e, ledger, payments, links, show, close }: { e: Entry; ledger
           <L a="Reference" b={own.provider_ref ?? own.id} />
           {source && <L a="Back to payment" b={source.provider_ref ?? source.id} />}
         </>}
-        <L strong a="Total" b={signed(e.amount)} />
+        <L strong a={verb(e)} b={money(Math.abs(e.amount))} />
       </dl>
       {e.reason && <p className="why">Reason: {e.reason}</p>}
       {original && <><h4>Original charge</h4><Jump x={original} /></>}

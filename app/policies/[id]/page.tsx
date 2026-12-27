@@ -1,14 +1,16 @@
 import { notFound, redirect } from "next/navigation";
 import { Balance, Shell } from "@/components/shell";
 import { AddCover, Cancel, Go, Rewind } from "@/components/forms";
+import { CoverTimeline } from "@/components/cover-timeline";
+import { plain } from "@/lib/explain";
 import { Statement } from "@/components/statement";
 import { pay, refund } from "@/app/actions";
 import { requireAny } from "@/lib/session";
 import { getPolicy, syncPending, today } from "@/lib/services";
-import { PRODUCTS, money, niceDate, type ProductKey } from "@/lib/pricing";
+import { money, niceDate } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<string, string> = { pending: "Pending", succeeded: "Successful", failed: "Failed", expired: "Expired" };
+const STATUS: Record<string, string> = { pending: "Pending", succeeded: "Successful", failed: "Failed", expired: "Not completed" };
 
 export default async function Policy({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<any> }) {
   const me = await requireAny();
@@ -23,11 +25,17 @@ export default async function Policy({ params, searchParams }: { params: Promise
   const covers = coverages.map((c) => ({ id: c.id, name: c.name, product: c.product, annual: c.annual, billed: c.billed, effective_date: c.effective_date }));
   const movable = covers.filter((c) => c.product !== "studio");
   const refundWaiting = payments.some((x) => x.direction === "refund" && x.status === "pending");
+  const first = p.owner.split(" ")[0];
+  const headline = !active ? (p.cancelled_on <= t ? "Your cover has ended" : `${first}, your cover ends ${niceDate(p.cancelled_on)}`)
+    : t < p.start_date ? `${first}, your cover starts ${niceDate(p.start_date)}` : t >= p.end_date ? "Your cover has ended" : `${first}, you're covered`;
+  // The lines nobody has settled yet are the reason for the balance.
+  const settled = new Set(links.filter((l) => payments.some((x) => x.id === l.payment_id && x.status === "succeeded")).map((l) => l.entry_id));
+  const why = balance === 0 ? [] : ledger.filter((l) => !l.payment_id && l.amount !== 0 && !settled.has(l.id));
   return (
     <Shell me={me} name={p.business} notice={await searchParams}>
       <div className="head">
         <div>
-          <h1>{broker ? p.business : `Hi, ${p.owner.split(" ")[0]}`}</h1>
+          <h1>{broker ? p.business : headline}</h1>
           <p className="sub">{broker ? `${p.owner} · ` : ""}Policy {p.number} · {active ? `${niceDate(p.start_date)} to ${niceDate(p.end_date)}` : `Cancelled, cover ends ${niceDate(p.cancelled_on)}`}</p>
         </div>
         <div className="owe">
@@ -38,11 +46,12 @@ export default async function Policy({ params, searchParams }: { params: Promise
         </div>
       </div>
 
-      <section><h2>{active ? "What's covered" : "What was covered"}</h2>
-        <ul className="covers">{coverages.map((c) => (
-          <li key={c.id}><small>{PRODUCTS[c.product as ProductKey].blurb}</small><b>{c.name}</b><span className="val">{money(c.insured_value)}</span><span>From {niceDate(c.effective_date)}</span></li>
-        ))}</ul>
-      </section>
+      {why.length > 0 && <section className="why-due"><h2>{balance > 0 ? "Why there's money due" : "Why there's a refund due"}</h2>
+        <ul>{why.map((l) => <li key={l.id}><b>{l.title}</b> {plain(l)}{l.reason && <small>Reason: {l.reason}</small>}</li>)}</ul></section>}
+
+      <section><h2>{active ? "What's covered, and when" : "What was covered, and when"}</h2>
+        <CoverTimeline policy={p as any} covers={coverages as any} ledger={ledger} today={t} /></section>
+
 
       {broker && active && movable.length > 0 && <section className="card"><h2>Rewind</h2><p className="sub">Wrong start date? Move it and see the money change before you save.</p><Rewind key={movable.map((c) => c.effective_date).join()} policy={pol} covers={movable} /></section>}
       {broker && active && <section className="two">

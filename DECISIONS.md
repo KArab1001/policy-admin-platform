@@ -18,3 +18,5 @@
 
 
 **27 Dec 2026: Added an Operations page before any extra insurance features.** The role is about removing manual work. Finding who to chase and checking payments against Stripe are jobs people do by hand, so the app now does them.
+
+**27 Dec 2026: Reworked the pages around the questions people ask.** Feedback said the design needed to come from understanding the product. An early tester (me) couldn't tell that $100,000 was the insured value and not the bill. Cover is now drawn as time, because the price is value multiplied by days. The customer sees whether she is covered and why money is due, before anything else. The broker sees what needs doing first.

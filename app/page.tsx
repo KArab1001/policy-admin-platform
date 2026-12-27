@@ -12,7 +12,7 @@ export default async function Home() {
       <section className="hello">
         <SpaDog />
         <h1>Beauty is in the eye of <em>the insured.</em></h1>
-        <p className="lead">Property and equipment cover for beauty studios, with a receipt behind every dollar.</p>
+        <p className="lead">See what your studio is insured for, what each day costs, and why a bill changed.</p>
       </section>
       <section className="keys" aria-label="Choose a role">
         <form action={enter}>

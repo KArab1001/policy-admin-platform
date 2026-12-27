@@ -1,0 +1,42 @@
+import { daysBetween, money, niceDate, plural } from "@/lib/pricing";
+import type { Entry } from "@/lib/services";
+
+type Cover = { id: string; name: string; insured_value: number; annual: number; effective_date: string };
+const least = (a: string, b: string) => (a < b ? a : b);
+const most = (a: string, b: string) => (a > b ? a : b);
+
+/** Insurance is value multiplied by time, so cover is drawn as time. A corrected week is a visible piece of the bar. */
+export function CoverTimeline({ policy, covers, ledger, today }: { policy: { start_date: string; end_date: string; cancelled_on: string | null }; covers: Cover[]; ledger: Entry[]; today: string }) {
+  const { start_date: start, end_date: end } = policy, stop = policy.cancelled_on ?? end;
+  const term = daysBetween(start, end), at = (d: string) => (daysBetween(start, d) / term) * 100;
+  const Piece = ({ from, to, kind }: { from: string; to: string; kind: string }) => (to > from ? <i className={kind} style={{ left: `${at(from)}%`, width: `${at(to) - at(from)}%` }} /> : null);
+  const now = today >= start && today < end ? at(today) : null;
+  return (
+    <div className="timeline">
+      <div className="axis"><span>{niceDate(start)}</span>{now !== null && <b style={{ left: `clamp(6.5rem, ${now}%, calc(100% - 6.5rem))` }}>Today</b>}<span>{niceDate(end)}</span></div>
+      <ul>{covers.map((c) => {
+        const original = ledger.find((l) => l.coverage_id === c.id && l.type === "charge");
+        const first = original?.calc?.kind === "charge" ? original.calc.from : c.effective_date;
+        const moved = daysBetween(c.effective_date, first), days = Math.max(0, daysBetween(c.effective_date, stop));
+        const change = ledger.filter((l) => l.coverage_id === c.id && l.type === "correction").reduce((n, l) => n + l.amount, 0);
+        const cost = ledger.filter((l) => l.coverage_id === c.id).reduce((n, l) => n + l.amount, 0);
+        const daily = c.annual / term, exact = Number.isInteger(daily);
+        return (
+          <li key={c.id}>
+            <div className="cover-top"><b>{c.name}</b><span><small>Insured for</small> {money(c.insured_value)}</span></div>
+            <div className="track" aria-hidden="true">
+              <Piece kind="on" from={most(c.effective_date, first)} to={stop} />
+              {moved > 0 && <Piece kind="added" from={c.effective_date} to={least(first, stop)} />}
+              {moved < 0 && <Piece kind="off" from={first} to={least(c.effective_date, stop)} />}
+              <Piece kind="off" from={most(stop, c.effective_date)} to={end} />
+              {now !== null && <em style={{ left: `${now}%` }} />}
+            </div>
+            <p>{money(cost)} for {plural(days, "day")}, {exact ? "" : "about "}{money(Math.round(daily))} a day. {niceDate(c.effective_date)} to {niceDate(stop)}.</p>
+            {moved !== 0 && <p className="moved"><i />Start date corrected from {niceDate(first)}: {plural(Math.abs(moved), "day")} {moved > 0 ? "more" : "fewer"}, {money(Math.abs(change))} {change >= 0 ? "added" : "taken off"}.</p>}
+            {policy.cancelled_on && <p className="moved cancelled"><i />Cancelled. Days after {niceDate(stop)} aren't charged.</p>}
+          </li>
+        );
+      })}</ul>
+    </div>
+  );
+}

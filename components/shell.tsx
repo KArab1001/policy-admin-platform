@@ -23,7 +23,7 @@ export function Shell({ me, name, notice, children }: { me: Session; name?: stri
   );
 }
 export function Balance({ cents, big }: { cents: number; big?: boolean }) {
-  const label = cents > 0 ? "Due" : cents < 0 ? "Refund due" : "All paid";
+  const label = cents > 0 ? "Due" : cents < 0 ? "Refund due" : "Nothing owed";
   const v = "$" + (Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 });
   return <span className={`bal ${cents > 0 ? "due" : cents < 0 ? "back" : "clear"} ${big ? "big" : ""}`}><small>{label}</small>{cents !== 0 && <b>{v}</b>}</span>;
 }
