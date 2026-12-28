@@ -23,7 +23,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return <Portal me={me} at="/admin/dashboard" notice={sp}>
     <Head title={`We cover ${many(m.businesses, "business", "businesses")} for ${usd(m.premium)} a year`} sub="That's today, counting only cover that is running." />
     <div className="two dash"><section><h2>Needs doing</h2>{jobs.length ? <ul className="rows">{jobs.map((j) => <li key={j.text}><span><Link href={j.to}><b>{j.text}</b></Link><small>{j.why}</small></span></li>)}</ul> : <p className="sub">Nothing is waiting.</p>}</section>
-      <section><h2>What we cover, by yearly price</h2><ul className="hbars">{m.byCover.map((c) => <li key={c.name}><span>{c.name}</span><b>{usd(c.annual)}</b><i style={{ width: `${(c.annual / most) * 100}%` }} /></li>)}</ul></section></div>
+      <section><h2>What we cover, by yearly price</h2><ul className="hbars">{m.byCover.map((c) => <li key={c.name} className={`t-${c.product}`}><span>{c.name}</span><b>{usd(c.annual)}</b><i style={{ width: `${(c.annual / most) * 100}%` }} /></li>)}</ul></section></div>
     <div className="bar period"><h2>How it&apos;s going</h2><nav aria-label="Period" className="seg">{Object.entries(PERIODS).map(([k, label]) => <Link key={k} href={`/admin/dashboard?period=${k}`} scroll={false} aria-current={k === period ? "true" : undefined}>{label}</Link>)}</nav></div>
     <dl className="kpis">
       <div><dt>Money kept</dt><dd>{usd(m.now.kept)}</dd><small>After {usd(m.now.refunds)} of refunds. {usd(m.prior.kept)} in the {was} before.</small></div>

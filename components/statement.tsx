@@ -2,7 +2,7 @@
 import { Brand } from "./brand";
 import { Picture } from "./explain";
 import { useRef, useState } from "react";
-import { basisOf, money, niceDate, plural, type Calc } from "@/lib/pricing";
+import { basisOf, daysBetween, money, niceDate, plural, type Calc } from "@/lib/pricing";
 import { owed, plain, verb } from "@/lib/explain";
 import type { Entry, Payment } from "@/lib/services";
 
@@ -22,7 +22,7 @@ export function Statement({ ledger, payments, links, products, policy }: { polic
             <li key={e.id} className={e.corrects_id ? "linked" : ""}>
               <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. Explain this`}>
                 <time>{niceDate(e.created_at)}</time>
-                <span className="what"><b>{e.title}</b><small>{plain(e)}</small><u>Explain this</u></span>
+                <span className="what"><b>{e.title}</b><small>{plain(e)}</small><Strip e={e} product={products[e.coverage_id ?? ""]} policy={policy} /><u>Explain this</u></span>
                 <span className={`amt ${e.amount < 0 ? "minus" : ""}`}><small>{verb(e)}</small>{money(Math.abs(e.amount))}<small>{owed(run)}</small></span>
               </button>
             </li>
@@ -36,6 +36,15 @@ export function Statement({ ledger, payments, links, products, policy }: { polic
   );
 }
 
+/** Which days of the year this line is about. The receipt says the same in words. */
+function Strip({ e, product, policy }: { e: Entry; product?: string; policy: { start: string; end: string } }) {
+  const c = e.calc as Calc | null, span = daysBetween(policy.start, policy.end);
+  if (!c || !product) return null;
+  const at = (d: string) => (daysBetween(policy.start, d) / span) * 100;
+  const [from, to, back] = c.kind === "charge" ? [c.from, c.to, false] : c.kind === "cancel" ? [c.cancelOn > c.from ? c.cancelOn : c.from, policy.end, true] : c.newFrom < c.oldFrom ? [c.newFrom, c.oldFrom, false] : [c.oldFrom, c.newFrom, true];
+  const a = at(from), b = at(to);
+  return b > a ? <span className={`strip t-${product}`} aria-hidden="true"><i className={back ? "back" : ""} style={{ left: `${a}%`, width: `${b - a}%` }} /></span> : null;
+}
 const L = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? "l strong" : "l"}><dt>{a}</dt><dd>{b}</dd></div>;
 
 function Receipt({ e, ledger, payments, links, products, policy, show, close }: { policy: { start: string; end: string }; e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string>; show: (e: Entry) => void; close: () => void }) {
