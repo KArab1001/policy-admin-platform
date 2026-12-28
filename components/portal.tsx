@@ -5,7 +5,7 @@ import type { Me } from "@/lib/session";
 const NAV = {
   holder: [["Coverage", "/cover"], ["Billing", "/cover/billing"], ["Claims", "/cover/claims"], ["Documents", "/cover/documents"], ["Changes", "/cover/changes"], ["Renewal", "/cover/renewal"], ["Quotes", "/cover/quotes"]],
   broker: [["Clients", "/broker"], ["New quote", "/broker/new"], ["Team", "/broker/team"]],
-  admin: [["Customers", "/admin"], ["To check", "/admin/checks"], ["Claims", "/admin/claims"], ["Money check", "/admin/money"], ["Integrations", "/admin/integrations"]],
+  admin: [["Dashboard", "/admin/dashboard"], ["Customers", "/admin"], ["To check", "/admin/checks"], ["Claims", "/admin/claims"], ["Money check", "/admin/money"], ["Integrations", "/admin/integrations"]],
 } as const;
 
 export function Notices({ n }: { n?: { ok?: string; error?: string } }) {

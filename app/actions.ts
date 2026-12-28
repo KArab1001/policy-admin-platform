@@ -46,7 +46,7 @@ const policyHome = (me: Me, id: string) => (me.role === "holder" ? "/cover" : `/
 /** Demo sign-in: no password, because every account here is fictional. */
 export async function signIn(f: FormData) {
   const as = str(f, "as"), email = str(f, "email");
-  if (as === "admin") { await setSession({ role: "admin" }); redirect("/admin"); }
+  if (as === "admin") { await setSession({ role: "admin" }); redirect("/admin/dashboard"); }
   const back = as === "broker" ? "/signin?as=broker" : "/signin";
   await run(back, async () => {
     const found = await v.whoHas(email);
