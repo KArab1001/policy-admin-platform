@@ -22,7 +22,7 @@ export function Covers() {
   );
 }
 
-const ANNUAL = 146_000, DAYS = 326, BILLED = proRata(ANNUAL, DAYS, 365);
+const ANNUAL = 146_000, DAYS = 245, BILLED = proRata(ANNUAL, DAYS, 365);
 /** The change this whole product is about, small enough to try with one finger. */
 export function TryDate() {
   const [early, setEarly] = useState(7), extra = proRata(ANNUAL, DAYS + early, 365) - BILLED;

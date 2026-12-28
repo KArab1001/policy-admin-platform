@@ -72,7 +72,7 @@ export async function saveStep(quoteId: string, step: number, a: Answers, actor:
       must(clean(a.street ?? "") && clean(a.city ?? ""), "Add the street and city.");
       must(a.state && a.state in STATES, "We don't sell in that state yet.");
       must(/^\d{5}$/.test(a.zip ?? ""), "ZIP codes have 5 numbers.");
-      must(a.tenure === "rent" || a.tenure === "own", "Tell us if you rent or own the space.");
+      must(["rent", "own", "none"].includes(a.tenure ?? ""), "Tell us if you rent or own the space.");
       Object.assign(next, { street: clean(a.street!), city: clean(a.city!), state: a.state, zip: a.zip, tenure: a.tenure });
       await q("update customers set address=$1 where id=$2", [`${next.street}, ${next.city}, ${next.state} ${next.zip}`, x.customer_id]);
     } else if (step === 2) {

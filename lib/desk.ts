@@ -22,7 +22,7 @@ export async function answered(messageId: string, actor: string) {
 }
 
 /** How often a page was opened each day. Only a tally: no person, device or address is kept. */
-export const PAGES = { home: "Homepage", insurance: "Insurance", brokers: "Brokers", claims: "Claims help", start: "Quote form" } as const;
+export const PAGES = { home: "Homepage", insurance: "Insurance", brokers: "Brokers", claims: "Claims help", start: "Quote form", help: "Help", q2: "Question 2", q3: "Question 3", q4: "Question 4", priced: "Saw a price" } as const;
 export const isPage = (k: unknown): k is keyof typeof PAGES => typeof k === "string" && Object.hasOwn(PAGES, k);
 export const tally = (what: keyof typeof PAGES | "started") => query("insert into tallies (day,what,n) values ($1,$2,1) on conflict (day,what) do update set n=tallies.n+1", [today(), what]);
 export async function tallies(days = 28): Promise<Record<string, number>> {

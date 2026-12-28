@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { StepForm } from "@/components/quote-form";
+import { StepForm, YearOf } from "@/components/quote-form";
 import { basisOf, usd } from "@/lib/pricing";
 import { Go } from "@/components/ui";
 import { photoFor } from "@/components/photo";
@@ -41,7 +41,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   return (
     <Flow className="wide" photo={photoFor(q.trade)} home={exit} line="Your quote is ready" links={<><Link href={`/quote/${id}?step=3`}>Change my answers</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></>} slip={<>
         <div><p className="soft">Quote {q.number} for {q.business}</p><p className="huge" data-total={total}>{usd(total)}</p><p>for a year, about ${(total / 36500).toFixed(2)} a day</p></div>
-        <dl className="lines"><div><dt>Starts</dt><dd>{niceDate(a.start!)}</dd></div><div><dt>Ends</dt><dd>{niceDate(termEnd(a.start!))}</dd></div><div><dt>Price held until</dt><dd>{niceDate(q.expires_on!)}</dd></div></dl>
+        <div><YearOf lines={lines} /><div className="ends"><span>{niceDate(a.start!)}</span><span>{niceDate(termEnd(a.start!))}</span></div></div>
+        <dl className="lines"><div><dt>Price held until</dt><dd>{niceDate(q.expires_on!)}</dd></div></dl>
         <div className="end">
           {q.review === "needed" ? <p className="note plain">You told us about a past claim, so an underwriter is checking this quote. You can buy it once they approve it.</p>
             : q.review === "declined" ? <p className="note plain">Our underwriter can't offer this cover.</p>

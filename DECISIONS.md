@@ -90,3 +90,9 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: Count pages, not people.** To see where visitors give up, the site adds one to a daily count each time a page opens. It keeps no cookie, address or device, so there's nothing to ask permission for.
 
 **28 Dec 2026: Corgi's real logo, with the label kept.** Corgi allowed its logo for this trial. The certificate and vehicle cards don't carry it, because a printed page with a real insurer's logo could be mistaken for real proof of cover.
+
+**28 Dec 2026: One picture explains the money.** People struggle with a second charge, a fixed date and a refund. All three are a price for each day times some days, so all three are a piece of the same drawing. It comes from the same numbers as the bill, and a test fails if the two ever differ.
+
+**28 Dec 2026: Price first, name last.** The quote used to ask for an email before showing anything. Now it's four questions, then the price, then who it's for. Answers stay in the browser tab until that last step. The server still checks every answer, using the same rules as before.
+
+**28 Dec 2026: Four menu items for customers.** Cover, Money, Claims and Help. Documents, changes, renewal, quotes and AI access are used less, so they're listed on the Cover page.

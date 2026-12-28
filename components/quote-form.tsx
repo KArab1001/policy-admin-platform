@@ -5,9 +5,12 @@ import { saveStep, start } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
 import { photoFor } from "./photo";
+import { PolicyLine } from "./policy-line";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd } from "@/lib/pricing";
-import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, levels, linesFor, suggested, type Answers, type CoverKey } from "@/lib/quote";
+import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, levels, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
 
+/** A quote as a full year: every cover from the first day to the last. */
+export const YearOf = ({ lines, max }: { lines: Line[]; max?: number }) => <PolicyLine bands={lines.map((l) => ({ key: l.product, label: l.name, annual: l.annual, from: 0, to: 365, until: 365 }))} span={365} max={max} className="small" label={`A full year of ${lines.map((l) => l.name.toLowerCase()).join(", ")}`} />;
 function Panel({ business, a, step, note }: { business: string; a: Answers; step: number; note?: string }) {
   const lines = linesFor(a), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3;
   return (
@@ -20,6 +23,7 @@ function Panel({ business, a, step, note }: { business: string; a: Answers; step
           : <div><dt>What's covered</dt><dd>{step >= 2 && lines.length ? lines.map((l) => <span key={l.product}>{PRODUCTS[l.product].label}</span>) : <i>{step === 2 ? "Nothing chosen" : "Not chosen yet"}</i>}</dd></div>}
         <div><dt>When</dt><dd>{priced && isDate(a.start) ? <>{niceDate(a.start)}<br />to {niceDate(termEnd(a.start))}</> : <i>Not chosen yet</i>}</dd></div>
       </dl>
+      {step >= 2 && lines.length > 0 && <YearOf lines={lines} />}
       <div className="price" aria-live="polite"><span>Price for the year</span>{priced ? <b>{usd(total)}<small>About ${(total / 36500).toFixed(2)} a day</small></b> : <em>{["After 3 steps", "After 2 steps", "Next step"][step]}</em>}</div>
     </>
   );
@@ -54,7 +58,7 @@ const COVER_TEXT: Record<CoverKey, string> = {
   cyber: "Hacks and data leaks.",
 };
 
-function Money({ label, value, set, min, max, step }: { label: string; value: number; set: (n: number) => void; min: number; max: number; step: number }) {
+export function Money({ label, value, set, min, max, step }: { label: string; value: number; set: (n: number) => void; min: number; max: number; step: number }) {
   const [text, setText] = useState((value / 100).toLocaleString("en-US"));
   const type = (t: string) => { setText(t); const n = Math.round(Number(t.replace(/[$,\s]/g, "")) * 100); if (Number.isFinite(n)) set(n); };
   return (

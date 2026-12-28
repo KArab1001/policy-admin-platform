@@ -24,14 +24,14 @@ export const DOCS: Record<string, Doc> = {
   refunds: { title: "Cancelling and refunds", intro: "Cancel on any day. You pay for the days you used and get the rest back.", parts: [
     ["How it's worked out", "Yearly price × days covered ÷ days in the year. We take that from what you've been billed, and the rest is your refund. There's no cancellation fee."],
     ["An example", "You pay $1,460 for a year of vehicle cover and cancel after 100 days. 100 days at $4.00 is $400.00, so you get $1,060.00 back."],
-    ["When it arrives", "We check it, then send it to the card you paid with. Banks often take 5 to 10 working days to show it. Your Billing page says when it's sent."],
+    ["When it arrives", "We check it, then send it to the card you paid with. Banks often take 5 to 10 working days to show it. Your Money page says when it's sent."],
     ["If you removed or lowered cover", "It works the same way. The days left at the old price come back, and any new price is charged for the same days."],
     ["If you owe us", "If you cancel before paying for the days you used, your bill shows only those days."],
   ] },
   privacy: { title: "Privacy", intro: "What we keep, why, and how to have it removed.", parts: [
     ["What we keep", ["What you type: business name, your name, email, address, and your answers about cover.", "What you do: quotes, changes, claims, payments and messages.", "We never see or keep card numbers. Stripe handles those."]],
     ["Why", "To price your cover, run your policy, answer you, and show who changed what."],
-    ["Cookies", "One, to keep you signed in. It lasts 7 days, or 12 hours for staff. There's no advertising or tracking cookie."],
+    ["Cookies", "One, to keep you signed in. It lasts 7 days, or 12 hours for staff. There's no advertising or tracking cookie. While you get a price, your answers stay in that browser tab until you give us your name."],
     ["Counting visits", "We count how many times a page is opened each day. The count isn't linked to you, your device or your address."],
     ["Stopping abuse", "When someone sends a message or tries a staff login, we keep a scrambled form of their internet address for about a day."],
     ["Who else is involved", ["Stripe takes payments and Resend sends emails, both in test mode.", "Vercel hosts the site.", "Photos and clips load from Pexels, which sees your internet address."]],

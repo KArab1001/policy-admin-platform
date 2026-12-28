@@ -92,6 +92,28 @@ export async function start(f: FormData) {
     return { to: `/quote/${r.quoteId}?step=1` };
   });
 }
+/** The four questions, sent in one go. If an answer is refused after the account exists, they land on the page that asks it. */
+export async function quick(_: { error?: string }, f: FormData): Promise<{ error?: string }> {
+  let to = "", id = "";
+  try {
+    let a: Answers;
+    try { a = JSON.parse(String(f.get("answers"))); } catch { a = null as never; }
+    s.must(a && typeof a === "object", "Those answers didn't come through. Please try again.");
+    a = { ...a, street: str(f, "street"), city: str(f, "city"), zip: str(f, "zip") };
+    s.must(/^\d{5}$/.test(a.zip!), "ZIP codes have 5 numbers.");
+    const r = await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") });
+    id = r.quoteId;
+    await setSession({ role: "holder", id: r.customerId });
+    await desk.tally("started");
+    for (const step of [1, 2, 3]) { to = `/quote/${id}?step=${step}`; await v.saveStep(id, step, a, "Customer"); }
+    to = `/quote/${id}?step=4`;
+  } catch (e) {
+    if (!(e instanceof s.UserError)) throw e;
+    if (!id) return { error: e.message };
+    to += `&error=${encodeURIComponent(e.message)}`;
+  }
+  redirect(to);
+}
 export async function saveStep(f: FormData) {
   const id = str(f, "quoteId"), step = Number(str(f, "step"));
   const { me } = await quoteFor(id);

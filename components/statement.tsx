@@ -1,5 +1,6 @@
 "use client";
 import { Brand } from "./brand";
+import { Picture } from "./explain";
 import { useRef, useState } from "react";
 import { basisOf, money, niceDate, plural, type Calc } from "@/lib/pricing";
 import { owed, plain, verb } from "@/lib/explain";
@@ -7,7 +8,7 @@ import type { Entry, Payment } from "@/lib/services";
 
 const signed = (e: Entry) => `${verb(e)} ${money(Math.abs(e.amount))}`;
 
-export function Statement({ ledger, payments, links, products }: { ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string> }) {
+export function Statement({ ledger, payments, links, products, policy }: { policy: { start: string; end: string }; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<Entry | null>(null);
   const show = (e: Entry) => { setOpen(e); if (!ref.current?.open) ref.current?.showModal(); };
@@ -19,17 +20,17 @@ export function Statement({ ledger, payments, links, products }: { ledger: Entry
           run += e.amount;
           return (
             <li key={e.id} className={e.corrects_id ? "linked" : ""}>
-              <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. Open receipt`}>
+              <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. Explain this`}>
                 <time>{niceDate(e.created_at)}</time>
-                <span className="what"><b>{e.title}</b><small>{plain(e)}</small></span>
+                <span className="what"><b>{e.title}</b><small>{plain(e)}</small><u>Explain this</u></span>
                 <span className={`amt ${e.amount < 0 ? "minus" : ""}`}><small>{verb(e)}</small>{money(Math.abs(e.amount))}<small>{owed(run)}</small></span>
               </button>
             </li>
           );
         })}
       </ol>
-      <dialog ref={ref} className="receipt" aria-label="Receipt" onClick={(ev) => ev.target === ref.current && ref.current?.close()}>
-        {open && <Receipt e={open} ledger={ledger} payments={payments} links={links} products={products} show={show} close={() => ref.current?.close()} />}
+      <dialog ref={ref} className="receipt" aria-label="What this line means" onClick={(ev) => ev.target === ref.current && ref.current?.close()}>
+        {open && <Receipt e={open} ledger={ledger} payments={payments} links={links} products={products} policy={policy} show={show} close={() => ref.current?.close()} />}
       </dialog>
     </>
   );
@@ -37,7 +38,7 @@ export function Statement({ ledger, payments, links, products }: { ledger: Entry
 
 const L = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? "l strong" : "l"}><dt>{a}</dt><dd>{b}</dd></div>;
 
-function Receipt({ e, ledger, payments, links, products, show, close }: { e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string>; show: (e: Entry) => void; close: () => void }) {
+function Receipt({ e, ledger, payments, links, products, policy, show, close }: { policy: { start: string; end: string }; e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string>; show: (e: Entry) => void; close: () => void }) {
   const c = e.calc as Calc | null;
   const own = payments.find((p) => p.id === e.payment_id);
   const settledBy = payments.filter((p) => p.status === "succeeded" && links.some((l) => l.entry_id === e.id && l.payment_id === p.id));
@@ -52,6 +53,7 @@ function Receipt({ e, ledger, payments, links, products, show, close }: { e: Ent
       <h3>{e.title}</h3>
       <p className="when">Posted {niceDate(e.created_at)} by {e.actor}</p>
       <p className="say">{plain(e)}</p>
+      <Picture calc={c} policy={policy} />
       <dl>
         {c?.kind === "charge" && <>
           <L a={basisOf(products[e.coverage_id ?? ""])} b={money(c.insuredValue)} />
@@ -82,7 +84,7 @@ function Receipt({ e, ledger, payments, links, products, show, close }: { e: Ent
         </>}
         <L strong a={verb(e)} b={money(Math.abs(e.amount))} />
       </dl>
-      {e.reason && <p className="why">Reason: {e.reason}</p>}
+      {e.reason && <p className="why">Reason given: {e.reason}</p>}
       {original && <><h4>Original charge</h4><Jump x={original} /></>}
       {corrections.length > 0 && <><h4>Changed later by</h4>{corrections.map((x) => <Jump key={x.id} x={x} />)}</>}
       {covers.length > 0 && <><h4>This settled</h4>{covers.map((x) => <Jump key={x.id} x={x} />)}</>}

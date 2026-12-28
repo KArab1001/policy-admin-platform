@@ -15,11 +15,11 @@ export function Site({ children }: { children: React.ReactNode }) {
     <div className="home">
       <p className="banner">Unofficial demo for the Corgi work trial. Not a Corgi product or real insurance.</p>
       <header className="bar1"><Brand href="/" />
-        <nav aria-label="Main"><Menu title="Cover">{covers}</Menu><Menu title="Businesses">{trades}</Menu><Link href="/brokers">Brokers</Link><Link href="/claims">Report a claim</Link></nav>
-        <div className="acts"><Menu title="Log in" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link></Menu><Link className="btn" href="/get-started"><span className="long">Get an instant quote</span><span className="tiny">Instant quote</span></Link></div></header>
+        <nav aria-label="Main"><Menu title="Cover">{covers}</Menu><Menu title="Businesses">{trades}</Menu><Link href="/brokers">Brokers</Link><Link href="/claims">Claims</Link><Link href="/help">Help</Link></nav>
+        <div className="acts"><Menu title="Log in" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link></Menu><Link className="btn" href="/get-started"><span className="long">Get my price</span><span className="tiny">Get my price</span></Link></div></header>
       <main>{children}</main><Seen />
       <footer><nav aria-label="Cover"><b>Cover</b>{covers}</nav><nav aria-label="Businesses"><b>Businesses</b>{trades}</nav>
-        <nav aria-label="Help"><b>Help</b><Link href="/contact">Contact</Link><Link href="/claims">Claims help</Link><Link href="/legal/refunds">Refunds</Link><Link href="/legal/complaints">Complaints</Link><Link href="/legal/accessibility">Accessibility</Link></nav>
+        <nav aria-label="Help"><b>Help</b><Link href="/help">Help centre</Link><Link href="/contact">Contact</Link><Link href="/claims">Claims help</Link><Link href="/legal/refunds">Refunds</Link><Link href="/legal/complaints">Complaints</Link><Link href="/legal/accessibility">Accessibility</Link></nav>
         <nav aria-label="Trust"><b>Trust</b><Link href="/legal/terms">Terms of use</Link><Link href="/legal/policy">Policy wording</Link><Link href="/legal/privacy">Privacy</Link><Link href="/legal/licensing">Licensing</Link><Link href="/legal/security">Security</Link></nav>
         <nav aria-label="Log in"><b>Log in</b><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Staff</Link></nav>
         <div><Brand href="/" tag="" /><p className="fine">Work trial demo. Everything here is made up. Logo used with Corgi's permission. Photos and clips from Pexels.</p></div></footer>

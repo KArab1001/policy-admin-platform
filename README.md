@@ -37,6 +37,12 @@ Three things to try first:
 
 Customer and broker accounts have no password, because they're samples. Staff do. What each account can see and do is checked on the server every time.
 
+## The idea: a policy you can see
+
+A policy is drawn as one orange line across the year. Its length is days and its height is what a day costs, so its area is the money. The same picture is on the homepage, in the quote, on the customer's page, and behind **Explain this** on every line of the bill. `lib/line.ts` works it out, and a test checks that the picture adds up to the bill for every sample policy.
+
+Getting a price takes four questions. The price shows before any name or email. Guides, common questions and a search are under **Help**, for customers, brokers and staff.
+
 ## Staff accounts
 
 | Role | Can change |
@@ -57,7 +63,7 @@ Terms, policy wording, refunds, privacy, licensing, complaints, security and acc
 1. Sign in as **Amara Bello**. The policy and the delivery van are already paid for.
 2. Choose **A start date is wrong**, then **Delivery van**, and pick a day one week earlier.
 3. The price changes as you click. Add the reason, confirm there were no losses, and save.
-4. The first charge stays. The correction is a new line under it, with its own receipt. **Billing** shows both.
+4. The first charge stays. The correction is a new line under it, with its own receipt. **Money** shows both.
 
 To see it from the broker's side, log in as **Dana Ruiz**, choose **New quote**, answer the 3 steps and choose **Issue policy**. Then use **Change or remove cover**, **Add cover** and **Cancel** on the policy. **Email a payment link** sends the bill, and **Certificate** can carry a landlord's or lender's name.
 
@@ -114,6 +120,8 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 | `lib/services.ts` | Changes to a policy or payment, each in one transaction |
 | `lib/sales.ts` | Quotes, brokers, underwriting, claims and the sales funnel |
 | `lib/session.ts`, `lib/staff.ts` | Who can see and change what |
+| `lib/line.ts` | The picture of the year |
+| `lib/help.ts` | Guides, common questions and help search |
 | `lib/legal.ts`, `lib/desk.ts` | Terms, messages and page counts |
 | `lib/operations.ts`, `lib/checks.ts` | Money check |
 | `tests/` | Run on every push |

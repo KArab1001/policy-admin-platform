@@ -17,7 +17,7 @@ export const suggested = (trade: string): CoverKey[] => TRADE_INFO[trade]?.[1] ?
 export const STATES = { CA: "California", NY: "New York", TX: "Texas", FL: "Florida" } as const;
 export const STEPS = ["Started", "Business", "Cover", "Values"] as const;
 export type Answers = {
-  street?: string; city?: string; state?: string; zip?: string; tenure?: "rent" | "own";
+  street?: string; city?: string; state?: string; zip?: string; tenure?: "rent" | "own" | "none";
   covers?: CoverKey[]; property?: number; liability?: number; vehicleName?: string; vehicle?: number; payroll?: number; cyber?: number;
   start?: string; sprinklers?: "yes" | "no"; claims?: "yes" | "no";
 };
