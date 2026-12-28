@@ -1,9 +1,8 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { PRODUCTS, money, annualPremium, daily, proRata, usd, type Rates } from "@/lib/pricing";
+import { PRODUCTS, usd, type Rates } from "@/lib/pricing";
 import type { CoverKey } from "@/lib/quote";
-import { Count } from "./count";
 import { Photo } from "./photo";
 
 const PAYS: [CoverKey, string, number][] = [["property", "Fire, theft and burst pipes at your place.", 100_000], ["liability", "A customer gets hurt, or you break something of theirs.", 1_000_000], ["auto", "Crashes, theft and damage to your vehicle.", 40_000], ["workers", "Someone on your team gets hurt at work.", 100_000], ["cyber", "Hacks, stolen data and the clean-up.", 250_000]];
@@ -19,21 +18,6 @@ export function Covers({ rates }: { rates: Rates }) {
         <div className="note-card"><h3>{PRODUCTS[k].label}</h3><p>{text}</p><p><b>{usd((value * 100 * rates[k]) / 10_000)} a year</b> for {usd(value * 100)}</p><Link href={`/insurance#${k}`} tabIndex={i === open ? 0 : -1}>See what's covered</Link></div>
       </li>))}
     </ul>
-  );
-}
-
-const DAYS = 245;
-/** The change this whole product is about, small enough to try with one finger. */
-export function TryDate({ rates }: { rates: Rates }) {
-  const ANNUAL = annualPremium(4_000_000, rates.auto), BILLED = proRata(ANNUAL, DAYS, 365);
-  const [early, setEarly] = useState(7), extra = proRata(ANNUAL, DAYS + early, 365) - BILLED;
-  return (
-    <div className="try">
-      <div className="slip"><small>Extra to pay</small><b className="figure" data-extra={extra}><Count value={extra} show={money} /></b>
-        <div className="shiftbar" aria-hidden="true"><span className="more" style={{ display: "block", width: `${early * 2.4}%`, height: "100%" }} /></div>
-        <label className="knob"><span>Van cover began<b>{early === 0 ? "on the day we had" : `${early} ${early === 1 ? "day" : "days"} earlier`}</b></span><input type="range" className="slide" min={0} max={30} value={early} onChange={(e) => setEarly(Number(e.target.value))} /></label>
-        <dl className="lines"><div><dt>First bill, kept as it was</dt><dd>{money(BILLED)}</dd></div><div><dt>{early} {early === 1 ? "day" : "days"} at {daily(ANNUAL)}</dt><dd>+{money(extra)}</dd></div><div><dt>New total</dt><dd>{money(BILLED + extra)}</dd></div></dl></div>
-    </div>
   );
 }
 

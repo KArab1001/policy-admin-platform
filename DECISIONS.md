@@ -102,3 +102,7 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: A price we gave is a price we keep.** A quote saves its rates when it's finished, because we promise to hold it for 30 days. A policy saves the rate for each cover. A new list only reaches new quotes and newly added cover. If the price moves while someone is on the page, we stop and show the new one instead of charging a number they didn't see.
 
 **28 Dec 2026: One person can write and approve a price.** Two people would be safer, but a small team may only have an owner. So it's allowed, and the history says it was the same person.
+
+**28 Dec 2026: The drawing leads, and the pages are built around it.** Feedback scored the look 3.5 out of 10 and called it generic. The one thing here nobody else has is the drawn year, and it was squeezed into a small card. Now it runs across the homepage photo, stays in view while you read one flower shop's year, and builds up as you switch covers on. Each cover has its own shade, the same on every page. I went through every screen nine times on a phone and a computer, wrote down the worst faults, and fixed those first.
+
+**28 Dec 2026: Insurance is a policy you build, not a page you read.** It was five photos with text beside them. Now you switch covers on, drag the amounts and see the total. What you chose carries on into the quote.

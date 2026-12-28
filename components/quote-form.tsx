@@ -5,12 +5,13 @@ import { saveStep, start } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
 import { photoFor } from "./photo";
+import { Range } from "./range";
 import { PolicyLine } from "./policy-line";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd, type Rates } from "@/lib/pricing";
 import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, levels, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
 
 /** A quote as a full year: every cover from the first day to the last. */
-export const YearOf = ({ lines, max }: { lines: Line[]; max?: number }) => <PolicyLine bands={lines.map((l) => ({ key: l.product, label: l.name, annual: l.annual, from: 0, to: 365, until: 365 }))} span={365} max={max} className="small" label={`A full year of ${lines.map((l) => l.name.toLowerCase()).join(", ")}`} />;
+export const YearOf = ({ lines, max }: { lines: Line[]; max?: number }) => <PolicyLine bands={lines.map((l) => ({ key: l.product, tone: l.product, label: l.name, annual: l.annual, from: 0, to: 365, until: 365 }))} span={365} max={max} className="small" label={`A full year of ${lines.map((l) => l.name.toLowerCase()).join(", ")}`} />;
 function Panel({ business, a, step, note, rates }: { rates: Rates; business: string; a: Answers; step: number; note?: string }) {
   const lines = linesFor(a, rates), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3;
   return (
@@ -32,7 +33,7 @@ function Panel({ business, a, step, note, rates }: { rates: Rates; business: str
 export function StartForm({ broker, error, trade = "", rates }: { rates: Rates; broker?: boolean; error?: string; trade?: string }) {
   const [business, setBusiness] = useState(""), [kind, setKind] = useState(trade);
   return (
-    <Flow photo={photoFor(kind)} line={broker ? "Quote for a client" : "Your instant quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
+    <Flow photo={broker && !kind ? "desk" : photoFor(kind)} line={broker ? "Quote for a client" : "Your instant quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
       slip={<Panel rates={rates} business={business} a={{}} step={0} note={broker ? "Your client sees this too." : "Fills in as you answer."} />}>
         <form action={start} className="ask">
           {broker && <input type="hidden" name="by" value="broker" />}
@@ -63,7 +64,7 @@ export function Money({ label, value, set, min, max, step }: { label: string; va
   const type = (t: string) => { setText(t); const n = Math.round(Number(t.replace(/[$,\s]/g, "")) * 100); if (Number.isFinite(n)) set(n); };
   return (
     <div className="money"><label>{label}<span className="cash"><span aria-hidden="true">$</span><input inputMode="numeric" value={text} onChange={(e) => type(e.target.value)} /></span></label>
-      <input type="range" aria-label={`${label}, slider`} min={min * 100} max={max * 100} step={step * 100} value={Math.min(Math.max(value, min * 100), max * 100)} onChange={(e) => type((Number(e.target.value) / 100).toLocaleString("en-US"))} />
+      <Range aria-label={`${label}, slider`} min={min * 100} max={max * 100} step={step * 100} value={Math.min(Math.max(value, min * 100), max * 100)} onChange={(e) => type((Number(e.target.value) / 100).toLocaleString("en-US"))} />
     </div>
   );
 }

@@ -35,5 +35,5 @@ export function Head({ title, sub, children }: { title: React.ReactNode; sub?: R
 export function Table({ cols, rows, empty }: { cols: [string, ("r" | "")?][]; rows: React.ReactNode[][]; empty: string }) {
   if (!rows.length) return <p className="sub">{empty}</p>;
   return <div className="scroll"><table><thead><tr>{cols.map(([c, a]) => <th key={c} scope="col" className={a}>{c}</th>)}</tr></thead>
-    <tbody>{rows.map((r, i) => <tr key={i}>{r.map((x, j) => (j === 0 ? <th key={j} scope="row">{x}</th> : <td key={j} className={cols[j][1]}>{x}</td>))}</tr>)}</tbody></table></div>;
+    <tbody>{rows.map((r, i) => <tr key={i}>{r.map((x, j) => (j === 0 ? <th key={j} scope="row">{x}</th> : <td key={j} className={cols[j][1]} data-h={cols[j][0]}>{x}</td>))}</tr>)}</tbody></table></div>;
 }

@@ -16,7 +16,7 @@ export function Site({ children }: { children: React.ReactNode }) {
       <p className="banner">Unofficial demo for the Corgi work trial. Not a Corgi product or real insurance.</p>
       <header className="bar1"><Brand href="/" />
         <nav aria-label="Main"><Menu title="Cover">{covers}</Menu><Menu title="Businesses">{trades}</Menu><Link href="/brokers">Brokers</Link><Link href="/claims">Claims</Link><Link href="/help">Help</Link></nav>
-        <div className="acts"><Menu title="Log in" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link></Menu><Link className="btn" href="/get-started"><span className="long">Get my price</span><span className="tiny">Get my price</span></Link></div></header>
+        <div className="acts"><div className="onphone"><Menu title="Menu" className="btn line"><Link href="/insurance">What we cover</Link><Link href="/brokers">Brokers</Link><Link href="/claims">Claims</Link><Link href="/help">Help</Link><Link href="/signin">Customer login</Link><Link href="/signin?as=broker">Broker login</Link></Menu></div><div className="notphone"><Menu title="Log in" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link></Menu></div><Link className="btn" href="/get-started"><span className="long">Get my price</span><span className="tiny">Get my price</span></Link></div></header>
       <main>{children}</main><Seen />
       <footer><nav aria-label="Cover"><b>Cover</b>{covers}</nav><nav aria-label="Businesses"><b>Businesses</b>{trades}</nav>
         <nav aria-label="Help"><b>Help</b><Link href="/help">Help centre</Link><Link href="/contact">Contact</Link><Link href="/claims">Claims help</Link><Link href="/legal/refunds">Refunds</Link><Link href="/legal/complaints">Complaints</Link><Link href="/legal/accessibility">Accessibility</Link></nav>
@@ -28,7 +28,7 @@ export function Site({ children }: { children: React.ReactNode }) {
 }
 /** A headline over a real photo. With `film`, the photo is a short clip that freezes. */
 export const Lead = ({ title, photo, film, children }: { title: string; photo: PhotoName; film?: boolean; children?: React.ReactNode }) => (
-  <section className="lead"><h1>{title}</h1>{children}<div className="frames wideshot"><Photo name={photo} w={1600} h={900} className="on settle" />{film && <Film trade={photo} />}</div></section>);
+  <section className="lead"><div className="say1"><h1>{title}</h1><div>{children}</div></div><div className="frames wideshot"><Photo name={photo} w={1600} h={900} className="on settle" />{film && <Film trade={photo} />}</div></section>);
 /** The last thing on a page: one photo, one thing to do. */
 export const Finale = ({ title, text, photo, children }: { title: string; text: string; photo: PhotoName; children: React.ReactNode }) => (
   <section className="band rise"><div className="billboard short"><Photo name={photo} w={1600} h={900} decorative /><article><h2>{title}</h2><p>{text}</p><div className="acts">{children}</div></article></div></section>);

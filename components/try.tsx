@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { PRODUCTS, basisOf, money, proRata, usd } from "@/lib/pricing";
-import type { CoverKey } from "@/lib/quote";
+import { money, proRata, usd } from "@/lib/pricing";
 import { Count } from "./count";
-import { Photo } from "./photo";
+import { PolicyLine } from "./policy-line";
+import { Range } from "./range";
 
 const Slide = ({ label, shown, ...x }: { label: string; shown: string; min: number; max: number; step: number; value: number; set: (n: number) => void }) => {
   const { set, ...rest } = x;
-  return <label className="knob"><span>{label}<b>{shown}</b></span><input type="range" className="slide" {...rest} onChange={(e) => set(Number(e.target.value))} /></label>;
+  return <label className="knob"><span>{label}<b>{shown}</b></span><Range {...rest} onChange={(e) => set(Number(e.target.value))} /></label>;
 };
 
 /** What a broker would make in a year. Same 10% the broker portal uses. */
@@ -26,22 +26,15 @@ export function BrokerDay() {
   const [at, setAt] = useState(0), next = (t: string) => <button type="button" className="btn line" onClick={() => setAt(at + 1)}>{t}</button>;
   return (
     <div className="walk four"><ol>{JOBS.map(([t, d], i) => <li key={t}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><b>{t}</b><span>{d}</span></button></li>)}</ol>
-      <div className="screen" aria-live="polite"><div key={at}>
+      <div className="screen pictured" aria-live="polite">
+        <PolicyLine bands={[{ key: "p", tone: "property", label: "Commercial property", annual: 144_000, from: 0, to: at === 3 ? USED : 365, until: 365 }, { key: "l", tone: "liability", label: "General liability", annual: at >= 2 ? 150_000 : 50_000, from: 0, to: at === 3 ? USED : 365, until: 365 }]} span={365} today={at === 0 ? 0 : undefined} max={YEAR} label={["The year, not started yet.", "The year, covered.", "The year with more liability cover, so it's taller.", `The year ends after ${USED} days. The rest comes back.`][at]} />
+        <div key={at}>
         {at === 0 && <><h3>Harvest House Cafe <span className="tag">Quote</span></h3><small>Price for the year</small><b className="figure">$1,940</b><dl className="lines"><div><dt>Commercial property</dt><dd>$1,440</dd></div><div><dt>General liability</dt><dd>$500</dd></div></dl>{next("Issue it")}</>}
         {at === 1 && <><h3>Harvest House Cafe <span className="tag ok">Covered</span></h3><small>You earn</small><b className="figure">$194</b><dl className="lines"><div><dt>First bill</dt><dd>$1,940</dd></div><div><dt>Your 10%</dt><dd>$194</dd></div></dl>{next("Raise a limit")}</>}
         {at === 2 && <><h3>More liability cover</h3><small>Extra for a full year</small><b className="figure">$1,000</b><dl className="lines"><div><dt>Limit was</dt><dd>$1,000,000</dd></div><div><dt>Limit now</dt><dd>$3,000,000</dd></div><div><dt>New yearly price</dt><dd>{usd(YEAR)}</dd></div></dl>{next("Cancel it instead")}</>}
         {at === 3 && <><h3>Cancelled after {USED} days</h3><small>Your client gets back</small><b className="figure">{money(BACK)}</b><dl className="lines"><div><dt>Paid for the year</dt><dd>{money(YEAR)}</dd></div><div><dt>{USED} days used</dt><dd>−{money(YEAR - BACK)}</dd></div></dl><Link className="btn" href="/signin?as=broker">Try it with a sample client</Link></>}
       </div></div></div>
   );
-}
-
-type About = { k: CoverKey; pays: string; not: string; start: number; min: number; max: number; step: number; rate: number };
-/** One cover, its photo, and a price that moves with the amount. */
-export function CoverRow({ k, pays, not, start, min, max, step, rate }: About) {
-  const [v, setV] = useState(start);
-  return <li id={k}><div className="shot"><Photo name={k} w={1100} h={800} /></div><div><h2>{PRODUCTS[k].label}</h2><p><b>Pays for</b> {pays}</p><p><b>Doesn't pay for</b> {not}</p>
-    <div className="yearly"><b className="figure"><Count value={Math.round((v * 100 * rate) / 10_000)} show={usd} /></b><span>a year</span></div>
-    <Slide label={basisOf(k)} shown={usd(v * 100)} min={min} max={max} step={step} value={v} set={setV} /></div></li>;
 }
 
 const READY = ["Your login", "Which cover it's for", "The day it happened", "What happened", "A rough cost"];

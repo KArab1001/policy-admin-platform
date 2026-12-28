@@ -27,19 +27,23 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
         <Due cents={v.balance} />{v.balance > 0 && <form action={pay}><input type="hidden" name="policyId" value={p.id} /><Go>{`Pay ${money(v.balance)}`}</Go></form>}</Head>
       <WhyDue v={v} />
       <section className="yearcard"><Timeline v={v} today={t} /></section>
-      <nav className="tiles" aria-label="Most used">
-        <Link href="/cover/billing"><b>Explain my charges</b><small>Every line, with a picture</small></Link>
-        <Link href={`/policies/${p.id}/certificate`}><b>Prove I'm covered</b><small>Certificate or live link</small></Link>
-        <Link href="/cover/claims"><b>Report a claim</b><small>And follow it</small></Link>
-        {v.coverages.some((c) => c.product === "auto") ? <Link href={`/policies/${p.id}/cards`}><b>Vehicle cards</b><small>One for each vehicle</small></Link> : <Link href="/cover/documents"><b>Documents</b><small>Always up to date</small></Link>}</nav>
-      {active && <section><h2>Something changed?</h2><ul className="links">
-        <Row href={`/policies/${p.id}/start-date`} title="A start date is wrong" text="See the cost first" />
-        <Row href={`/policies/${p.id}/add`} title="I need more cover" text="Pay only for the days left" />
-        <Row href={`/policies/${p.id}/change`} title="An amount should change" text="Raise, lower or remove" />
-        <Row href="/cover/claims" title="Something happened" text="Report it" />
-        <Row href={`/policies/${p.id}/cancel`} title="I want to cancel" text="Get unused days back" /></ul></section>}
-      <section><h2>More</h2><ul className="links"><Row href="/cover/documents" title="Documents" text="Certificate, cards and statement" /><Row href="/cover/renewal" title="Renewal" text="When your year ends" /><Row href="/cover/changes" title="Changes" text="Your history" /><Row href="/cover/quotes" title="Quotes" text="Quotes you've started" /><Row href="/cover/ai" title="Your AI" text="Let your assistant read your cover" />
-        {agent && <li><a href={`mailto:${agent.email}`}><span><b>Ask {agent.name}</b><small>Your broker at {agent.broker}</small></span><span>{agent.email}</span></a></li>}</ul></section>
+      <div className="todo">
+        {active && <section><h2>Change my cover</h2><ul className="links">
+          <Row href={`/policies/${p.id}/start-date`} title="A start date is wrong" text="See the cost first" />
+          <Row href={`/policies/${p.id}/add`} title="I need more cover" text="Pay only for the days left" />
+          <Row href={`/policies/${p.id}/change`} title="An amount should change" text="Raise, lower or remove" />
+          <Row href={`/policies/${p.id}/cancel`} title="I want to cancel" text="Get unused days back" /></ul></section>}
+        <section><h2>Prove I'm covered</h2><ul className="links">
+          <Row href={`/policies/${p.id}/certificate`} title="Certificate" text="Print it, or send a live link" />
+          {v.coverages.some((c) => c.product === "auto") && <Row href={`/policies/${p.id}/cards`} title="Vehicle cards" text="One for each vehicle" />}
+          <Row href="/cover/documents" title="All documents" text="Always up to date" />
+          <Row href="/cover/renewal" title="Renewal" text="When your year ends" /></ul></section>
+        <section><h2>Money and claims</h2><ul className="links">
+          <Row href="/cover/billing" title="Explain my charges" text="Every line, with a picture" />
+          <Row href="/cover/claims" title="Report a claim" text="And follow it" />
+          <Row href="/cover/changes" title="What's changed" text="Everything, in order" />
+          {agent && <li><a href={`mailto:${agent.email}`}><span><b>Ask {agent.name}</b><small>Your broker at {agent.broker}</small></span><span aria-hidden="true">→</span></a></li>}</ul></section></div>
+      <p className="alsohere">Also here: <Link href="/cover/quotes">quotes you've started</Link> and <Link href="/cover/ai">letting your own AI read your cover</Link>.</p>
     </Portal>
   );
 }

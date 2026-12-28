@@ -39,7 +39,7 @@ Customer and broker accounts have no password, because they're samples. Staff do
 
 ## The idea: a policy you can see
 
-A policy is drawn as one orange line across the year. Its length is days and its height is what a day costs, so its area is the money. The same picture is on the homepage, in the quote, on the customer's page, and behind **Explain this** on every line of the bill. `lib/line.ts` works it out, and a test checks that the picture adds up to the bill for every sample policy.
+A policy is drawn as a stack across the year, one shade for each cover. Its length is days and its height is what a day costs, so its area is the money. A cover keeps its shade everywhere: homepage, quote, bill and staff dashboard. The same picture is on the homepage, in the quote, on the customer's page, and behind **Explain this** on every line of the bill. `lib/line.ts` works it out, and a test checks that the picture adds up to the bill for every sample policy.
 
 Getting a price takes four questions. The price shows before any name or email. Guides, common questions and a search are under **Help**, for customers, brokers and staff.
 

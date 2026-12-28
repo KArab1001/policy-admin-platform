@@ -58,7 +58,7 @@ export function AddCover({ policy, covers, today, back, error, kind, rates }: { 
   const v = toCents(value), ok = v >= 100_000 && v <= 500_000_000 && isDate(from) && from >= policy.start && from < policy.end;
   const c = ok ? priceCharge({ insuredValue: v, rateBps: rates[product], from, termStart: policy.rated, termEnd: policy.end }) : null;
   return (
-    <Flow photo="auto" home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">Extra to pay</p><p className="huge">{c ? money(c.amount) : "$0.00"}</p>{c && <p>for the {plural(c.days, "day")} left on the policy</p>}</div>
+    <Flow photo="van" home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">Extra to pay</p><p className="huge">{c ? money(c.amount) : "$0.00"}</p>{c && <p>for the {plural(c.days, "day")} left on the policy</p>}</div>
         {c && <dl className="lines"><div><dt>Price for a full year</dt><dd>{money(c.annual)}</dd></div><div><dt>Days covered</dt><dd>{c.days} of {c.termDays}</dd></div><div><dt>Ends with the policy</dt><dd>{niceDate(policy.end)}</dd></div></dl>}</>}>
         <form action={addCover} className="ask"><input type="hidden" name="rate" value={rates[product]} /><input type="hidden" name="policyId" value={policy.id} />
           <div><h1>What do you want to add?</h1><p className="sub">You only pay for the days left on your policy.</p></div>
@@ -85,7 +85,7 @@ export function ChangeCover({ policy, covers, today, back, error }: { policy: Po
   const next = ok && !removing ? priceCharge({ insuredValue: v, rateBps: c.rate_bps, from, termStart: policy.rated, termEnd: policy.end }) : null;
   const net = (old?.amount ?? 0) + (next?.amount ?? 0);
   return (
-    <Flow photo="auto" home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">{net < 0 ? "To give back" : "Extra to pay"}</p><p className="huge">{money(Math.abs(net))}</p><p>{old ? `for the ${plural(daysBetween(from, policy.end), "day")} left on the policy` : removing ? "Choose a day to see the difference" : "Change the amount to see the difference"}</p></div>
+    <Flow photo="desk" home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">{net < 0 ? "To give back" : "Extra to pay"}</p><p className="huge">{money(Math.abs(net))}</p><p>{old ? `for the ${plural(daysBetween(from, policy.end), "day")} left on the policy` : removing ? "Choose a day to see the difference" : "Change the amount to see the difference"}</p></div>
         {old && <dl className="lines"><div><dt>{removing ? c.name : "Old amount"}<small>{plural(old.usedDays, "day")} used, the rest is credited</small></dt><dd>{money(old.amount)}</dd></div>{next && <div><dt>New amount<small>{money(next.annual)} × {next.days} ÷ {next.termDays} days</small></dt><dd>+{money(next.amount)}</dd></div>}</dl>}</>}>
         <form action={changeCover} className="ask"><input type="hidden" name="policyId" value={policy.id} />
           <div><h1>What should change?</h1><p className="sub">Only the days from the change onwards are priced again.</p></div>
@@ -106,7 +106,7 @@ export function Cancel({ policy, covers, today, back, error }: { policy: Pol; co
   const lines = ok ? covers.map((c) => ({ c, x: priceCancel({ annual: c.annual, billed: c.billed, from: c.effective_date, cancelOn: on, termStart: policy.rated, termEnd: policy.end, to: c.ended_on ?? undefined }) })).filter((l) => l.x.amount || !l.c.ended_on) : [];
   const after = policy.balance + lines.reduce((n, l) => n + l.x.amount, 0);
   return (
-    <Flow photo="auto" home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">{after > 0 ? "Still to pay" : "Back to the card"}</p><p className="huge">{money(Math.abs(after))}</p><p>No cancellation fee</p></div>
+    <Flow photo="closing" home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">{after > 0 ? "Still to pay" : "Back to the card"}</p><p className="huge">{money(Math.abs(after))}</p><p>No cancellation fee</p></div>
         <dl className="lines">{lines.map(({ c, x }) => <div key={c.id}><dt>{c.name}<small>{plural(x.usedDays, "day")} used, costing {money(x.earned)}</small></dt><dd>{money(x.amount)}</dd></div>)}</dl></>}>
         <form action={cancel} className="ask"><input type="hidden" name="policyId" value={policy.id} />
           <div><h1>When should cover end?</h1><p className="sub">Unused days come back to you. That day isn't covered.</p></div>

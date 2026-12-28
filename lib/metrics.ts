@@ -46,7 +46,7 @@ export function measure(b: Books, day: string, period: Period) {
   return {
     from, before,
     premium: sum(now.map((c) => c.annual)), businesses: new Set(now.map((c) => c.customer)).size,
-    byCover: (Object.keys(PRODUCTS) as ProductKey[]).map((k) => ({ name: PRODUCTS[k].label, annual: sum(now.filter((c) => c.product === k).map((c) => c.annual)) })).sort((x, y) => y.annual - x.annual),
+    byCover: (Object.keys(PRODUCTS) as ProductKey[]).map((k) => ({ product: k, name: PRODUCTS[k].label, annual: sum(now.filter((c) => c.product === k).map((c) => c.annual)) })).sort((x, y) => y.annual - x.annual),
     now: span(from, to), prior: span(before, from),
     sales: rate(leads), sources: [...new Set(leads.map((l) => l.source))].sort().map((name) => ({ name, ...rate(leads.filter((l) => l.source === name)) })),
     line: Array.from({ length: daysBetween(from, to) }, (_, i) => addDays(from, i)).map((d) => ({ day: d, value: inForce(b.covers, d) })),
