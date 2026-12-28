@@ -4,6 +4,7 @@ import Link from "next/link";
 import { saveStep, start } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
+import { photoFor } from "./photo";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd } from "@/lib/pricing";
 import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, levels, linesFor, suggested, type Answers, type CoverKey } from "@/lib/quote";
 
@@ -25,15 +26,15 @@ function Panel({ business, a, step, note }: { business: string; a: Answers; step
 }
 
 export function StartForm({ broker, error, trade = "" }: { broker?: boolean; error?: string; trade?: string }) {
-  const [business, setBusiness] = useState("");
+  const [business, setBusiness] = useState(""), [kind, setKind] = useState(trade);
   return (
-    <Flow line={broker ? "Quote for a client" : "Your instant quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
+    <Flow photo={photoFor(kind)} line={broker ? "Quote for a client" : "Your instant quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
       slip={<Panel business={business} a={{}} step={0} note={broker ? "Your client sees this too." : "Fills in as you answer."} />}>
         <form action={start} className="ask">
           {broker && <input type="hidden" name="by" value="broker" />}
           <div><h1>{broker ? "Who is it for?" : "Get an instant quote"}</h1><p className="sub">{broker ? "The commission is yours." : "3 steps, and no card until you buy"}</p></div>
           {error && <p className="note bad" role="alert">{error}</p>}
-          <label>What does {broker ? "their" : "your"} business do?<select name="trade" required defaultValue={trade}><option value="" disabled>Choose one</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label>
+          <label>What does {broker ? "their" : "your"} business do?<select name="trade" required value={kind} onChange={(e) => setKind(e.target.value)}><option value="" disabled>Choose one</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label>
           <label>Business name<input name="business" required maxLength={80} autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} /></label>
           <label>{broker ? "Owner's name" : "Your name"}<input name="owner" required maxLength={80} autoComplete="name" /></label>
           <label>{broker ? "Owner's email" : "Work email"}<input name="email" type="email" required maxLength={120} autoComplete="email" /><small>{broker ? "They sign in with this." : "So you can stop and come back."}</small></label>
@@ -74,7 +75,7 @@ export function StepForm({ q, step, today, error, back }: { q: { id: string; bus
   );
   const Limit = ({ k, label }: { k: "liability" | "cyber"; label: string }) => <label>{label}<select value={a[k]} onChange={(e) => put({ [k]: Number(e.target.value) })}>{LIMITS[k].map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label>;
   return (
-    <Flow home={back} line="Your instant quote" links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel business={q.business} a={a} step={step} />}>
+    <Flow photo={photoFor(q.trade)} home={back} line="Your instant quote" links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel business={q.business} a={a} step={step} />}>
         <form action={saveStep} className="ask">
           <input type="hidden" name="quoteId" value={q.id} /><input type="hidden" name="step" value={step} /><input type="hidden" name="answers" value={JSON.stringify(a)} />
           {step === 1 && <>

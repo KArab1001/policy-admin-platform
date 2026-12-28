@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { signIn } from "../actions";
-import { Picture } from "@/components/picture";
+import { Photo } from "@/components/photo";
 import { Go } from "@/components/ui";
 import { ensureSample } from "@/lib/sales";
 import { query } from "@/lib/db";
@@ -25,7 +25,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           <form action={signIn} className="stack"><input type="hidden" name="as" value={as} /><label>Email<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><Go>Continue with email</Go></form>
           <div className="people"><h2>Or use a sample account</h2>{people.map((p) => <form action={signIn} key={p.email}><input type="hidden" name="as" value={as} /><input type="hidden" name="email" value={p.email} /><button><b>{p.name}</b><span>{p.place}{p.role ? `, ${p.role}` : ""}</span></button></form>)}</div></>}
         <p className="fine">Unofficial work trial demo. Made-up accounts, no password.{as === "customer" && <> New here? <Link href="/get-started">Get an instant quote</Link></>}</p></div>
-        <Picture name="shopdoor" /></main>
+        <Photo name={as === "broker" ? "cyber" : as === "admin" ? "Professional office" : "Retail shop"} w={1100} h={1240} decorative /></main>
     </div>
   );
 }

@@ -17,7 +17,7 @@ export function Site({ children }: { children: React.ReactNode }) {
       <footer><nav aria-label="Cover"><b>Cover</b>{covers}</nav><nav aria-label="Businesses"><b>Businesses</b>{trades}</nav>
         <nav aria-label="Claims"><b>Claims</b><Link href="/claims">Claims help</Link><Link href="/cover/claims">Report a claim</Link></nav>
         <nav aria-label="Log in"><b>Log in</b><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Admin</Link></nav>
-        <div><Link href="/" className="brand">Poise</Link><p className="fine">Work trial demo. Everything here is made up. Artwork is our own.</p></div></footer>
+        <div><Link href="/" className="brand">Poise</Link><p className="fine">Work trial demo. Everything here is made up. Photos from Pexels.</p></div></footer>
     </div>
   );
 }
