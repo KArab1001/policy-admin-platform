@@ -222,6 +222,9 @@ export function stageOf(quotes: Quote[], policies: Row[]): Stage {
   return { label: `Stopped at ${["business", "cover", "values"][last.step]}`, urgent: true };
 }
 
+/** Whether a quote could be paid for right now: priced, not held for a check, in date, and not starting in the past. */
+export const buyable = (q: Quote, t = today()) => q.status === "open" && q.step >= 3 && (q.review === "none" || q.review === "approved") && Boolean(q.expires_on && q.expires_on >= t) && (q.answers.start ?? "") >= t;
+
 /** Everyone we've sold to or could sell to, and where they are. */
 export async function customers(filter: { brokerId?: string; agentId?: string } = {}) {
   const [cs, qs, ps, us] = await Promise.all([
@@ -232,6 +235,7 @@ export async function customers(filter: { brokerId?: string; agentId?: string } 
     const quotes = qs.filter((q) => q.customer_id === c.id), policies = ps.filter((p) => p.customer_id === c.id);
     const open = quotes.filter((q) => q.status === "open" && q.step >= 3 && q.review !== "declined");
     return { ...c, quotes, policies, stage: stageOf(quotes, policies), waiting: policies.length ? 0 : Math.max(0, ...open.map((q) => quoteTotal(q))),
+      ready: policies.length ? 0 : Math.max(0, ...open.filter((q) => buyable(q)).map((q) => quoteTotal(q))),
       active: policies.filter((p) => p.status === "active"), collected: policies.reduce((n, p) => n + p.collected, 0) } as Row;
   });
 }

@@ -3,7 +3,7 @@ import { query, tx, type Q, type Row } from "./db.ts";
 import { mustBeAllowed, stateOf, type Seller } from "./market.ts";
 import { log, notify, stripe } from "./integrations.ts";
 import { liveRates } from "./prices.ts";
-import { BASE, PRODUCTS, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, termEnd, type Calc, type ProductKey } from "./pricing.ts";
+import { BASE, PRODUCTS, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, usd, priceCancel, priceCharge, priceCorrection, termEnd, type Calc, type ProductKey } from "./pricing.ts";
 
 /** A mistake the user can fix. Its message is safe to show. */
 export class UserError extends Error {}
@@ -41,8 +41,9 @@ async function post(q: Q, e: { policyId: string; coverageId?: string; type: stri
 export const event = (q: Q, policyId: string, title: string, detail: string, actor: string, at = now()) =>
   q("insert into events (policy_id,title,detail,actor,created_at) values ($1,$2,$3,$4,$5)", [policyId, title, detail, actor, at]);
 
+export const VALUES = { min: 100_000, max: 500_000_000 };
 export function checkValue(cents: number) {
-  must(Number.isInteger(cents) && cents >= 100_000 && cents <= 500_000_000, "Insured value must be between $1,000 and $5,000,000.");
+  must(Number.isInteger(cents) && cents >= VALUES.min && cents <= VALUES.max, `Insured value must be between ${usd(VALUES.min)} and ${usd(VALUES.max)}.`);
 }
 
 export async function insertCoverage(q: Q, policy: Row, product: ProductKey, name: string, insuredValue: number, from: string, actor: string, at?: string, rateBps: number = BASE[product], replaces: string | null = null) {
@@ -417,7 +418,7 @@ export async function resetDemo(onlyIfEmpty = false) {
   await tx(async (q) => {
     if (process.env.DATABASE_URL) await q("select pg_advisory_xact_lock(727402)");
     if (onlyIfEmpty && (await q("select 1 from customers limit 1")).length) return;
-    for (const t of ["licenses", "claim_drafts", "ai_keys", "checked", "claims", "quote_events", "quotes", "payment_entries", "ledger", "payments", "events", "coverages", "policies", "customers", "broker_users", "brokers"]) await q(`delete from ${t}`);
+    for (const t of ["integration_log", "licenses", "claim_drafts", "ai_keys", "checked", "claims", "quote_events", "quotes", "payment_entries", "ledger", "payments", "events", "coverages", "policies", "customers", "broker_users", "brokers"]) await q(`delete from ${t}`);
     const t0 = today(), at = (n: number, h = 10) => `${addDays(t0, -n)}T${String(h).padStart(2, "0")}:00:00.000Z`;
     const paid = (policyId: string, amount: number, when: string) => seedPaid(q, policyId, amount, when);
     const amara = await insertPolicy(q, { business: "Amara Foods", owner: "Amara Bello", email: "amara@example.com", start: addDays(t0, -60), insuredValue: 12_000_000 }, at(60, 9));

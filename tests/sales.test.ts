@@ -127,6 +127,20 @@ test("sample data is added once, and the funnel adds up", async () => {
   assert.equal(f.worst.name, "Values");
   assert.equal(list.filter((c) => c.broker === "Bayside Brokers").length, 5);
 });
+test("only quotes that can be paid for today count as ready to buy", async () => {
+  await v.resetAll();
+  const by = async (name: string) => (await v.customers()).find((c) => c.business === name)!;
+  assert.ok((await by("Peach and Co")).ready > 0);
+  assert.equal((await by("Maple Lane Deli")).ready, 0);
+  assert.equal((await by("Copper Room Grill")).ready, 0);
+  await query("update quotes set expires_on='2020-01-01' where customer_id=$1", [(await by("Peach and Co")).id]);
+  assert.equal((await by("Peach and Co")).ready, 0);
+});
+test("a reset clears the message log too", async () => {
+  await query("insert into integration_log (provider, mode, action, status, detail, created_at) values ('resend','simulated','email','not sent','Old name','2026-01-01')");
+  await v.resetAll();
+  assert.equal((await query("select 1 from integration_log where detail='Old name'")).length, 0);
+});
 test("a claim moves forward one step at a time", async () => {
   const [p] = await query("select p.*, c.id as cov from policies p join customers k on k.id=p.customer_id join coverages c on c.policy_id=p.id where k.email='amara@example.com' and c.product='auto'");
   await v.reportLoss({ policyId: p.id, coverageId: p.cov, on: s.today(), what: "Bumped", estimate: 1000 });
