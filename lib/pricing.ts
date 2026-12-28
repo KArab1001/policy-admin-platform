@@ -2,9 +2,12 @@
 // the browser preview, the server and the tests all run this same file.
 
 export const PRODUCTS = {
-  studio: { label: "Studio property", rateBps: 120, blurb: "Fit-out, furniture and stock" },
-  device: { label: "Laser & devices", rateBps: 365, blurb: "Lasers, LED and treatment machines" },
+  studio: { label: "Commercial property", rateBps: 120, blurb: "Fit-out, furniture and stock" },
+  device: { label: "Treatment equipment", rateBps: 365, blurb: "Lasers, LED and treatment machines" },
   stock: { label: "Extra stock", rateBps: 80, blurb: "Retail and backbar products" },
+  income: { label: "Lost income", rateBps: 40, blurb: "Income while the studio is closed for repairs" },
+  liability: { label: "General liability", rateBps: 5, blurb: "If a client is hurt and makes a claim" },
+  umbrella: { label: "Umbrella", rateBps: 3, blurb: "Extra on top of general liability" },
 } as const;
 export type ProductKey = keyof typeof PRODUCTS;
 
@@ -64,3 +67,6 @@ export const money = (c: number) =>
 export const niceDate = (d: string) =>
   new Date(d.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+/** Whole dollars when there are no cents. */
+export const usd = (c: number) =>
+  (c < 0 ? "−" : "") + "$" + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });

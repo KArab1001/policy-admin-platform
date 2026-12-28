@@ -6,14 +6,14 @@ const least = (a: string, b: string) => (a < b ? a : b);
 const most = (a: string, b: string) => (a > b ? a : b);
 
 /** Insurance is value multiplied by time, so cover is drawn as time. A corrected week is a visible piece of the bar. */
-export function CoverTimeline({ policy, covers, ledger, today }: { policy: { start_date: string; end_date: string; cancelled_on: string | null }; covers: Cover[]; ledger: Entry[]; today: string }) {
+export function CoverTimeline({ policy, covers, ledger, today }: { policy: { start_date: string; end_date: string; cancelled_on: string | null; rated_from: string | null }; covers: Cover[]; ledger: Entry[]; today: string }) {
   const { start_date: start, end_date: end } = policy, stop = policy.cancelled_on ?? end;
-  const term = daysBetween(start, end), at = (d: string) => (daysBetween(start, d) / term) * 100;
+  const span = daysBetween(start, end), term = daysBetween(policy.rated_from ?? start, end), at = (d: string) => (daysBetween(start, d) / span) * 100;
   const Piece = ({ from, to, kind }: { from: string; to: string; kind: string }) => (to > from ? <i className={kind} style={{ left: `${at(from)}%`, width: `${at(to) - at(from)}%` }} /> : null);
   const now = today >= start && today < end ? at(today) : null;
   return (
     <div className="timeline">
-      <div className="axis"><span>{niceDate(start)}</span>{now !== null && <b style={{ left: `clamp(6.5rem, ${now}%, calc(100% - 6.5rem))` }}>Today</b>}<span>{niceDate(end)}</span></div>
+      <div className="axis"><span>{niceDate(start)}</span>{now !== null && <b style={{ left: `clamp(8.2rem, ${now}%, calc(100% - 8.2rem))` }}>Today</b>}<span>{niceDate(end)}</span></div>
       <ul>{covers.map((c) => {
         const original = ledger.find((l) => l.coverage_id === c.id && l.type === "charge");
         const first = original?.calc?.kind === "charge" ? original.calc.from : c.effective_date;
@@ -27,7 +27,7 @@ export function CoverTimeline({ policy, covers, ledger, today }: { policy: { sta
             <div className="track" aria-hidden="true">
               <Piece kind="on" from={most(c.effective_date, first)} to={stop} />
               {moved > 0 && <Piece kind="added" from={c.effective_date} to={least(first, stop)} />}
-              {moved < 0 && <Piece kind="off" from={first} to={least(c.effective_date, stop)} />}
+              {moved < 0 && <Piece kind="off" from={most(first, start)} to={least(c.effective_date, stop)} />}
               <Piece kind="off" from={most(stop, c.effective_date)} to={end} />
               {now !== null && <em style={{ left: `${now}%` }} />}
             </div>

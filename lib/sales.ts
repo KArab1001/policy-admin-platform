@@ -1,0 +1,258 @@
+import { randomUUID } from "node:crypto";
+import { query, tx, type Q, type Row } from "./db.ts";
+import { notify } from "./integrations.ts";
+import { addDays, daysBetween, isDate, money, niceDate, termEnd } from "./pricing.ts";
+import { COVERS, DEFAULTS, STATES, TRADES, allowed, linesFor, suggested, totalFor, type Answers, type CoverKey } from "./quote.ts";
+import { checkValue, closeCheckouts, event, id, insertCoverage, insertPolicy, listPolicies, must, now, resetDemo, seedPaid, today } from "./services.ts";
+
+export type Quote = { id: string; number: string; customer_id: string; label: string; step: number; status: "open" | "bought" | "closed"; review: "none" | "needed" | "approved" | "declined"; answers: Answers; started_by: string; policy_id: string | null; expires_on: string | null; created_at: string; updated_at: string; business: string; owner: string; email: string; trade: string; broker_id: string | null; agent_id: string | null };
+export type BrokerUser = { id: string; broker_id: string; name: string; email: string; role: "owner" | "agent" | "assistant"; broker: string; commission_bps: number };
+
+const clean = (s: string) => s.trim().slice(0, 120);
+const mark = (q: Q, quoteId: string, title: string, actor: string, at = now()) => q("insert into quote_events (quote_id,title,actor,created_at) values ($1,$2,$3,$4)", [quoteId, title, actor, at]);
+const number = () => "Q-" + randomUUID().slice(0, 5).toUpperCase();
+
+export async function getBrokerUser(userId: string): Promise<BrokerUser | null> {
+  const [u] = await query<BrokerUser>("select u.*, b.name as broker, b.commission_bps from broker_users u join brokers b on b.id=u.broker_id where u.id=$1", [userId]);
+  return u ?? null;
+}
+
+/** One email is one kind of account: a customer or a broker, never both. */
+export async function whoHas(email: string): Promise<{ kind: "customer" | "broker"; id: string } | null> {
+  const e = email.trim().toLowerCase();
+  const [b] = await query("select id from broker_users where lower(email)=$1", [e]);
+  if (b) return { kind: "broker", id: b.id };
+  const [c] = await query("select id from customers where lower(email)=$1 order by created_at limit 1", [e]);
+  return c ? { kind: "customer", id: c.id } : null;
+}
+
+export async function startQuote(i: { trade: string; business: string; owner: string; email: string }, by?: BrokerUser) {
+  must((TRADES as readonly string[]).includes(i.trade), "Choose what your business does.");
+  must(clean(i.business) && clean(i.owner), "Add the studio's name and the owner's name.");
+  const email = clean(i.email).toLowerCase();
+  must(/^\S+@\S+\.\S+$/.test(email), "That email address doesn't look right.");
+  const taken = await whoHas(email);
+  must(taken?.kind !== "broker", "That email belongs to a broker account. An email can be a customer or a broker, not both.");
+  must(!taken, by ? "That email already has a Poise account." : "You already have an account with that email. Sign in to carry on.");
+  return tx(async (q) => {
+    const customerId = id("cus");
+    await q("insert into customers (id,business,owner,email,created_at,trade,broker_id,agent_id) values ($1,$2,$3,$4,$5,$6,$7,$8)", [customerId, clean(i.business), clean(i.owner), email, now(), i.trade, by?.broker_id ?? null, by?.id ?? null]);
+    return { customerId, quoteId: await insertQuote(q, customerId, by ? by.name : "Customer", { covers: suggested(i.trade) }, 0) };
+  });
+}
+async function insertQuote(q: Q, customerId: string, by: string, answers: Answers, step: number, label = "Quote", at = now(), status = "open", policyId: string | null = null) {
+  const quoteId = id("quo");
+  await q("insert into quotes (id,number,customer_id,label,step,status,answers,started_by,policy_id,expires_on,created_at,updated_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)",
+    [quoteId, number(), customerId, label, step, status, JSON.stringify(answers), by, policyId, step >= 3 ? addDays(at.slice(0, 10), 30) : null, at]);
+  await mark(q, quoteId, "Started a quote", by, at);
+  return quoteId;
+}
+
+const SELECT = "select q.*, c.business, c.owner, c.email, c.trade, c.broker_id, c.agent_id from quotes q join customers c on c.id=q.customer_id";
+export async function getQuote(quoteId: string): Promise<Quote | null> {
+  return (await query<Quote>(`${SELECT} where q.id=$1`, [quoteId]))[0] ?? null;
+}
+export const quotesFor = (customerId: string) => query<Quote>(`${SELECT} where q.customer_id=$1 order by q.created_at`, [customerId]);
+
+/** Saves one page of answers. Each page checks only what it asked. */
+export async function saveStep(quoteId: string, step: number, a: Answers, actor: string) {
+  await tx(async (q) => {
+    const [x] = await q<Quote>("select * from quotes where id=$1 for update", [quoteId]);
+    must(x, "That quote no longer exists.");
+    must(x.status === "open", "This quote has already been used.");
+    must(step <= x.step + 1, "Finish the earlier steps first.");
+    const next: Answers = { ...x.answers };
+    let review = x.review;
+    if (step === 1) {
+      must(clean(a.street ?? "") && clean(a.city ?? ""), "Add the street and city.");
+      must(a.state && a.state in STATES, "We only cover studios in California, New York and Texas for now.");
+      must(/^\d{5}$/.test(a.zip ?? ""), "ZIP codes have 5 numbers.");
+      must(a.tenure === "rent" || a.tenure === "own", "Tell us if you rent or own the space.");
+      Object.assign(next, { street: clean(a.street!), city: clean(a.city!), state: a.state, zip: a.zip, tenure: a.tenure });
+      await q("update customers set address=$1 where id=$2", [`${next.street}, ${next.city}, ${next.state} ${next.zip}`, x.customer_id]);
+    } else if (step === 2) {
+      const covers = allowed(COVERS.filter((c) => a.covers?.includes(c)) as CoverKey[]);
+      must(covers.length > 0, "Choose at least one cover.");
+      next.covers = covers;
+    } else if (step === 3) {
+      const has = (c: CoverKey) => next.covers?.includes(c);
+      if (has("studio")) { checkValue(a.property!); next.property = a.property; }
+      if (has("device")) { checkValue(a.equipment!); must(clean(a.equipmentName ?? ""), "Name the equipment, so it's clear on the policy."); next.equipment = a.equipment; next.equipmentName = clean(a.equipmentName!); }
+      if (has("income")) { checkValue(a.income!); next.income = a.income; }
+      must(isDate(a.start), "Choose the day cover should start.");
+      must(a.start >= today() && daysBetween(today(), a.start) <= 60, "New cover can start any day from today to 60 days from now.");
+      must(["yes", "no"].includes(a.sprinklers ?? "") && ["yes", "no"].includes(a.claims ?? ""), "Answer both questions.");
+      Object.assign(next, { start: a.start, sprinklers: a.sprinklers, claims: a.claims });
+      review = a.claims === "yes" ? (x.review === "approved" && JSON.stringify(next) === JSON.stringify(x.answers) ? "approved" : "needed") : "none";
+    } else must(false, "That step doesn't exist.");
+    await q("update quotes set answers=$1, step=greatest(step,$2::int), review=$3, expires_on=$4, updated_at=$5 where id=$6", [JSON.stringify(next), step, review, step === 3 ? addDays(today(), 30) : x.expires_on, now(), quoteId]);
+    await mark(q, quoteId, ["", "Told us about the business", "Chose cover", review === "needed" ? "Got a price, waiting for a check" : "Got a price"][step], actor);
+  });
+}
+
+export async function copyQuote(quoteId: string, label: string, actor: string) {
+  must(clean(label), "Give the new quote a name, so the client can tell them apart.");
+  const x = await getQuote(quoteId);
+  must(x, "That quote no longer exists.");
+  return tx((q) => insertQuote(q, x.customer_id, actor, x.answers, Math.min(x.step, 2), clean(label)));
+}
+
+/** Prepares the policy for payment. It only becomes active, and the quote only closes, once the money arrives. */
+export async function buyQuote(quoteId: string, actor: string): Promise<string> {
+  const x = await getQuote(quoteId);
+  must(x && x.status === "open", "This quote has already been used.");
+  must(x.step >= 3, "Finish the quote first.");
+  must(x.review === "none" || x.review === "approved", x.review === "declined" ? "We can't offer this cover. Contact us if something has changed." : "Our underwriter is still checking this quote.");
+  must(x.expires_on && x.expires_on >= today(), "This price has run out. Open your answers and save them again for a new one.");
+  must(x.answers.start! >= today(), "The start date has passed. Choose a new one.");
+  if (x.policy_id) await closeCheckouts(x.policy_id);
+  return tx(async (q) => {
+    const [fresh] = await q<Quote>("select * from quotes where id=$1 for update", [quoteId]);
+    must(fresh.status === "open", "This quote has already been paid for.");
+    if (fresh.policy_id) await q("update policies set status='void' where id=$1 and status='pending'", [fresh.policy_id]);
+    const a = fresh.answers, end = termEnd(a.start!), policyId = id("pol");
+    const policy = { id: policyId, start_date: a.start!, end_date: end };
+    await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at,rated_from) values ($1,$2,$3,$4,$5,'pending',$6,$4)", [policyId, "POI-" + randomUUID().slice(0, 6).toUpperCase(), fresh.customer_id, a.start, end, now()]);
+    for (const l of linesFor(a)) await insertCoverage(q, policy, l.product, l.name, l.insuredValue, a.start!, actor, undefined, l.rateBps);
+    await event(q, policyId, "Quote accepted", `${fresh.number}, ${money(totalFor(a))} for the year.`, actor);
+    await q("update quotes set policy_id=$1, updated_at=$2 where id=$3", [policyId, now(), quoteId]);
+    await mark(q, quoteId, "Went to pay", actor);
+    return policyId;
+  });
+}
+
+export async function reviewQuote(quoteId: string, decision: "approved" | "declined") {
+  const [x] = await query("update quotes set review=$1, updated_at=$2 where id=$3 and review='needed' and status='open' returning id", [decision, now(), quoteId]);
+  must(x, "That quote has already been checked.");
+  await tx((q) => mark(q, quoteId, decision === "approved" ? "Approved by underwriting" : "Declined by underwriting", "Admin"));
+}
+
+export async function sendQuote(quoteId: string, actor: string) {
+  const x = await getQuote(quoteId);
+  must(x && x.status === "open" && x.step >= 3, "Finish the quote before sending it.");
+  must(x.review === "none" || x.review === "approved", "This quote is waiting for an underwriter.");
+  await tx((q) => mark(q, quoteId, `Sent to ${x.owner}`, actor));
+  await notify(quoteId, `Your quote for ${x.business}`, `Hi ${x.owner}, your quote ${x.number} is ${money(totalFor(x.answers))} for the year. The price is held until ${niceDate(x.expires_on!)}.`);
+}
+export async function nudge(quoteId: string, actor: string) {
+  const x = await getQuote(quoteId);
+  must(x && x.status === "open", "This quote is no longer open.");
+  await tx((q) => mark(q, quoteId, "Emailed a link to finish", actor));
+  await notify(quoteId, `Finish insuring ${x.business}`, `Hi ${x.owner}, your answers are saved. Sign in to Poise to carry on where you stopped.`);
+}
+
+export async function reportLoss(i: { policyId: string; coverageId: string; on: string; what: string; estimate: number }) {
+  must(clean(i.what), "Tell us what happened.");
+  must(isDate(i.on) && i.on <= today(), "Choose the day it happened.");
+  must(Number.isInteger(i.estimate) && i.estimate > 0, "Add a rough cost.");
+  const [c] = await query("select c.*, p.end_date, p.cancelled_on from coverages c join policies p on p.id=c.policy_id where c.id=$1 and p.id=$2 and p.status in ('active','cancelled')", [i.coverageId, i.policyId]);
+  must(c, "Choose which cover this is for.");
+  const stop = c.cancelled_on ?? c.end_date;
+  must(i.on >= c.effective_date && i.on < stop, `${c.name} was covered from ${niceDate(c.effective_date)} to ${niceDate(stop)}. That day is outside it.`);
+  const n = "C-" + randomUUID().slice(0, 5).toUpperCase();
+  await tx(async (q) => {
+    await q("insert into claims (id,number,policy_id,coverage_id,happened_on,what,estimate,status,created_at) values ($1,$2,$3,$4,$5,$6,$7,'New',$8)", [id("clm"), n, i.policyId, i.coverageId, i.on, i.what.trim().slice(0, 600), i.estimate, now()]);
+    await event(q, i.policyId, "Loss reported", `${n}: ${c.name}, ${niceDate(i.on)}.`, "Customer");
+  });
+  return n;
+}
+export const listClaims = (policyId?: string) =>
+  query(`select k.*, v.name as cover, v.insured_value, c.business, c.id as customer_id from claims k join coverages v on v.id=k.coverage_id join policies p on p.id=k.policy_id join customers c on c.id=p.customer_id ${policyId ? "where k.policy_id=$1" : ""} order by k.created_at desc`, policyId ? [policyId] : []);
+
+/** Start dates moved into the past. Someone should look at the evidence. */
+export const changesToCheck = () =>
+  query(`select l.*, c.business, c.id as customer_id from ledger l join policies p on p.id=l.policy_id join customers c on c.id=p.customer_id
+    where l.type='correction' and (l.calc->>'newFrom') < (l.calc->>'oldFrom') and (l.calc->>'newFrom') < left(l.created_at,10) and not exists (select 1 from checked k where k.entry_id=l.id) order by l.seq desc`);
+export const markChecked = (entryId: string) => query("insert into checked values ($1,$2) on conflict do nothing", [entryId, now()]);
+export const quotesToReview = () => query<Quote>(`${SELECT} where q.review='needed' and q.status='open' order by q.updated_at`);
+
+export type Stage = { label: string; urgent: boolean };
+export function stageOf(quotes: Quote[], policies: Row[]): Stage {
+  const p = policies[0];
+  if (p) return p.status === "cancelled" ? { label: "Cancelled", urgent: false } : p.balance > 0 ? { label: `Covered, owes ${money(p.balance)}`, urgent: true } : { label: "Covered", urgent: false };
+  const open = quotes.filter((q) => q.status === "open"), last = open[open.length - 1];
+  if (!last) return { label: "No open quote", urgent: false };
+  if (last.review === "needed") return { label: "Waiting for underwriting", urgent: true };
+  if (last.review === "declined") return { label: "Declined", urgent: false };
+  const priced = open.filter((q) => q.step >= 3).length;
+  if (priced) return { label: priced === 1 ? "Has a quote" : `Has ${priced} quotes`, urgent: true };
+  return { label: `Stopped at ${["business", "cover", "values"][last.step]}`, urgent: true };
+}
+
+/** Everyone we've sold to or could sell to, and where they are. */
+export async function customers(filter: { brokerId?: string; agentId?: string } = {}) {
+  const [cs, qs, ps, us] = await Promise.all([
+    query("select c.*, b.name as broker, u.name as agent from customers c left join brokers b on b.id=c.broker_id left join broker_users u on u.id=c.agent_id order by c.created_at desc, c.id"),
+    query<Quote>(`${SELECT} order by q.created_at`), listPolicies(), Promise.resolve(null),
+  ]);
+  return cs.filter((c) => (!filter.brokerId || c.broker_id === filter.brokerId) && (!filter.agentId || c.agent_id === filter.agentId)).map((c) => {
+    const quotes = qs.filter((q) => q.customer_id === c.id), policies = ps.filter((p) => p.customer_id === c.id);
+    const open = quotes.filter((q) => q.status === "open" && q.step >= 3 && q.review !== "declined");
+    return { ...c, quotes, policies, stage: stageOf(quotes, policies), waiting: policies.length ? 0 : Math.max(0, ...open.map((q) => totalFor(q.answers))),
+      active: policies.filter((p) => p.status === "active"), collected: policies.reduce((n, p) => n + p.collected, 0) } as Row;
+  });
+}
+
+/** How far each customer's furthest quote got. The gap between two steps is where the sale was lost. */
+export function funnel(list: Row[]) {
+  const far = list.filter((c) => c.quotes.length).map((c) => (c.quotes.some((q: Quote) => q.status === "bought") ? 4 : Math.max(...c.quotes.map((q: Quote) => q.step))));
+  const reached = [0, 1, 2, 3, 4].map((s) => far.filter((f) => f >= s).length);
+  // A step's bar counts the people who saw that page. "Stopped" is how many never finished it.
+  const names = ["Business", "Cover", "Values", "Price"];
+  const steps = names.map((name, i) => ({ name, saw: reached[i], stopped: reached[i] - reached[i + 1] }));
+  const worst = steps.reduce((a, b) => (b.stopped > a.stopped ? b : a), steps[0]);
+  return { steps, bought: reached[4], started: reached[0], worst };
+}
+
+export const quoteEvents = (customerId: string) => query("select e.*, q.number, q.label from quote_events e join quotes q on q.id=e.quote_id where q.customer_id=$1 order by e.seq desc", [customerId]);
+export const team = (brokerId: string) => query("select * from broker_users where broker_id=$1 order by created_at, id", [brokerId]);
+
+/** Fictional brokers and leads. Added beside whatever is already there, and never twice. */
+async function ensureBook() {
+  await tx(async (q) => {
+    if (process.env.DATABASE_URL) await q("select pg_advisory_xact_lock(727402)");
+    if ((await q("select 1 from brokers limit 1")).length) return;
+    const t0 = today(), at = (d: number, h = 10) => `${addDays(t0, -d)}T${String(h).padStart(2, "0")}:00:00.000Z`;
+    for (const p of await q("select p.*, c.id as cid from policies p join customers c on c.id=p.customer_id where p.status in ('active','cancelled')"))
+      await insertQuote(q, p.cid, "Customer", {}, 3, "Quote", p.created_at, "bought", p.id);
+    const bay = id("bro"), harbor = id("bro");
+    await q("insert into brokers values ($1,'Bayside Brokers',1000,$3),($2,'Harbor Street Insurance',1000,$3)", [bay, harbor, at(200)]);
+    const user = async (b: string, name: string, email: string, role: string, h: number) => { const u = id("usr"); await q("insert into broker_users values ($1,$2,$3,$4,$5,$6)", [u, b, name, email, role, at(200, h)]); return u; };
+    const dana = await user(bay, "Dana Ruiz", "dana@bayside.example", "owner", 8), leo = await user(bay, "Leo Park", "leo@bayside.example", "agent", 9);
+    await user(bay, "Priya Nair", "priya@bayside.example", "assistant", 10);
+    const omar = await user(harbor, "Omar Haddad", "omar@harbor.example", "owner", 8);
+    const place: Answers = { street: "418 Juniper Street", city: "Oakland", state: "CA", zip: "94607", tenure: "rent" };
+    const covered = async (business: string, owner: string, email: string, days: number, value: number, broker: string | null, agent: string | null) => {
+      const { policy, calc } = await insertPolicy(q, { business, owner, email, start: addDays(t0, -days), insuredValue: value }, at(days, 9));
+      await seedPaid(q, policy.id, calc.amount, at(days));
+      const [c] = await q("update customers set broker_id=$1, agent_id=$2, trade='Hair salon', address='22 Alder Avenue, Oakland, CA 94610' where email=$3 returning id", [broker, agent, email]);
+      await insertQuote(q, c.id, owner, {}, 3, "Quote", at(days, 8), "bought", policy.id);
+    };
+    await covered("Crown and Comb", "Nia Brooks", "nia@example.com", 319, 8_000_000, bay, leo);
+    await covered("Brow House Oakland", "Sofia Marin", "sofia@example.com", 208, 6_000_000, bay, dana);
+    await covered("Fade Room", "Marcus Hill", "marcus@example.com", 100, 10_000_000, bay, dana);
+    await covered("Velvet Chair", "June Park", "june@example.com", 40, 11_000_000, harbor, omar);
+    const lead = async (business: string, owner: string, email: string, trade: string, days: number, step: number, a: Answers, broker: string | null = null, agent: string | null = null, by = "Customer") => {
+      const c = id("cus");
+      await q("insert into customers (id,business,owner,email,created_at,trade,broker_id,agent_id,address) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [c, business, owner, email, at(days), trade, broker, agent, step ? "418 Juniper Street, Oakland, CA 94607" : null]);
+      const quoteId = await insertQuote(q, c, by, a, step, "Quote", at(days));
+      for (let s = 1; s <= step; s++) await mark(q, quoteId, ["", "Told us about the business", "Chose cover", "Got a price"][s], by, at(days, 10 + s));
+      return { c, quoteId };
+    };
+    const soon = addDays(t0, 7), priced: Answers = { ...place, covers: ["studio"], property: 9_000_000, start: soon, sprinklers: "yes", claims: "no" };
+    const peach = await lead("Peach and Co", "Rosalind Vega", "rosalind@example.com", "Nail studio", 2, 3, priced, bay, dana, "Dana Ruiz");
+    await q("update quotes set label='Studio only' where id=$1", [peach.quoteId]);
+    await insertQuote(q, peach.c, "Dana Ruiz", { ...priced, covers: ["studio", "device"], equipmentName: "LED machine", equipment: 2_000_000 }, 3, "Studio and LED machine", at(1));
+    await lead("Lacquer Lane", "Mika Sato", "mika@example.com", "Nail studio", 1, 2, { ...place, covers: ["studio", "liability"] }, bay, leo);
+    await lead("Glow Lab", "Ines Cole", "ines@example.com", "Skin and laser studio", 1, 2, { ...place, covers: ["studio", "device"] });
+    await lead("Silk and Stone", "Dee Walsh", "dee@example.com", "Skin and laser studio", 3, 2, { ...place, covers: ["studio", "device"] });
+    await lead("The Lash Edit", "Zara Khan", "zara@example.com", "Lash and brow studio", 4, 2, { ...place, covers: ["studio"] });
+    await lead("Bloom Bar", "Tess Novak", "tess@example.com", "Hair salon", 5, 1, { ...place });
+    await lead("Sharp Corner", "Andre Bell", "andre@example.com", "Barber shop", 6, 0, {});
+    await lead("Halo Skin", "Priti Rao", "priti@example.com", "Skin and laser studio", 2, 3, { ...place, covers: ["studio", "device"], property: DEFAULTS.property, equipmentName: "IPL machine", equipment: DEFAULTS.equipment, start: soon, sprinklers: "no", claims: "no" });
+    const burnt = await lead("Copper Room", "Will Hart", "will@example.com", "Hair salon", 1, 3, { ...place, covers: ["studio"], property: 14_000_000, start: soon, sprinklers: "no", claims: "yes" });
+    await q("update quotes set review='needed' where id=$1", [burnt.quoteId]);
+  });
+}
+export async function ensureSample() { await resetDemo(true); await ensureBook(); }
+export async function resetAll() { await resetDemo(); await ensureBook(); }

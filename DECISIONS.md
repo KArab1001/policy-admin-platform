@@ -20,3 +20,15 @@
 **27 Dec 2026: Added an Operations page before any extra insurance features.** The role is about removing manual work. Finding who to chase and checking payments against Stripe are jobs people do by hand, so the app now does them.
 
 **27 Dec 2026: Reworked the pages around the questions people ask.** Feedback said the design needed to come from understanding the product. An early tester (me) couldn't tell that $100,000 was the insured value and not the bill. Cover is now drawn as time, because the price is value multiplied by days. The customer sees whether she is covered and why money is due, before anything else. The broker sees what needs doing first.
+
+**28 Dec 2026: Started again from the customer's journey.** Feedback was that the first version looked generated and started in the wrong place, by asking people to pick a role. I looked at how Corgi sells today, designed the screens first, then rebuilt around quote, buy, change and cancel. The look changed too. The spa dog and orange theme went, because they decorated the product instead of explaining it.
+
+**28 Dec 2026: Her policy builds beside the form.** Corgi's sign-up uses half the screen for a picture. I use that half to show what she's buying and what it costs as she answers.
+
+**28 Dec 2026: Admin opens on where sales are lost.** An insurer needs to know which question makes people leave. In the sample data it's "what would it cost to replace?", so that page has quick estimates by studio size.
+
+**28 Dec 2026: Three portals, and one email for one role.** Customers, brokers and admin see the same policy from different sides. Broker agents only see their own clients, and assistants can't see commission.
+
+**28 Dec 2026: Moving a start date keeps the price per day.** The policy gets longer, so I divide by the length it was sold with. Otherwise an earlier start would quietly make every day cheaper.
+
+**28 Dec 2026: Backdating needs a no-loss statement.** Without it, someone could have a fire, then move the start date to before it.

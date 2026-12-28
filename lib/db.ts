@@ -17,6 +17,18 @@ create table if not exists payment_entries (payment_id text not null references 
 create table if not exists events (seq bigserial primary key, policy_id text not null references policies(id), title text not null, detail text not null, actor text not null, created_at text not null);
 create table if not exists integration_log (seq bigserial primary key, external_id text unique, provider text not null, mode text not null, action text not null,
   status text not null, detail text not null, policy_id text, created_at text not null);
+alter table customers add column if not exists trade text;
+alter table customers add column if not exists address text;
+alter table customers add column if not exists broker_id text;
+alter table customers add column if not exists agent_id text;
+alter table policies add column if not exists rated_from text;
+create table if not exists brokers (id text primary key, name text not null, commission_bps integer not null, created_at text not null);
+create table if not exists broker_users (id text primary key, broker_id text not null references brokers(id), name text not null, email text not null unique, role text not null check (role in ('owner','agent','assistant')), created_at text not null);
+create table if not exists quotes (id text primary key, number text not null unique, customer_id text not null references customers(id), label text not null, step integer not null, status text not null,
+  review text not null default 'none', answers jsonb not null, started_by text not null, policy_id text references policies(id), expires_on text, created_at text not null, updated_at text not null);
+create table if not exists quote_events (seq bigserial primary key, quote_id text not null references quotes(id), title text not null, actor text not null, created_at text not null);
+create table if not exists claims (id text primary key, number text not null, policy_id text not null references policies(id), coverage_id text not null references coverages(id), happened_on text not null, what text not null, estimate integer not null, status text not null, created_at text not null);
+create table if not exists checked (entry_id text primary key references ledger(id), checked_at text not null);
 create or replace function ledger_is_append_only() returns trigger as $$ begin raise exception 'ledger entries cannot be edited'; end $$ language plpgsql;
 drop trigger if exists ledger_no_update on ledger;
 create trigger ledger_no_update before update on ledger for each row execute function ledger_is_append_only();

@@ -14,18 +14,18 @@ test("Corgi's scenario: correct a paid date, keep the original, owe the differen
   let v = (await s.getPolicy(pid))!;
   assert.equal(v.balance, 0);
   const laser = v.coverages[1], original = v.ledger.find((l) => l.coverage_id === laser.id)!;
-  await s.correctDate(pid, laser.id, addDays(laser.effective_date, -7), "Delivery note");
+  await s.correctDate(pid, laser.id, addDays(laser.effective_date, -7), "Delivery note", { noLosses: true });
   v = (await s.getPolicy(pid))!;
   assert.equal(v.balance, v.coverages[1].billed - original.amount);
   assert.ok(v.balance >= 2_790 && v.balance <= 2_810);
   assert.deepEqual(v.ledger.find((l) => l.id === original.id), original);
   // A second change is measured from the corrected bill, not the original.
-  await s.correctDate(pid, laser.id, laser.effective_date, "Changed back");
+  await s.correctDate(pid, laser.id, laser.effective_date, "Changed back", { noLosses: true });
   assert.equal((await s.getPolicy(pid))!.balance, 0);
 });
 test("the same payment message twice counts once", async () => {
   const pid = await amara(), laser = (await s.getPolicy(pid))!.coverages[1];
-  await s.correctDate(pid, laser.id, addDays(laser.effective_date, -7), "x");
+  await s.correctDate(pid, laser.id, addDays(laser.effective_date, -7), "x", { noLosses: true });
   const id = await pay(pid);
   assert.equal(await s.settle(id, "succeeded"), false);
   assert.equal((await s.getPolicy(pid))!.balance, 0);
@@ -61,5 +61,5 @@ test("the database itself refuses to edit history", async () => {
 });
 test("dates outside the policy are refused", async () => {
   const pid = await amara(), v = (await s.getPolicy(pid))!;
-  await assert.rejects(s.correctDate(pid, v.coverages[1].id, addDays(v.policy.start_date, -1), "x"), /must be between/);
+  await assert.rejects(s.correctDate(pid, v.coverages[1].id, addDays(v.policy.start_date, -1), "x", { noLosses: true }), /must be between/);
 });

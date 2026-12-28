@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/source-serif-4/wght-italic.css";
+import "@fontsource-variable/inter";
+import "@fontsource/young-serif";
 import "./globals.css";
-export const metadata: Metadata = { title: "Poise: insurance for beauty studios", description: "Beauty is in the eye of the insured." };
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
-}
+export const metadata: Metadata = { title: "Poise: insurance for beauty studios", description: "Answer 3 short steps and see what it costs to insure your studio." };
+export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en"><body>{children}</body></html>; }

@@ -1,37 +1,23 @@
 import Link from "next/link";
-import { Balance, Shell } from "@/components/shell";
+import { Head, Portal, Table } from "@/components/portal";
+import { usd } from "@/lib/pricing";
 import { requireBroker } from "@/lib/session";
-import { workQueue } from "@/lib/operations";
-import { listPolicies } from "@/lib/services";
-import { money, niceDate } from "@/lib/pricing";
-import { reset } from "../actions";
+import { customers } from "@/lib/sales";
+import { today } from "@/lib/services";
+import { daysBetween, niceDate } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
-
 export default async function Broker({ searchParams }: { searchParams: Promise<any> }) {
-  const me = await requireBroker();
-  const [list, tasks] = await Promise.all([listPolicies(), workQueue()]);
-  const t = (f: (p: any) => number) => money(list.reduce((n, p) => n + f(p), 0));
-  return (
-    <Shell me={me} notice={await searchParams}>
-      <div className="head"><h1>Policies</h1><Link className="btn" href="/broker/new">Issue a policy</Link></div>
-      <section><h2>{tasks.length ? "Needs attention" : "Nothing needs attention"}</h2>
-        {tasks.length > 0 && <ul className="list tasks">{tasks.slice(0, 5).map((x, i) => <li key={i}><Link href={`/policies/${x.policyId}`}><span><b>{x.title}</b><small>{x.business}</small></span><span>{x.detail}</span><span className={`tag ${x.urgent ? "failed" : ""}`}>{x.urgent ? "Do now" : "Watching"}</span></Link></li>)}</ul>}</section>
-      <dl className="totals">
-        <div><dt>Premium billed</dt><dd>{t((p) => p.premium)}</dd></div>
-        <div><dt>Collected</dt><dd>{t((p) => p.collected)}</dd></div>
-        <div><dt>Waiting to be paid</dt><dd>{t((p) => Math.max(0, p.balance))}</dd></div>
-        <div><dt>Refunds due</dt><dd>{t((p) => Math.max(0, -p.balance))}</dd></div>
-      </dl>
-      <section><h2>All policies</h2><ul className="list">
-        {list.map((p) => (
-          <li key={p.id}><Link href={`/policies/${p.id}`}>
-            <span><b>{p.business}</b><small>{p.owner} · {p.number}</small></span>
-            <span className="term">{niceDate(p.start_date)} to {niceDate(p.cancelled_on ?? p.end_date)}{p.status === "cancelled" && <small>Cancelled</small>}</span>
-            <Balance cents={p.balance} />
-          </Link></li>
-        ))}
-      </ul></section>
-      <form action={reset} className="reset"><button className="link">Reset demo data</button><small>Deletes every policy and brings back the three sample studios.</small></form>
-    </Shell>
-  );
+  const me = await requireBroker(), u = me.user, own = u.role === "agent", money = u.role !== "assistant";
+  const list = await customers({ brokerId: u.broker_id, agentId: own ? u.id : undefined }), t = today();
+  const cut = (c: number) => Math.round((c * u.commission_bps) / 10000), active = list.flatMap((c) => c.active);
+  const stopped = list.filter((c) => c.stage.label.startsWith("Stopped")), quoted = list.filter((c) => /quote|underwriting/.test(c.stage.label) && !c.stage.label.startsWith("No"));
+  const renew = list.filter((c) => c.active.some((p: any) => daysBetween(t, p.end_date) <= 60)), todo = stopped.length + quoted.length;
+  const Col = ({ title, items, text }: { title: string; items: any[]; text: (c: any) => string }) => <section><h3>{title} <span>{items.length}</span></h3>{items.map((c) => <Link key={c.id} href={`/broker/clients/${c.id}`}><b>{c.business}</b><small>{text(c)}</small></Link>)}{!items.length && <p className="sub">Nobody right now</p>}</section>;
+  return <Portal me={me} at="/broker" notice={await searchParams}>
+    <Head title={todo ? `${todo} client${todo === 1 ? "" : "s"} could buy today` : "No sales waiting"} sub={own ? "You're seeing the clients you look after." : `Everyone at ${u.broker}.`}><Link className="btn" href="/broker/new">Quote for a client</Link></Head>
+    <dl className="facts">{money && <><div><dt>Commission earned</dt><dd>{usd(cut(list.reduce((n, c) => n + c.collected, 0)))}</dd><small>{u.commission_bps / 100}% of what clients have paid</small></div>
+      <div><dt>Commission waiting</dt><dd>{usd(cut(list.reduce((n, c) => n + c.waiting, 0)))}</dd><small>If every open quote is bought</small></div></>}
+      <div><dt>Premium in force</dt><dd>{usd(active.reduce((n, p) => n + p.premium, 0))}</dd><small>What covered clients are billed</small></div><div><dt>Active policies</dt><dd>{active.length}</dd><small>{renew.length} {renew.length === 1 ? "renews" : "renew"} in the next 60 days</small></div></dl>
+    <section><h2>Pipeline</h2><div className="pipe"><Col title="Stopped halfway" items={stopped} text={(c) => c.stage.label} /><Col title="Ready to buy" items={quoted} text={(c) => (c.waiting ? `${c.stage.label}, up to ${usd(c.waiting)}` : c.stage.label)} /><Col title="Renewing soon" items={renew} text={(c) => niceDate(c.active[0].end_date)} /></div></section>
+    <section><h2>{own ? "Your clients" : "All clients"}</h2><Table cols={[["Studio"], ["Looked after by"], ["Where they are"], ["Premium", "r"], ...(money ? [["Your cut", "r"] as [string, "r"]] : [])]} empty="No clients yet." rows={list.map((c) => { const pr = c.active.reduce((n: number, p: any) => n + p.premium, 0); return [<Link key="a" href={`/broker/clients/${c.id}`}>{c.business}</Link>, c.agent, c.stage.label, pr ? usd(pr) : "None yet", ...(money ? [pr ? usd(cut(pr)) : "None yet"] : [])]; })} /></section></Portal>;
 }

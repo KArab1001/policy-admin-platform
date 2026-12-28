@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { StepForm } from "@/components/quote-form";
+import { usd } from "@/lib/pricing";
+import { Go } from "@/components/ui";
+import { brokerQuoteDone, buy } from "@/app/actions";
+import { canSee, home, requireMe } from "@/lib/session";
+import { getQuote } from "@/lib/sales";
+import { syncPending, today } from "@/lib/services";
+import { niceDate, termEnd } from "@/lib/pricing";
+import { linesFor, totalFor } from "@/lib/quote";
+import { query } from "@/lib/db";
+export const dynamic = "force-dynamic";
+
+export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ step?: string; error?: string }> }) {
+  const me = await requireMe(), { id } = await params, sp = await searchParams;
+  let q = await getQuote(id);
+  if (!q || !canSee(me, { id: q.customer_id, broker_id: q.broker_id, agent_id: q.agent_id })) redirect(home(me));
+  // She may have paid and closed the tab before coming back.
+  if (q.policy_id && q.status === "open") { await syncPending(q.policy_id); q = (await getQuote(id))!; }
+  if (q.status === "bought") redirect(me.role === "holder" ? "/cover" : `/policies/${q.policy_id}`);
+  if (q.status === "closed") redirect(me.role === "holder" ? "/cover/quotes" : home(me));
+  const step = Math.min(Math.max(Number(sp.step) || q.step + 1, 1), q.step + 1, 4);
+  const exit = me.role === "holder" ? "/cover/quotes" : me.role === "broker" ? `/broker/clients/${q.customer_id}` : `/admin/customers/${q.customer_id}`;
+  if (step < 4) return <StepForm key={step} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} />;
+
+  const a = q.answers, lines = linesFor(a), total = totalFor(a);
+  const late = a.start! < today() || q.expires_on! < today();
+  const [last] = q.policy_id ? await query("select status from payments where policy_id=$1 order by created_at desc limit 1", [q.policy_id]) : [];
+  const pays = new Set(lines.map((l) => l.product)), yes: string[] = [], no: string[] = ["Wear and tear"];
+  if (pays.has("studio")) { yes.push("Fire, smoke and burst pipes", "Theft from the studio"); no.push("Floods and earthquakes"); }
+  if (pays.has("device")) yes.push(`Accidental damage to the ${a.equipmentName!.toLowerCase()}`);
+  if (pays.has("income")) yes.push("Lost income while you're closed for repairs"); else no.push("Income you lose while closed");
+  if (pays.has("liability")) yes.push("Claims made by clients"); else no.push("Claims made by clients");
+  return (
+    <div className="split">
+      <section className="panel"><Link href="/" className="brand">Poise</Link>
+        <div><p className="soft">Quote {q.number} for {q.business}</p><p className="huge" data-total={total}>{usd(total)}</p><p>for a year, about ${(total / 36500).toFixed(2)} a day</p></div>
+        <dl className="lines"><div><dt>Starts</dt><dd>{niceDate(a.start!)}</dd></div><div><dt>Ends</dt><dd>{niceDate(termEnd(a.start!))}</dd></div><div><dt>Price held until</dt><dd>{niceDate(q.expires_on!)}</dd></div></dl>
+        <div className="end">
+          {q.review === "needed" ? <p className="note plain">You told us about a past claim, so an underwriter is checking this quote. You can buy it once they approve it.</p>
+            : q.review === "declined" ? <p className="note plain">Our underwriter can't offer this cover.</p>
+            : late ? <Link className="btn light" href={`/quote/${id}?step=3`}>Choose a new start date</Link>
+            : me.role === "holder" ? <form action={buy}><input type="hidden" name="quoteId" value={id} /><Go className="btn light">{`Buy and pay ${usd(total)}`}</Go></form>
+            : <form action={brokerQuoteDone}><input type="hidden" name="quoteId" value={id} /><Go className="btn light">Save and go to the client</Go></form>}
+          <p className="soft small">{me.role === "holder" ? "You'll get your certificate as soon as the payment goes through." : "Only the client can pay, from their own account."}</p></div>
+      </section>
+      <main className="pane top"><nav className="wide"><Link href={`/quote/${id}?step=3`}>Change my answers</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></nav>
+        {sp.error && <p className="note bad" role="alert">{sp.error}</p>}
+        {!sp.error && last?.status === "failed" && <p className="note bad">The last card was declined. Nothing was taken.</p>}
+        <section><h1 className="mid">How we got to {usd(total)}</h1><div className="scroll"><table><thead><tr><th scope="col">Cover</th><th scope="col" className="r">Insured for</th><th scope="col" className="r">Yearly rate</th><th scope="col" className="r">Price</th></tr></thead>
+          <tbody>{lines.map((l) => <tr key={l.product}><th scope="row">{l.name}</th><td className="r">{usd(l.insuredValue)}</td><td className="r">{(l.rateBps / 100).toFixed(2)}%</td><td className="r"><b>{usd(l.annual)}</b></td></tr>)}</tbody>
+          <tfoot><tr><th scope="row">Total for the year</th><td /><td /><td className="r"><b>{usd(total)}</b></td></tr></tfoot></table></div>
+          {pays.has("studio") && a.sprinklers === "no" && <p className="fine">Property costs 1.30% instead of 1.20% because there are no sprinklers.</p>}</section>
+        <div className="two"><section><h2 className="small">It pays out for</h2><ul className="dots">{yes.map((t) => <li key={t}>{t}</li>)}</ul></section><section><h2 className="small">It doesn't pay out for</h2><ul className="dots">{no.map((t) => <li key={t}>{t}</li>)}</ul></section></div>
+        <p className="note plain"><b>You pay the first $1,000 of any claim.</b> For example, if $9,000 of stock is stolen, we pay $8,000.</p>
+        <p className="fine">Sample prices and terms for a work trial. This isn't real insurance.</p>
+      </main>
+    </div>
+  );
+}

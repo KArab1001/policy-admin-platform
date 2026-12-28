@@ -1,67 +1,78 @@
 # Poise
 
-**Beauty is in the eye of the insured.**
+Insurance for beauty studios, from first quote to final refund. Track 1, Policy administration, for the Corgi work trial.
 
-Track 1: Policy administration, for the Corgi work trial.
+Live demo: https://policy-admin-platform.vercel.app
 
-Poise is property and equipment insurance for beauty studios. A broker issues, changes, corrects and cancels policies. The studio owner sees her cover and can open a receipt behind every dollar.
+Everything in it is made up: the studios, brokers, prices and terms. It isn't a Corgi product or real insurance.
+
+## Three ways in
+
+| Who | How | What they do |
+|---|---|---|
+| Customer | Start a quote on the front page, or **Sign in** as Amara | Get a price, buy, correct a date, add equipment, claim, cancel |
+| Broker | **Brokers**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, finish the ones who stopped, see commission |
+| Admin | **Sign in**, then **Admin sign in** | See where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
+
+There are no passwords, because every account is fictional. What each account can see is still checked on the server.
 
 ## Try the test scenario
 
-1. Choose **Open the broker desk**, then **Amara Skin Studio**. Her policy and laser cover are already paid.
-2. In **Rewind**, move the laser's start date one week earlier. The new price shows before anything is saved.
-3. Add a reason and save. The original charge stays; the correction is a new line linked to it.
-4. Choose **Switch role**, then **Open my studio**. Amara sees what she owes and why. Tap the correction for its receipt.
+1. Sign in as **Amara Bello**. Her policy and her laser are already paid for.
+2. Choose **A start date is wrong**, then **Laser machine**, and pick a day one week earlier.
+3. The price changes as you click. Add the reason, confirm there were no losses, and save.
+4. The first charge stays. The correction is a new line under it, with its own receipt. **Billing** shows both.
 
-No password is needed for either role. **Reset demo data** on the broker desk returns to the start.
+You can also buy a new policy, then move the start of the whole policy. Pay with Stripe's test card, 4242 4242 4242 4242.
 
 ## How the money works
 
-- Yearly premium = insured value × yearly rate. Rates are assumptions: studio property 1.20%, lasers and devices 3.65%, extra stock 0.80%.
-- Charge = yearly premium × days covered ÷ days in the term, rounded to the cent once at the end.
-- Correction = the right charge − what has been billed for that cover so far.
-- Cancellation = the cost of days used − what has been billed. No fee. The cancellation day itself is not charged.
-- Balance = the sum of the ledger. The database rejects edits to ledger lines, so mistakes are fixed with new lines.
+- Yearly price = insured value × yearly rate.
+- Price for part of a year = yearly price × days covered ÷ days in the term it was sold for, rounded to the cent once.
+- Correction = what the cover should cost − what has been billed for it. Moving a start date never changes the price per day.
+- Cancelling = cost of the days used − what has been billed. No fee. The last day isn't covered or charged.
+- What a customer owes = the sum of their statement. The database refuses edits to statement lines.
 
-Example: a $40,000 laser costs $1,460 a year, which is $4 a day in a 365-day term. Starting 7 days earlier adds $28.
+Example: property for $120,000 and a laser for $40,000 cost $1,440 + $1,460 = $2,900. Starting 7 days earlier adds $27.62 + $28.00 = $55.62.
+
+Rates, all assumptions: property 1.20% (1.30% without sprinklers), equipment 3.65%, extra stock 0.80%, lost income 0.40%, general liability 0.05% of $1 million, umbrella 0.03% of $1 million.
+
+## Rules worth knowing
+
+- A quote becomes a policy only when it's paid. Other open quotes for that studio then close.
+- An email is a customer or a broker, never both.
+- Umbrella can only be added on top of general liability.
+- A past claim sends the quote to an underwriter before it can be bought.
+- A policy can start up to 30 days earlier than it was sold for. Moving a date into the past needs a no-loss statement, and admin sees it.
+- A claim must fall inside the dates of that cover.
 
 ## Integrations
 
-| Service | With a test key | Without a key |
+| Service | What it does | Status |
 |---|---|---|
-| Stripe | Test-mode Checkout, refunds and signed webhooks. Live keys are refused. | Simulated checkout, labelled in the app |
-| Resend | Emails sent to Resend's test inbox | Recorded as "not sent" |
+| Stripe | Checkout, refunds, payment checks | Live in test mode. Live keys are refused |
+| Resend | Emails when money or cover changes | Live, sent to Resend's test inbox |
 
-The **Integrations** page shows which mode each service is in, with a log. Payments in the sample data are always simulated.
+The sample policies' past payments are simulated and labelled that way. **Admin, Integrations** has the log and **Money check** compares every payment with Stripe.
 
-## Operations
+## Left out on purpose
 
-The **Operations** page removes two manual jobs:
-
-- **Needs attention** lists refunds to send, declined cards and unpaid bills, worked out from the ledger.
-- **Money check** compares every payment and refund with Stripe's record and our own statement. If Stripe took a payment that we missed, the broker can record it, and only after Stripe confirms it. It checks the latest 40 payments that Poise knows about. It doesn't search Stripe for payments made elsewhere.
+- Passwords, renewing online, paying claims, inviting broker staff, and paying out commission.
+- Taxes, state-by-state rules and the standard ACORD certificate.
+- Stripe webhooks are built but not switched on. Payments are confirmed when the customer returns or opens their account.
+- If Stripe reverses a refund after it succeeded, someone needs to check it by hand.
 
 ## Code map
 
 | File | Job |
 |---|---|
-| `lib/pricing.ts` | All money rules. No database or clock, so the preview, server and tests share it |
-| `lib/services.ts` | Every change to a policy or payment, each in one database transaction |
-| `lib/operations.ts`, `lib/checks.ts` | To-do list and money check |
-| `lib/integrations.ts` | Stripe and Resend |
-| `tests/` | Pricing, the Corgi scenario, double payments, refunds and money checks. Run on every push |
+| `lib/pricing.ts`, `lib/quote.ts` | All prices. No database or clock, so the screen and the server share them |
+| `lib/services.ts` | Changes to a policy or payment, each in one transaction |
+| `lib/sales.ts` | Quotes, brokers, underwriting, claims and the sales funnel |
+| `lib/session.ts` | Who can see and change what |
+| `lib/operations.ts`, `lib/checks.ts` | Money check |
+| `tests/` | Run on every push |
 
-## Simplified or left out
-
-- Roles are chosen without a password because this is a public demo. Role and studio access are still checked on the server.
-- One policy term, no renewals, claims, commissions, taxes or instalments.
-- Stripe webhooks are built but not switched on in the demo. Payments are confirmed with Stripe when the customer returns or a policy is opened.
-- Dates use UTC.
-- A cancelled policy cannot be reopened or corrected.
-- A refund that Stripe reports as failed after first succeeding needs manual review.
-
-## Run it
-
-Node 22.18 or later. `npm install`, `npm test`, `npm run dev`. See `.env.example` for settings. With no `DATABASE_URL`, it uses a local database file.
+Run it with Node 22.18 or later: `npm install`, `npm test`, `npm run dev`. With no `DATABASE_URL` it uses a local database. Settings are in `.env.example`.
 
 Stack: Next.js, TypeScript, Postgres. Built with Claude. Decisions are in [DECISIONS.md](DECISIONS.md).

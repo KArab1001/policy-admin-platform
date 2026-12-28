@@ -47,7 +47,7 @@ function Receipt({ e, ledger, payments, links, show, close }: { e: Entry; ledger
   const Jump = ({ x }: { x: Entry }) => <button className="jump" onClick={() => show(x)}><span>{x.title}</span><span>{signed(x)}</span></button>;
   return (
     <div className="paper">
-      <p className="logo">Poise</p>
+      <p className="brand">Poise</p>
       <h3>{e.title}</h3>
       <p className="when">Posted {niceDate(e.created_at)} by {e.actor}</p>
       <p className="say">{plain(e)}</p>
@@ -86,7 +86,7 @@ function Receipt({ e, ledger, payments, links, show, close }: { e: Entry; ledger
       {corrections.length > 0 && <><h4>Changed later by</h4>{corrections.map((x) => <Jump key={x.id} x={x} />)}</>}
       {covers.length > 0 && <><h4>This settled</h4>{covers.map((x) => <Jump key={x.id} x={x} />)}</>}
       {!own && <><h4>Settled by</h4>{settledBy.length ? settledBy.map((p) => { const x = ledger.find((l) => l.payment_id === p.id); return x && <Jump key={p.id} x={x} />; }) : <p className="why">Not settled yet</p>}</>}
-      <button className="btn plum" onClick={close}>Close</button>
+      <button className="btn" onClick={close}>Close</button>
     </div>
   );
 }
