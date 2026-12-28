@@ -6,8 +6,8 @@ import { same, sign } from "./share.ts";
 
 /** What each kind of staff may do. A visitor can look at everything and change nothing. */
 export const ROLES = {
-  owner: { label: "Owner", does: "Everything, including people and state rules", may: ["cover", "bill", "money", "rules", "messages", "people"] },
-  underwriter: { label: "Underwriter", does: "Quotes, policies and claims", may: ["cover", "bill", "messages"] },
+  owner: { label: "Owner", does: "Everything, including people and state rules", may: ["cover", "bill", "money", "prices", "rules", "messages", "people"] },
+  underwriter: { label: "Underwriter", does: "Quotes, policies and claims", may: ["cover", "bill", "prices", "messages"] },
   finance: { label: "Finance", does: "Bills, refunds and payment checks", may: ["bill", "money", "messages"] },
   visitor: { label: "Visitor", does: "Look, but not change", may: [] },
 } as const;

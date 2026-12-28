@@ -5,7 +5,7 @@ import { Go } from "@/components/ui";
 import { requireAdmin, visiting } from "@/lib/session";
 import { ROLES, listStaff, may } from "@/lib/staff";
 export const dynamic = "force-dynamic";
-const JOBS = [["cover", "Quotes, policies, claims"], ["bill", "Send a bill"], ["money", "Refunds and payment checks"], ["rules", "States and licenses"], ["messages", "Answer messages"], ["people", "Staff and sample data"]] as const;
+const JOBS = [["cover", "Quotes, policies, claims"], ["bill", "Send a bill"], ["money", "Refunds and payment checks"], ["prices", "Write a price change"], ["rules", "Approve prices, states and licenses"], ["messages", "Answer messages"], ["people", "Staff and sample data"]] as const;
 export default async function People({ searchParams }: { searchParams: Promise<any> }) {
   const me = await requireAdmin(), all = await listStaff(), boss = may(me.staff, "people");
   return <Portal me={me} at="/admin/people" notice={await searchParams}><Head title="People" sub="Who can log in, and what each of them can do." />

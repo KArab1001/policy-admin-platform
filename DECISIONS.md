@@ -96,3 +96,9 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: Price first, name last.** The quote used to ask for an email before showing anything. Now it's four questions, then the price, then who it's for. Answers stay in the browser tab until that last step. The server still checks every answer, using the same rules as before.
 
 **28 Dec 2026: Four menu items for customers.** Cover, Money, Claims and Help. Documents, changes, renewal, quotes and AI access are used less, so they're listed on the Cover page.
+
+**28 Dec 2026: Prices are numbered lists, not numbers in the code.** Changing a price used to need a developer. Now a change is written, tested on typical businesses, approved by the owner, and goes live on its day. An approved list can't be edited, so we can always say what a price was and who agreed to it. I allow one change at a time, so nobody approves a price tested against an old list.
+
+**28 Dec 2026: A price we gave is a price we keep.** A quote saves its rates when it's finished, because we promise to hold it for 30 days. A policy saves the rate for each cover. A new list only reaches new quotes and newly added cover. If the price moves while someone is on the page, we stop and show the new one instead of charging a number they didn't see.
+
+**28 Dec 2026: One person can write and approve a price.** Two people would be safer, but a small team may only have an owner. So it's allowed, and the history says it was the same person.

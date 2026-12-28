@@ -2,7 +2,7 @@ import { levels } from "../lib/quote.ts";
 import { certCode, readCode, sign } from "../lib/share.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { annualPremium, daysBetween, isDate, priceCancel, priceCharge, priceCorrection, proRata, termEnd } from "../lib/pricing.ts";
+import { BASE, annualPremium, daysBetween, isDate, priceCancel, priceCharge, priceCorrection, proRata, termEnd } from "../lib/pricing.ts";
 
 const termStart = "2026-10-28", end = termEnd(termStart);
 test("a normal term is 365 days, a leap term is 366", () => {
@@ -33,8 +33,8 @@ test("impossible dates are rejected", () => {
 });
 test("limits are compared at the price they would really cost", () => {
   const a = { covers: ["liability", "cyber"] as any, liability: 100_000_000, cyber: 25_000_000 };
-  assert.deepEqual(levels(a).map((l) => [l.total, l.on]), [[125_000, true], [250_000, false], [400_000, false]]);
-  assert.equal(levels({ covers: ["property"], property: 1 }).length, 0);
+  assert.deepEqual(levels(a, BASE).map((l) => [l.total, l.on]), [[125_000, true], [250_000, false], [400_000, false]]);
+  assert.equal(levels({ covers: ["property"], property: 1 }, BASE).length, 0);
 });
 test("a certificate link can't be edited, or used as a sign-in", () => {
   const code = certCode("pol_1", "Harbor Properties"), [v, sig] = code.split(".");

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { PRODUCTS, money, proRata, usd } from "@/lib/pricing";
+import { PRODUCTS, annualPremium, money, proRata, usd, type Rates } from "@/lib/pricing";
 import { COVERS, DEFAULTS, TRADES, linesFor, suggested, tradeFrom, type CoverKey } from "@/lib/quote";
 import type { Band } from "@/lib/line";
 import { Count } from "./count";
@@ -9,16 +9,16 @@ import { Film } from "./film";
 import { Photo, photoFor } from "./photo";
 import { PolicyLine } from "./policy-line";
 
-const VAN = 146_000, BUY = 120, STOP = 300;
+const BUY = 120, STOP = 300;
 /** Say what you do and a year of cover draws itself. Same pricing code as the real quote. */
-export function Stage() {
+export function Stage({ rates }: { rates: Rates }) {
   const [trade, setTrade] = useState("Retail shop"), [told, setTold] = useState(""), [covers, setCovers] = useState<CoverKey[]>(suggested("Retail shop"));
   const [van, setVan] = useState(false), [stop, setStop] = useState(false);
-  const lines = linesFor({ covers, ...DEFAULTS }), total = lines.reduce((n, l) => n + l.annual, 0);
+  const lines = linesFor({ covers, ...DEFAULTS }, rates), total = lines.reduce((n, l) => n + l.annual, 0);
   const pick = (t: string) => { setTrade(t); setCovers(suggested(t)); setVan(false); setStop(false); };
   const flip = (c: CoverKey) => setCovers((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]));
   const tell = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); const text = String(new FormData(e.currentTarget).get("work")), t = tradeFrom(text); if (t) pick(t); setTold(t ? `Here's a typical year for a ${t.toLowerCase()}.` : "Pick the closest one below."); };
-  const to = stop ? STOP : 365;
+  const VAN = annualPremium(DEFAULTS.vehicle, rates.auto), to = stop ? STOP : 365;
   const bands: Band[] = lines.map((l) => ({ key: l.product, label: PRODUCTS[l.product].label, annual: l.annual, from: 0, to, until: 365 }));
   if (van) bands.push({ key: "van", label: "New van", annual: VAN, from: BUY, to, until: 365 });
   const extra = van ? proRata(VAN, 365 - BUY, 365) : 0;

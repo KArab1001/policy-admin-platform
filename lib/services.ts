@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { query, tx, type Q, type Row } from "./db.ts";
 import { mustBeAllowed, stateOf, type Seller } from "./market.ts";
 import { log, notify, stripe } from "./integrations.ts";
-import { PRODUCTS, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, termEnd, type Calc, type ProductKey } from "./pricing.ts";
+import { liveRates } from "./prices.ts";
+import { BASE, PRODUCTS, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, termEnd, type Calc, type ProductKey } from "./pricing.ts";
 
 /** A mistake the user can fix. Its message is safe to show. */
 export class UserError extends Error {}
@@ -44,7 +45,7 @@ export function checkValue(cents: number) {
   must(Number.isInteger(cents) && cents >= 100_000 && cents <= 500_000_000, "Insured value must be between $1,000 and $5,000,000.");
 }
 
-export async function insertCoverage(q: Q, policy: Row, product: ProductKey, name: string, insuredValue: number, from: string, actor: string, at?: string, rateBps: number = PRODUCTS[product].rateBps, replaces: string | null = null) {
+export async function insertCoverage(q: Q, policy: Row, product: ProductKey, name: string, insuredValue: number, from: string, actor: string, at?: string, rateBps: number = BASE[product], replaces: string | null = null) {
   const calc = priceCharge({ insuredValue, rateBps, from, termStart: rated(policy), termEnd: policy.end_date });
   const cid = id("cov");
   await q("insert into coverages (id,policy_id,product,name,insured_value,rate_bps,annual,effective_date,created_at,replaces) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
@@ -76,7 +77,7 @@ export async function issuePolicy(i: { business: string; owner: string; email: s
   return policy.id;
 }
 
-export async function addCoverage(policyId: string, i: { product: ProductKey; name: string; insuredValue: number; from: string }, actor = "Broker", seller?: Seller) {
+export async function addCoverage(policyId: string, i: { product: ProductKey; name: string; insuredValue: number; from: string; /** The rate they were shown. */ rate?: number }, actor = "Broker", seller?: Seller) {
   must(isProduct(i.product), "Choose one of the five kinds of cover.");
   must(i.product !== "auto" || i.name.trim(), "Name the vehicle, so it's clear on the policy.");
   i = { ...i, name: i.product === "auto" ? i.name : PRODUCTS[i.product].label };
@@ -90,7 +91,10 @@ export async function addCoverage(policyId: string, i: { product: ProductKey; na
     // A policy can list many vehicles, but only one of everything else.
     must(i.product === "auto" || !(await q("select 1 from coverages where policy_id=$1 and product=$2 and ended_on is null", [policyId, i.product])).length, `${i.name} is already on this policy. Change its amount instead.`);
     must(actor !== "Customer" || i.from >= today(), "New cover can start today or later. If it should have started earlier, ask us to correct the date afterwards.");
-    const r = await insertCoverage(q, p, i.product, i.name.trim(), i.insuredValue, i.from, actor);
+    // Cover added today is priced from today's list. What's already on the policy keeps its own rate.
+    const rate = (await liveRates(q))[i.product];
+    must(i.rate === undefined || i.rate === rate, "Our price for this changed while you were here. Check the new one, then add it.");
+    const r = await insertCoverage(q, p, i.product, i.name.trim(), i.insuredValue, i.from, actor, undefined, rate);
     await event(q, policyId, "Cover added", `${i.name.trim()}, ${money(i.insuredValue)}, from ${niceDate(i.from)}. ${money(r.calc.amount)} for ${plural(r.calc.days, "day")}.`, actor);
     return r.calc;
   });

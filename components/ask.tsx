@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { quick } from "@/app/actions";
-import { PRODUCTS, addDays, usd } from "@/lib/pricing";
+import { PRODUCTS, addDays, pct, usd, type Rates } from "@/lib/pricing";
 import { DEFAULTS, LIMITS, STATES, TRADES, allowed, linesFor, suggested, tradeFrom, type Answers, type CoverKey } from "@/lib/quote";
 import { Brand, Legal } from "./brand";
 import { Count } from "./count";
@@ -23,7 +23,7 @@ const Why = ({ children }: { children: React.ReactNode }) => <details className=
 const KEEP = "corgi-quote", STAGES = ["You", "Needs", "Amounts", "Start"];
 
 /** Four questions, then the price, then who it's for. Nothing is saved with us until the last screen. */
-export function Ask({ trade: first, need, today, blocked }: { trade: string; need?: CoverKey; today: string; blocked: Record<string, CoverKey[]> }) {
+export function Ask({ trade: first, need, today, blocked, list }: { list: { version: number; rates: Rates }; trade: string; need?: CoverKey; today: string; blocked: Record<string, CoverKey[]> }) {
   const [trade, setTrade] = useState(first), [step, setStep] = useState(first ? 1 : 0), [told, setTold] = useState("");
   const want = (t: string) => allowed([...suggested(t), ...(need ? [need] : [])]);
   const [a, setA] = useState<Answers>({ state: "CA", ...DEFAULTS, vehicleName: "", start: today, covers: first ? want(first) : [] });
@@ -36,7 +36,7 @@ export function Ask({ trade: first, need, today, blocked }: { trade: string; nee
   useEffect(() => { if (moved.current) { top.current?.focus(); scrollTo(0, 0); } }, [step]);
   const pick = (t: string) => { setTrade(t); put({ covers: want(t) }); go(1); };
   const gone = blocked[a.state ?? ""] ?? [], covers = (a.covers ?? []).filter((c) => !gone.includes(c)), final: Answers = { ...a, covers, tenure: covers.includes("property") ? a.tenure : "none" };
-  const has = (c: CoverKey) => (a.covers ?? []).includes(c), lines = linesFor(final), total = lines.reduce((n, l) => n + l.annual, 0), left = gone.filter(has);
+  const has = (c: CoverKey) => (a.covers ?? []).includes(c), lines = linesFor(final, list.rates), total = lines.reduce((n, l) => n + l.annual, 0), left = gone.filter(has);
   const next = (n: number) => (e: React.FormEvent) => { e.preventDefault(); go(n); };
   const Yes = ({ k, label, why }: { k: "sprinklers" | "claims"; label: string; why: string }) => <fieldset className="yn"><legend>{label}</legend><div>{(["yes", "no"] as const).map((o) => <label key={o} className={a[k] === o ? "on" : ""}><input type="radio" name={k} required checked={a[k] === o} onChange={() => put({ [k]: o })} />{o === "yes" ? "Yes" : "No"}</label>)}</div><Why>{why}</Why></fieldset>;
   const Title = ({ children }: { children: string }) => <h1 ref={top} tabIndex={-1}>{children}</h1>;
@@ -55,7 +55,7 @@ export function Ask({ trade: first, need, today, blocked }: { trade: string; nee
         {step === 2 && <form className="ask" onSubmit={next(3)}><div><Title>How much is there to cover?</Title><p className="sub">A rough guess is fine. You can change it later.</p></div>
           {has("property") && <div className="group"><Money label="Cost to replace everything inside" value={a.property!} set={(n) => put({ property: n })} min={20000} max={500000} step={5000} /><Why>Property cover is priced on this. Count stock, tools and furniture at what they'd cost new.</Why>
             <fieldset className="opts"><legend>Do you rent or own the space?</legend>{([["rent", "I rent it"], ["own", "I own the building"]] as const).map(([k, t]) => <label key={k} className={a.tenure === k ? "on" : ""}><input type="radio" name="tenure" required checked={a.tenure === k} onChange={() => put({ tenure: k })} />{t}</label>)}<small>We cover what's inside, not the building.</small></fieldset>
-            {Yes({ k: "sprinklers", label: "Are there sprinklers?", why: "Fires do less damage where there are sprinklers, so the yearly rate is 1.20% instead of 1.30%." })}</div>}
+            {Yes({ k: "sprinklers", label: "Are there sprinklers?", why: "Fires do less damage where there are sprinklers." + (list.rates.noSprinklers ? ` The yearly rate is ${pct(list.rates.property)} with them, and ${pct(list.rates.property + list.rates.noSprinklers)} without.` : "") })}</div>}
           {has("auto") && <div className="group"><label>Which vehicle?<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="Delivery van" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="What it's worth" value={a.vehicle!} set={(n) => put({ vehicle: n })} min={5000} max={150000} step={1000} /><Why>It's the most we'd pay if the vehicle is stolen or written off, before your first $1,000.</Why></div>}
           {has("workers") && <div className="group"><Money label="Yearly payroll" value={a.payroll!} set={(n) => put({ payroll: n })} min={20000} max={1000000} step={10000} /><Why>This cover pays lost wages, so the price follows what you pay your staff.</Why></div>}
           {has("liability") && <div className="group"><label>Most we'd pay for one public claim<select value={a.liability} onChange={(e) => put({ liability: Number(e.target.value) })}>{LIMITS.liability.map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label><Why>Landlords and clients often ask for a set amount. Check your contract if you have one.</Why></div>}
@@ -70,7 +70,7 @@ export function Ask({ trade: first, need, today, blocked }: { trade: string; nee
           <button className="btn" disabled={a.state === "other" || !covers.length}>See my price</button></form>}
         {step === 4 && <form className="ask" action={send}><div><Title>{`${usd(total)} for the year`}</Title><p className="sub">About ${(total / 36500).toFixed(2)} a day. Tell us who it's for and we'll keep this price for 30 days.</p></div>
           {r.error && <p className="note bad" role="alert">{r.error}</p>}
-          <input type="hidden" name="trade" value={trade} /><input type="hidden" name="answers" value={JSON.stringify(final)} />
+          <input type="hidden" name="list" value={list.version} /><input type="hidden" name="trade" value={trade} /><input type="hidden" name="answers" value={JSON.stringify(final)} />
           <label>Business name<input name="business" required maxLength={80} autoComplete="organization" /></label>
           <label>Your name<input name="owner" required maxLength={80} autoComplete="name" /></label>
           <label>Work email<input name="email" type="email" required maxLength={120} autoComplete="email" /><small>You log in with this. Use a made-up one, like you@example.com.</small></label>

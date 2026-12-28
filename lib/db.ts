@@ -1,5 +1,6 @@
 export type Row = Record<string, any>;
 export type Q = <T = Row>(sql: string, params?: unknown[]) => Promise<T[]>;
+import { BASE } from "./pricing.ts";
 type Driver = { query: Q; tx: <T>(fn: (q: Q) => Promise<T>) => Promise<T> };
 
 /** Sample rules, made up for the demo. Admin can change them. */
@@ -60,6 +61,13 @@ drop trigger if exists quote_events_no_update on quote_events;
 create trigger quote_events_no_update before update on quote_events for each row execute function history_is_append_only();
 drop trigger if exists audit_no_change on audit;
 create trigger audit_no_change before update or delete on audit for each row execute function history_is_append_only();
+alter table quotes add column if not exists rates jsonb;
+create table if not exists price_lists (id text primary key, version integer not null unique, rates jsonb not null, status text not null check (status in ('draft','approved','dropped')), reason text not null,
+  made_by text not null, updated_at text not null, approved_by text, live_from text);
+insert into price_lists select 'prl_first', 1, '${JSON.stringify(BASE)}'::jsonb, 'approved', 'The first prices.', 'Automatic', to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'Automatic', to_char(now() at time zone 'utc', 'YYYY-MM-DD') on conflict do nothing;
+create or replace function approved_prices_stay() returns trigger as $$ begin if old.status='approved' and new.rates<>old.rates then raise exception 'approved prices cannot be edited'; end if; return new; end $$ language plpgsql;
+drop trigger if exists price_lists_stay on price_lists;
+create trigger price_lists_stay before update on price_lists for each row execute function approved_prices_stay();
 ${RULES_SQL};
 ${LICENSES_SQL};
 `;

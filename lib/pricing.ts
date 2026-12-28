@@ -1,15 +1,20 @@
 // All money is integer cents. All dates are YYYY-MM-DD strings. No clocks, no database:
 // the browser preview, the server and the tests all run this same file.
 
-/** The five kinds of commercial insurance. Each price is an amount times a yearly rate; `basis` says what the amount is. */
+/** The five kinds of commercial insurance. Each price is an amount times a yearly rate; `basis` says what the amount is. The rates live in price lists (lib/prices.ts). */
 export const PRODUCTS = {
-  property: { label: "Commercial property", rateBps: 120, basis: "Insured for" },
-  liability: { label: "General liability", rateBps: 5, basis: "Limit" },
-  auto: { label: "Commercial auto", rateBps: 365, basis: "Vehicle value" },
-  workers: { label: "Workers' compensation", rateBps: 150, basis: "Yearly payroll" },
-  cyber: { label: "Cyber", rateBps: 30, basis: "Limit" },
+  property: { label: "Commercial property", basis: "Insured for" },
+  liability: { label: "General liability", basis: "Limit" },
+  auto: { label: "Commercial auto", basis: "Vehicle value" },
+  workers: { label: "Workers' compensation", basis: "Yearly payroll" },
+  cyber: { label: "Cyber", basis: "Limit" },
 } as const;
 export type ProductKey = keyof typeof PRODUCTS;
+/** Yearly rates in hundredths of a percent: 120 is 1.20%. `noSprinklers` is added to property. */
+export type Rates = Record<ProductKey, number> & { noSprinklers: number };
+/** Price list 1. The sample policies were sold with it, and so were quotes from before price lists existed. */
+export const BASE: Rates = { property: 120, liability: 5, auto: 365, workers: 150, cyber: 30, noSprinklers: 10 };
+export const pct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 export const isProduct = (k: string): k is ProductKey => Object.hasOwn(PRODUCTS, k);
 export const basisOf = (k: string) => (isProduct(k) ? PRODUCTS[k].basis : "Insured for");
 
@@ -74,3 +79,5 @@ export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`
 /** Whole dollars when there are no cents. */
 export const usd = (c: number) =>
   (c < 0 ? "−" : "") + "$" + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+/** What one day costs, saying "about" when it isn't a whole number of cents. */
+export const daily = (annual: number, days = 365) => `${annual % days ? "about " : ""}${money(Math.round(annual / days))}`;

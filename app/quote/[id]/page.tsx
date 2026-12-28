@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { StepForm, YearOf } from "@/components/quote-form";
-import { basisOf, usd } from "@/lib/pricing";
+import { BASE, basisOf, pct, usd } from "@/lib/pricing";
 import { Go } from "@/components/ui";
 import { photoFor } from "@/components/photo";
 import { Flow } from "@/components/flow";
 import { brokerQuoteDone, buy, issue } from "@/app/actions";
 import { canChange, canSee, home, requireMe } from "@/lib/session";
 import { blockedIn } from "@/lib/market";
+import { liveRates } from "@/lib/prices";
 import { getQuote } from "@/lib/sales";
 import { syncPending, today } from "@/lib/services";
 import { niceDate, termEnd } from "@/lib/pricing";
-import { linesFor, totalFor } from "@/lib/quote";
+import { quoteLines, quoteTotal } from "@/lib/quote";
 import { query } from "@/lib/db";
 export const dynamic = "force-dynamic";
 const Doc = ({ to, children }: { to: string; children: string }) => <a href={`/legal/${to}`} target="_blank">{children}</a>;
@@ -27,9 +28,9 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (q.status === "closed") redirect(me.role === "holder" ? "/cover/quotes" : home(me));
   const step = Math.min(Math.max(Number(sp.step) || q.step + 1, 1), q.step + 1, 4);
   const exit = me.role === "holder" ? "/cover/quotes" : me.role === "broker" ? `/broker/clients/${q.customer_id}` : `/admin/customers/${q.customer_id}`;
-  if (step < 4) return <StepForm key={step} blocked={step === 2 ? await blockedIn(q.answers.state) : []} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} />;
+  if (step < 4) return <StepForm key={step} rates={await liveRates()} blocked={step === 2 ? await blockedIn(q.answers.state) : []} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} />;
 
-  const a = q.answers, lines = linesFor(a), total = totalFor(a);
+  const a = q.answers, lines = quoteLines(q), total = quoteTotal(q);
   const late = a.start! < today() || q.expires_on! < today();
   const [last] = q.policy_id ? await query("select status from payments where policy_id=$1 order by created_at desc limit 1", [q.policy_id]) : [];
   const pays = new Set(lines.map((l) => l.product)), yes: string[] = [], no: string[] = ["Wear and tear"];
@@ -56,7 +57,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <section><h1 className="mid">How we got to {usd(total)}</h1><div className="scroll"><table><thead><tr><th scope="col">Cover</th><th scope="col" className="r">Based on</th><th scope="col" className="r">Yearly rate</th><th scope="col" className="r">Price</th></tr></thead>
           <tbody>{lines.map((l) => <tr key={l.product}><th scope="row">{l.name}</th><td className="r">{usd(l.insuredValue)}<small className="under">{basisOf(l.product)}</small></td><td className="r">{(l.rateBps / 100).toFixed(2)}%</td><td className="r"><b>{usd(l.annual)}</b></td></tr>)}</tbody>
           <tfoot><tr><th scope="row">Total for the year</th><td /><td /><td className="r"><b>{usd(total)}</b></td></tr></tfoot></table></div>
-          {pays.has("property") && a.sprinklers === "no" && <p className="fine">Property costs 1.30% instead of 1.20% because there are no sprinklers.</p>}</section>
+          {pays.has("property") && a.sprinklers === "no" && (q.rates ?? BASE).noSprinklers > 0 && <p className="fine">Property costs {pct(lines.find((l) => l.product === "property")!.rateBps)} instead of {pct((q.rates ?? BASE).property)} because there are no sprinklers.</p>}</section>
         <div className="two"><section><h2 className="small">It pays out for</h2><ul className="dots">{yes.map((t) => <li key={t}>{t}</li>)}</ul></section><section><h2 className="small">It doesn't pay out for</h2><ul className="dots">{no.map((t) => <li key={t}>{t}</li>)}</ul></section></div>
         <p className="note plain"><b>You pay the first $1,000 of a property, vehicle or cyber claim.</b> For example, if $9,000 of stock is stolen, we pay $8,000.</p>
         <p className="fine">Sample prices and terms for a work trial. This isn't real insurance.</p>

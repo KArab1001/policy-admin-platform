@@ -1,4 +1,5 @@
 "use server";
+import * as prices from "@/lib/prices";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -11,7 +12,7 @@ import { actor, canChange, canSee, clearSession, getMe, home, requireAdmin, requ
 import { addStaff, may, refusal, removeStaff, setRole, signInStaff, type Job } from "@/lib/staff";
 import * as desk from "@/lib/desk";
 import { TERMS } from "@/lib/legal";
-import type { ProductKey } from "@/lib/pricing";
+import { niceDate, type ProductKey } from "@/lib/pricing";
 import type { Answers } from "@/lib/quote";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim().slice(0, 600);
@@ -101,6 +102,7 @@ export async function quick(_: { error?: string }, f: FormData): Promise<{ error
     s.must(a && typeof a === "object", "Those answers didn't come through. Please try again.");
     a = { ...a, street: str(f, "street"), city: str(f, "city"), zip: str(f, "zip") };
     s.must(/^\d{5}$/.test(a.zip!), "ZIP codes have 5 numbers.");
+    s.must(str(f, "list") === String((await prices.liveList()).version), "Our prices changed while you were here. Reload this page to see the new one. Your answers are kept.");
     const r = await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") });
     id = r.quoteId;
     await setSession({ role: "holder", id: r.customerId });
@@ -181,7 +183,7 @@ export async function changeStart(f: FormData) {
 export async function addCover(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
   await run(`/policies/${id}/add`, async () => {
-    await s.addCoverage(id, { product: str(f, "product") as ProductKey, name: str(f, "name"), insuredValue: cents(f, "value"), from: str(f, "from") }, actor(me), seller(me));
+    await s.addCoverage(id, { product: str(f, "product") as ProductKey, name: str(f, "name"), insuredValue: cents(f, "value"), from: str(f, "from"), rate: f.get("rate") === null ? undefined : Number(str(f, "rate")) }, actor(me), seller(me));
     return { to: policyHome(me, id), ok: "The new cover is on the policy." };
   });
 }
@@ -255,6 +257,23 @@ export async function brokerQuoteDone(f: FormData) {
   await requireBroker();
   const { x } = await quoteFor(str(f, "quoteId"));
   redirect(`/broker/clients/${x.customer_id}`);
+}
+export async function savePrices(f: FormData) {
+  const by = await staff("prices", "/admin/products");
+  await run("/admin/products", async () => { await prices.saveDraft(prices.readRates((k) => str(f, k)), str(f, "reason"), by); return { to: "/admin/products", ok: "Draft saved. Nothing changes for customers until the owner approves it." }; });
+}
+export async function decidePrices(f: FormData) {
+  const go = f.get("do") !== "drop", by = await staff(go ? "rules" : "prices", "/admin/products"), id = str(f, "listId");
+  await run("/admin/products", async () => {
+    if (!go) {
+      // A draft can be thrown away by whoever can write one. Stopping an approved change is the owner's call.
+      if ((await prices.nextList())?.status === "approved") await staff("rules", "/admin/products");
+      await prices.dropList(id, by);
+      return { to: "/admin/products", ok: "Done. Your live prices haven't changed." };
+    }
+    const from = str(f, "from"), n = await prices.approveList(id, str(f, "seen"), from, f.get("checked") === "on", by);
+    return { to: "/admin/products", ok: from <= s.today() ? `Price list ${n} is live.` : `Approved. Price list ${n} goes live on ${niceDate(from)}.` };
+  });
 }
 export async function saveRule(f: FormData) {
   const by = await staff("rules", "/admin/compliance");

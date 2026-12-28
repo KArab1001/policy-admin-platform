@@ -60,6 +60,14 @@ export const GUIDES: Record<string, Guide> = {
     ["Know your role", "Underwriters handle quotes, policies and claims. Finance handles bills and refunds. The owner can do everything."],
     ["Add someone", "The owner opens People, adds them and gets a password that's shown once."],
     ["Someone left?", "Switch them off under People. They're signed out straight away."]], go: ["Open People", "/admin/people"] },
+  "change-a-price": { title: "Change a product's price", for: "staff", intro: "Write it, test it, approve it, and it goes live. No developer needed.", steps: [
+    ["Open Products", "The first table shows today's prices."],
+    ["Type the new price", "Each one is a yearly percentage of the amount covered. The test beside it moves as you type."],
+    ["Read the test", "See what five typical businesses would pay, and what today's customers would pay if they all renewed."],
+    ["Save the draft", "Say why. Customers see nothing yet."],
+    ["The owner approves it", "Pick today or a day in the next 90. It goes live by itself on that day."],
+    ["Who isn't affected", "Policies already sold keep their price. So do quotes, for the 30 days we promised, unless someone changes their answers."],
+    ["Changed your mind?", "Use \"Use these prices again\" on an older list. It starts a new draft."]], go: ["Open Products", "/admin/products"], more: ["states-and-licenses", "who-changed-what"] },
   "risky-quotes": { title: "Approve a risky quote", for: "staff", intro: "A past claim stops a quote until a person looks at it.", steps: [
     ["Open To check", "Quotes with a past claim are at the top."],
     ["Look at the business", "Check the trade, the amounts and the price."],

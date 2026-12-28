@@ -6,13 +6,13 @@ import { Go } from "./ui";
 import { Flow } from "./flow";
 import { photoFor } from "./photo";
 import { PolicyLine } from "./policy-line";
-import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd } from "@/lib/pricing";
+import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd, type Rates } from "@/lib/pricing";
 import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, levels, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
 
 /** A quote as a full year: every cover from the first day to the last. */
 export const YearOf = ({ lines, max }: { lines: Line[]; max?: number }) => <PolicyLine bands={lines.map((l) => ({ key: l.product, label: l.name, annual: l.annual, from: 0, to: 365, until: 365 }))} span={365} max={max} className="small" label={`A full year of ${lines.map((l) => l.name.toLowerCase()).join(", ")}`} />;
-function Panel({ business, a, step, note }: { business: string; a: Answers; step: number; note?: string }) {
-  const lines = linesFor(a), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3;
+function Panel({ business, a, step, note, rates }: { rates: Rates; business: string; a: Answers; step: number; note?: string }) {
+  const lines = linesFor(a, rates), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3;
   return (
     <>
       <div><h2>Your policy</h2>{note && <p className="soft">{note}</p>}</div>
@@ -29,11 +29,11 @@ function Panel({ business, a, step, note }: { business: string; a: Answers; step
   );
 }
 
-export function StartForm({ broker, error, trade = "" }: { broker?: boolean; error?: string; trade?: string }) {
+export function StartForm({ broker, error, trade = "", rates }: { rates: Rates; broker?: boolean; error?: string; trade?: string }) {
   const [business, setBusiness] = useState(""), [kind, setKind] = useState(trade);
   return (
     <Flow photo={photoFor(kind)} line={broker ? "Quote for a client" : "Your instant quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
-      slip={<Panel business={business} a={{}} step={0} note={broker ? "Your client sees this too." : "Fills in as you answer."} />}>
+      slip={<Panel rates={rates} business={business} a={{}} step={0} note={broker ? "Your client sees this too." : "Fills in as you answer."} />}>
         <form action={start} className="ask">
           {broker && <input type="hidden" name="by" value="broker" />}
           <div><h1>{broker ? "Who is it for?" : "Get an instant quote"}</h1><p className="sub">{broker ? "The commission is yours." : "3 steps, and no card until you buy"}</p></div>
@@ -68,7 +68,7 @@ export function Money({ label, value, set, min, max, step }: { label: string; va
   );
 }
 
-export function StepForm({ q, step, today, error, back, blocked = [] }: { blocked?: CoverKey[]; q: { id: string; business: string; trade: string; answers: Answers }; step: number; today: string; error?: string; back: string }) {
+export function StepForm({ q, step, today, error, back, rates, blocked = [] }: { rates: Rates; blocked?: CoverKey[]; q: { id: string; business: string; trade: string; answers: Answers }; step: number; today: string; error?: string; back: string }) {
   const [a, setA] = useState<Answers>(() => ({ state: "CA", property: DEFAULTS.property, liability: DEFAULTS.liability, vehicle: DEFAULTS.vehicle, vehicleName: "", payroll: DEFAULTS.payroll, cyber: DEFAULTS.cyber, start: today, ...q.answers, covers: allowed(q.answers.covers ?? suggested(q.trade)).filter((c) => !blocked.includes(c)) }));
   const [key, setKey] = useState(0);
   const put = (x: Partial<Answers>) => setA((p) => ({ ...p, ...x }));
@@ -79,7 +79,7 @@ export function StepForm({ q, step, today, error, back, blocked = [] }: { blocke
   );
   const Limit = ({ k, label }: { k: "liability" | "cyber"; label: string }) => <label>{label}<select value={a[k]} onChange={(e) => put({ [k]: Number(e.target.value) })}>{LIMITS[k].map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label>;
   return (
-    <Flow photo={photoFor(q.trade)} home={back} line="Your instant quote" links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel business={q.business} a={a} step={step} />}>
+    <Flow photo={photoFor(q.trade)} home={back} line="Your instant quote" links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel rates={rates} business={q.business} a={a} step={step} />}>
         <form action={saveStep} className="ask">
           <input type="hidden" name="quoteId" value={q.id} /><input type="hidden" name="step" value={step} /><input type="hidden" name="answers" value={JSON.stringify(a)} />
           {step === 1 && <>
@@ -102,7 +102,7 @@ export function StepForm({ q, step, today, error, back, blocked = [] }: { blocke
           {step === 3 && <>
             <div><h1>How much cover do you need?</h1><p className="sub">A rough guess is fine.</p></div>
             {error && <p className="note bad" role="alert">{error}</p>}
-            {levels(a).length > 0 && <fieldset className="levels"><legend>Compare limits</legend><div>{levels(a).map((l) => <button type="button" key={l.name} aria-pressed={l.on} onClick={() => put(l.pick)}><b>{l.name}</b><span>{usd(l.total)} a year</span><small>{has("liability") && <>{usd(l.pick.liability)} liability</>}{has("liability") && has("cyber") && <br />}{has("cyber") && <>{usd(l.pick.cyber)} cyber</>}</small></button>)}</div></fieldset>}
+            {levels(a, rates).length > 0 && <fieldset className="levels"><legend>Compare limits</legend><div>{levels(a, rates).map((l) => <button type="button" key={l.name} aria-pressed={l.on} onClick={() => put(l.pick)}><b>{l.name}</b><span>{usd(l.total)} a year</span><small>{has("liability") && <>{usd(l.pick.liability)} liability</>}{has("liability") && has("cyber") && <br />}{has("cyber") && <>{usd(l.pick.cyber)} cyber</>}</small></button>)}</div></fieldset>}
             {has("property") && <div className="group"><Money key={key} label="Cost to replace everything inside" value={a.property!} set={(n) => put({ property: n })} min={20000} max={500000} step={5000} />
               <div className="chips"><span>Not sure?</span>{([["Small office", 6_000_000], ["Shop or kitchen", 12_000_000], ["Bigger", 25_000_000]] as const).map(([t, n]) => <button type="button" key={t} onClick={() => { put({ property: n }); setKey(key + 1); }}>{t}</button>)}</div></div>}
             {has("liability") && <Limit k="liability" label="Liability limit, per claim" />}

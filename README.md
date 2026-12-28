@@ -10,7 +10,7 @@ Everything in it is made up: the businesses, brokers, prices and terms. It isn't
 
 ## Five kinds of insurance
 
-| Cover | Priced on | Yearly rate |
+| Cover | Priced on | Yearly rate at the start |
 |---|---|---|
 | Commercial property | Cost to replace what's inside | 1.20% (1.30% without sprinklers) |
 | General liability | Limit | 0.05% |
@@ -18,7 +18,7 @@ Everything in it is made up: the businesses, brokers, prices and terms. It isn't
 | Workers' compensation | Yearly payroll | 1.50% |
 | Cyber | Limit | 0.30% |
 
-All rates are assumptions. One policy can hold any mix of them, and more than one vehicle.
+All rates are assumptions, and staff can change them under **Admin, Products**. One policy can hold any mix of them, and more than one vehicle.
 
 ## Three ways in
 
@@ -47,12 +47,21 @@ Getting a price takes four questions. The price shows before any name or email. 
 
 | Role | Can change |
 |---|---|
-| Owner | Everything, including people, state rules and the sample data |
-| Underwriter | Quotes, policies and claims |
+| Owner | Everything, including people, approving prices, state rules and the sample data |
+| Underwriter | Quotes, policies, claims and draft prices |
 | Finance | Bills, refunds and payment checks |
 | Visitor | Nothing. They can look at every page |
 
 To switch on staff login, set `STAFF_PASSWORD` (12 characters or more) where the site is hosted, then deploy again. The owner logs in with `STAFF_EMAIL`, or `owner@example.com` if that's empty. The owner adds everyone else under **Admin, People**. Changing the password signs the owner out everywhere.
+
+## Changing a price
+
+**Admin, Products** takes a price from idea to live without a developer: write it, test it, approve it, and it goes live today or on a chosen day.
+
+- The test shows what five typical businesses would pay, and what today's customers would pay if they all renewed. It uses the same code as a real quote.
+- An underwriter or the owner writes a change. Only the owner approves it. If one person did both, the history says so.
+- Sold policies keep their price, even when an amount on them changes. Finished quotes keep theirs for the 30 days promised, unless the answers change. Cover added later uses the price that day.
+- Approved price lists can't be edited. To go back, use an older list again, which makes a new one.
 
 ## Terms, help and messages
 
@@ -117,6 +126,7 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 | File | Job |
 |---|---|
 | `lib/pricing.ts`, `lib/quote.ts` | All prices. No database or clock, so the screen and the server share them |
+| `lib/prices.ts` | Price lists: draft, approve, go live |
 | `lib/services.ts` | Changes to a policy or payment, each in one transaction |
 | `lib/sales.ts` | Quotes, brokers, underwriting, claims and the sales funnel |
 | `lib/session.ts`, `lib/staff.ts` | Who can see and change what |
