@@ -35,12 +35,12 @@ export function BrokerDay() {
   );
 }
 
-type About = { k: CoverKey; pays: string; not: string; start: number; min: number; max: number; step: number };
+type About = { k: CoverKey; pays: string; not: string; start: number; min: number; max: number; step: number; rate: number };
 /** One cover, its photo, and a price that moves with the amount. */
-export function CoverRow({ k, pays, not, start, min, max, step }: About) {
+export function CoverRow({ k, pays, not, start, min, max, step, rate }: About) {
   const [v, setV] = useState(start);
   return <li id={k}><div className="shot"><Photo name={k} w={1100} h={800} /></div><div><h2>{PRODUCTS[k].label}</h2><p><b>Pays for</b> {pays}</p><p><b>Doesn't pay for</b> {not}</p>
-    <div className="yearly"><b className="figure"><Count value={Math.round((v * 100 * PRODUCTS[k].rateBps) / 10_000)} show={usd} /></b><span>a year</span></div>
+    <div className="yearly"><b className="figure"><Count value={Math.round((v * 100 * rate) / 10_000)} show={usd} /></b><span>a year</span></div>
     <Slide label={basisOf(k)} shown={usd(v * 100)} min={min} max={max} step={step} value={v} set={setV} /></div></li>;
 }
 

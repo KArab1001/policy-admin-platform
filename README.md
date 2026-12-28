@@ -10,7 +10,7 @@ Everything in it is made up: the businesses, brokers, prices and terms. It isn't
 
 ## Five kinds of insurance
 
-| Cover | Priced on | Yearly rate |
+| Cover | Priced on | Yearly rate at the start |
 |---|---|---|
 | Commercial property | Cost to replace what's inside | 1.20% (1.30% without sprinklers) |
 | General liability | Limit | 0.05% |
@@ -18,7 +18,7 @@ Everything in it is made up: the businesses, brokers, prices and terms. It isn't
 | Workers' compensation | Yearly payroll | 1.50% |
 | Cyber | Limit | 0.30% |
 
-All rates are assumptions. One policy can hold any mix of them, and more than one vehicle.
+All rates are assumptions, and staff can change them under **Admin, Products**. One policy can hold any mix of them, and more than one vehicle.
 
 ## Three ways in
 
@@ -26,7 +26,7 @@ All rates are assumptions. One policy can hold any mix of them, and more than on
 |---|---|---|
 | Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get an instant quote, buy, correct a date, add, change or remove cover, claim, cancel, connect their own AI |
 | Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission, check if they can sell in a state |
-| Admin | **Log in**, then **Admin** | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe, see who changed what, set where you can sell |
+| Staff | **Staff** at the bottom of any public page. **Look around the admin portal** needs no password and can't change anything | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe, see who changed what, set where you can sell |
 
 The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
 
@@ -35,14 +35,44 @@ Three things to try first:
 - **The day slider** on a policy. Slide to any day to see what's in force and how much of the money is used by then.
 - **The live link** on a certificate. A landlord can open it without an account, and it shows whether the cover is in force that day.
 
-There are no passwords, because every account is fictional. What each account can see is still checked on the server.
+Customer and broker accounts have no password, because they're samples. Staff do. What each account can see and do is checked on the server every time.
+
+## The idea: a policy you can see
+
+A policy is drawn as one orange line across the year. Its length is days and its height is what a day costs, so its area is the money. The same picture is on the homepage, in the quote, on the customer's page, and behind **Explain this** on every line of the bill. `lib/line.ts` works it out, and a test checks that the picture adds up to the bill for every sample policy.
+
+Getting a price takes four questions. The price shows before any name or email. Guides, common questions and a search are under **Help**, for customers, brokers and staff.
+
+## Staff accounts
+
+| Role | Can change |
+|---|---|
+| Owner | Everything, including people, approving prices, state rules and the sample data |
+| Underwriter | Quotes, policies, claims and draft prices |
+| Finance | Bills, refunds and payment checks |
+| Visitor | Nothing. They can look at every page |
+
+To switch on staff login, set `STAFF_PASSWORD` (12 characters or more) where the site is hosted, then deploy again. The owner logs in with `STAFF_EMAIL`, or `owner@example.com` if that's empty. The owner adds everyone else under **Admin, People**. Changing the password signs the owner out everywhere.
+
+## Changing a price
+
+**Admin, Products** takes a price from idea to live without a developer: write it, test it, approve it, and it goes live today or on a chosen day.
+
+- The test shows what five typical businesses would pay, and what today's customers would pay if they all renewed. It uses the same code as a real quote.
+- An underwriter or the owner writes a change. Only the owner approves it. If one person did both, the history says so.
+- Sold policies keep their price, even when an amount on them changes. Finished quotes keep theirs for the 30 days promised, unless the answers change. Cover added later uses the price that day.
+- Approved price lists can't be edited. To go back, use an older list again, which makes a new one.
+
+## Terms, help and messages
+
+Terms, policy wording, refunds, privacy, licensing, complaints, security and accessibility are at the bottom of every public page. The wording is a sample, in `lib/legal.ts`. Nobody can buy or issue a policy without ticking that the terms were agreed, and that yes is kept in the quote's history. Messages from **Contact** land in **Admin, To check**, complaints first.
 
 ## Try the test scenario
 
 1. Sign in as **Amara Bello**. The policy and the delivery van are already paid for.
 2. Choose **A start date is wrong**, then **Delivery van**, and pick a day one week earlier.
 3. The price changes as you click. Add the reason, confirm there were no losses, and save.
-4. The first charge stays. The correction is a new line under it, with its own receipt. **Billing** shows both.
+4. The first charge stays. The correction is a new line under it, with its own receipt. **Money** shows both.
 
 To see it from the broker's side, log in as **Dana Ruiz**, choose **New quote**, answer the 3 steps and choose **Issue policy**. Then use **Change or remove cover**, **Add cover** and **Cancel** on the policy. **Email a payment link** sends the bill, and **Certificate** can carry a landlord's or lender's name.
 
@@ -86,7 +116,7 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 
 ## Left out on purpose
 
-- Passwords, renewing online, paying claims, inviting broker staff, and paying out commission.
+- Passwords for customers and brokers, renewing online, paying claims, inviting broker staff, and paying out commission.
 - Taxes, real state rules and the standard ACORD certificate.
 - Stripe webhooks are built but not switched on. Payments are confirmed when the customer returns or opens their account.
 - If Stripe reverses a refund after it succeeded, someone needs to check it by hand.
@@ -96,9 +126,13 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 | File | Job |
 |---|---|
 | `lib/pricing.ts`, `lib/quote.ts` | All prices. No database or clock, so the screen and the server share them |
+| `lib/prices.ts` | Price lists: draft, approve, go live |
 | `lib/services.ts` | Changes to a policy or payment, each in one transaction |
 | `lib/sales.ts` | Quotes, brokers, underwriting, claims and the sales funnel |
-| `lib/session.ts` | Who can see and change what |
+| `lib/session.ts`, `lib/staff.ts` | Who can see and change what |
+| `lib/line.ts` | The picture of the year |
+| `lib/help.ts` | Guides, common questions and help search |
+| `lib/legal.ts`, `lib/desk.ts` | Terms, messages and page counts |
 | `lib/operations.ts`, `lib/checks.ts` | Money check |
 | `tests/` | Run on every push |
 

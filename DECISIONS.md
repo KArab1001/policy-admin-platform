@@ -82,3 +82,23 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: The Corgi name again, with clearer labels.** This is a trial for Corgi, so it carries Corgi's name and orange. The risk I noted before still stands: it could be mistaken for the real site. So "unofficial trial demo" now sits beside the name, the banner stays on every public page, search engines are asked not to list it, and it doesn't use Corgi's logo, mascot or pictures.
 
 **28 Dec 2026: Real photos and things to try on every public page.** Brokers, Insurance and Claims were still grids of white boxes, which looked generated next to the homepage. Each now opens on a real photo, or a clip that freezes, and explains itself through something you can move: a price, a commission, one client's year, a checklist. The numbers follow the same rates as the product.
+
+**28 Dec 2026: Staff need a password. Visitors can look.** Admin used to open with one click, so anyone with the link could send refunds or delete the data. Each staff member now has an account and a role, and the history names the person instead of "Admin". Reviewers still need to see the admin side, so a visitor can open every page but the server refuses any change. The owner's password lives in the hosting settings. If it isn't set, nobody can log in as staff.
+
+**28 Dec 2026: No sale without a yes to the terms.** The tick is checked on the server and kept in the quote's history with the version of the wording. When a broker issues, they confirm their client agreed. The wording is a sample and says so on every page.
+
+**28 Dec 2026: Count pages, not people.** To see where visitors give up, the site adds one to a daily count each time a page opens. It keeps no cookie, address or device, so there's nothing to ask permission for.
+
+**28 Dec 2026: Corgi's real logo, with the label kept.** Corgi allowed its logo for this trial. The certificate and vehicle cards don't carry it, because a printed page with a real insurer's logo could be mistaken for real proof of cover.
+
+**28 Dec 2026: One picture explains the money.** People struggle with a second charge, a fixed date and a refund. All three are a price for each day times some days, so all three are a piece of the same drawing. It comes from the same numbers as the bill, and a test fails if the two ever differ.
+
+**28 Dec 2026: Price first, name last.** The quote used to ask for an email before showing anything. Now it's four questions, then the price, then who it's for. Answers stay in the browser tab until that last step. The server still checks every answer, using the same rules as before.
+
+**28 Dec 2026: Four menu items for customers.** Cover, Money, Claims and Help. Documents, changes, renewal, quotes and AI access are used less, so they're listed on the Cover page.
+
+**28 Dec 2026: Prices are numbered lists, not numbers in the code.** Changing a price used to need a developer. Now a change is written, tested on typical businesses, approved by the owner, and goes live on its day. An approved list can't be edited, so we can always say what a price was and who agreed to it. I allow one change at a time, so nobody approves a price tested against an old list.
+
+**28 Dec 2026: A price we gave is a price we keep.** A quote saves its rates when it's finished, because we promise to hold it for 30 days. A policy saves the rate for each cover. A new list only reaches new quotes and newly added cover. If the price moves while someone is on the page, we stop and show the new one instead of charging a number they didn't see.
+
+**28 Dec 2026: One person can write and approve a price.** Two people would be safer, but a small team may only have an owner. So it's allowed, and the history says it was the same person.

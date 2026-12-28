@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { addDays, basisOf, daysBetween, money, niceDate, plural, proRata } from "@/lib/pricing";
+import { bandsOf } from "@/lib/line";
+import { PolicyLine } from "./policy-line";
 import type { Entry } from "@/lib/services";
 
 type Cover = { id: string; name: string; insured_value: number; annual: number; effective_date: string; product: string; ended_on: string | null; replaces: string | null };
@@ -21,8 +23,11 @@ export function CoverTimeline({ policy, covers, ledger, today }: { policy: { sta
   return (
     <div className="timeline">
       <div className="day" aria-live="polite"><div><small>{day === today ? "Today" : "On"}</small><b>{niceDate(day)}</b></div><div><small>Covers in force</small><b>{inForce.length}</b></div><div><small>Used by then</small><b>{money(used)}</b></div><div><small>Not used yet</small><b>{money(billed - used)}</b></div></div>
+      <PolicyLine bands={bandsOf(policy, covers)} span={span} today={daysBetween(start, day)} label={`Your policy year. ${covers.map((c) => c.name).join(", ")}. The taller it is, the more a day costs.`} />
       <input className="slide" type="range" min={0} max={span} value={daysBetween(start, day)} aria-label="Pick a day in the policy year" aria-valuetext={niceDate(day)} onChange={(e) => setDay(addDays(start, Number(e.target.value)))} />
       <div className="axis"><span>{niceDate(start)}</span>{now !== null && <b style={{ left: `clamp(8.2rem, ${now}%, calc(100% - 8.2rem))` }}>Today</b>}<span>{niceDate(end)}</span></div>
+      <p className="keyline"><i className="on" />Used <i className="left" />Still to come {(policy.cancelled_on || covers.some((c) => c.ended_on && !covers.some((x) => x.replaces === c.id))) && <><i className="off" />Given back</>}</p>
+      <h2 className="small">Cover by cover</h2>
       <ul>{covers.map((c) => {
         const stop = least(c.ended_on ?? end, last), replaced = covers.some((x) => x.replaces === c.id);
         const original = ledger.find((l) => l.coverage_id === c.id && l.type === "charge");

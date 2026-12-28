@@ -4,7 +4,7 @@ import Link from "next/link";
 import { addCover, cancel, changeCover, changeStart } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
-import { PRODUCTS, basisOf, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, usd, type ProductKey } from "@/lib/pricing";
+import { PRODUCTS, basisOf, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, usd, type ProductKey, type Rates } from "@/lib/pricing";
 
 export type Cov = { id: string; name: string; product: string; annual: number; billed: number; effective_date: string; ended_on: string | null; replaces: string | null; insured_value: number; rate_bps: number };
 export type Pol = { id: string; start: string; rated: string; end: string; balance: number };
@@ -48,7 +48,7 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
 
 const toCents = (s: string) => Math.round(Number(s.replace(/[$,\s]/g, "")) * 100) || 0;
 const START: Record<ProductKey, string> = { property: "120,000", liability: "1,000,000", auto: "40,000", workers: "200,000", cyber: "250,000" };
-export function AddCover({ policy, covers, today, back, error, kind }: { kind?: string; policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
+export function AddCover({ policy, covers, today, back, error, kind, rates }: { rates: Rates; kind?: string; policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
   // A policy can list many vehicles, but only one of everything else.
   const kinds = (Object.keys(PRODUCTS) as ProductKey[]).filter((k) => k === "auto" || !covers.some((c) => c.product === k && !c.ended_on));
   const wanted = kinds.find((k) => k === kind) ?? "auto";
@@ -56,11 +56,11 @@ export function AddCover({ policy, covers, today, back, error, kind }: { kind?: 
   const first = today > policy.start ? today : policy.start;
   const [from, setFrom] = useState(first);
   const v = toCents(value), ok = v >= 100_000 && v <= 500_000_000 && isDate(from) && from >= policy.start && from < policy.end;
-  const c = ok ? priceCharge({ insuredValue: v, rateBps: PRODUCTS[product].rateBps, from, termStart: policy.rated, termEnd: policy.end }) : null;
+  const c = ok ? priceCharge({ insuredValue: v, rateBps: rates[product], from, termStart: policy.rated, termEnd: policy.end }) : null;
   return (
     <Flow photo="auto" home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">Extra to pay</p><p className="huge">{c ? money(c.amount) : "$0.00"}</p>{c && <p>for the {plural(c.days, "day")} left on the policy</p>}</div>
         {c && <dl className="lines"><div><dt>Price for a full year</dt><dd>{money(c.annual)}</dd></div><div><dt>Days covered</dt><dd>{c.days} of {c.termDays}</dd></div><div><dt>Ends with the policy</dt><dd>{niceDate(policy.end)}</dd></div></dl>}</>}>
-        <form action={addCover} className="ask"><input type="hidden" name="policyId" value={policy.id} />
+        <form action={addCover} className="ask"><input type="hidden" name="rate" value={rates[product]} /><input type="hidden" name="policyId" value={policy.id} />
           <div><h1>What do you want to add?</h1><p className="sub">You only pay for the days left on your policy.</p></div>
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>Kind of insurance<select name="product" value={product} onChange={(e) => { const k = e.target.value as ProductKey; setProduct(k); setValue(START[k]); }}>{kinds.map((k) => <option key={k} value={k}>{PRODUCTS[k].label}</option>)}</select></label>

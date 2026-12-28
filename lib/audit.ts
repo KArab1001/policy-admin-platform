@@ -12,7 +12,7 @@ export type Activity = { at: string; who: string; kind: Exclude<Who, "all">; tit
 const ALL = `select e.created_at, 1 as src, e.seq, e.actor, e.title, e.detail, c.business, c.owner, '/policies/' || p.id as link from events e join policies p on p.id=e.policy_id join customers c on c.id=p.customer_id
   union all select e.created_at, 2, e.seq, e.actor, e.title, 'Quote ' || q.number || '.', c.business, c.owner, '/admin/customers/' || c.id from quote_events e join quotes q on q.id=e.quote_id join customers c on c.id=q.customer_id
   union all select created_at, 3, seq, actor, title, detail, business, null, null from audit`;
-const KIND = `case when actor='Customer' or actor=owner then 'customer' when actor like 'AI: %' then 'ai' when actor='Admin' then 'staff' when actor='Broker' or actor in (select name from broker_users) then 'broker' else 'system' end`;
+const KIND = `case when actor='Customer' or actor=owner then 'customer' when actor like 'AI: %' then 'ai' when actor='Admin' or actor like '%, staff' then 'staff' when actor='Broker' or actor in (select name from broker_users) then 'broker' else 'system' end`;
 
 /** Everything anyone did, newest first, from the same history each policy and quote already shows. */
 export async function activity({ who = "all", find = "", limit = 50 }: { who?: Who; find?: string; limit?: number } = {}): Promise<Activity[]> {

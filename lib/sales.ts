@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 import { note } from "./audit.ts";
 import { LICENSES_SQL, RULES_SQL, query, tx, type Q, type Row } from "./db.ts";
 import { mustBeAllowed, type Seller } from "./market.ts";
+import { liveRates, resetPrices } from "./prices.ts";
 import { notify } from "./integrations.ts";
-import { PRODUCTS, addDays, daysBetween, isDate, money, niceDate, termEnd, type ProductKey } from "./pricing.ts";
-import { DEFAULTS, LIMITS, STATES, TRADES, allowed, linesFor, suggested, totalFor, type Answers, type CoverKey } from "./quote.ts";
+import { PRODUCTS, addDays, daysBetween, isDate, money, niceDate, termEnd, type ProductKey, type Rates } from "./pricing.ts";
+import { DEFAULTS, LIMITS, STATES, TRADES, allowed, quoteLines, quoteTotal, suggested, type Answers, type CoverKey } from "./quote.ts";
 import { activate, checkValue, closeCheckouts, event, id, insertCoverage, insertPolicy, listPolicies, must, now, resetDemo, seedPaid, today } from "./services.ts";
 
-export type Quote = { id: string; number: string; customer_id: string; label: string; step: number; status: "open" | "bought" | "closed"; review: "none" | "needed" | "approved" | "declined"; answers: Answers; started_by: string; policy_id: string | null; expires_on: string | null; created_at: string; updated_at: string; business: string; owner: string; email: string; trade: string; broker_id: string | null; agent_id: string | null };
+export type Quote = { id: string; number: string; customer_id: string; label: string; step: number; status: "open" | "bought" | "closed"; review: "none" | "needed" | "approved" | "declined"; answers: Answers; rates: Rates | null; started_by: string; policy_id: string | null; expires_on: string | null; created_at: string; updated_at: string; business: string; owner: string; email: string; trade: string; broker_id: string | null; agent_id: string | null };
 export type BrokerUser = { id: string; broker_id: string; name: string; email: string; role: "owner" | "agent" | "assistant"; broker: string; commission_bps: number };
 
 const clean = (s: string) => s.trim().slice(0, 120);
@@ -72,7 +73,7 @@ export async function saveStep(quoteId: string, step: number, a: Answers, actor:
       must(clean(a.street ?? "") && clean(a.city ?? ""), "Add the street and city.");
       must(a.state && a.state in STATES, "We don't sell in that state yet.");
       must(/^\d{5}$/.test(a.zip ?? ""), "ZIP codes have 5 numbers.");
-      must(a.tenure === "rent" || a.tenure === "own", "Tell us if you rent or own the space.");
+      must(["rent", "own", "none"].includes(a.tenure ?? ""), "Tell us if you rent or own the space.");
       Object.assign(next, { street: clean(a.street!), city: clean(a.city!), state: a.state, zip: a.zip, tenure: a.tenure });
       await q("update customers set address=$1 where id=$2", [`${next.street}, ${next.city}, ${next.state} ${next.zip}`, x.customer_id]);
     } else if (step === 2) {
@@ -92,7 +93,7 @@ export async function saveStep(quoteId: string, step: number, a: Answers, actor:
       Object.assign(next, { start: a.start, claims: a.claims });
       review = a.claims === "yes" ? (x.review === "approved" && JSON.stringify(next) === JSON.stringify(x.answers) ? "approved" : "needed") : "none";
     } else must(false, "That step doesn't exist.");
-    await q("update quotes set answers=$1, step=greatest(step,$2::int), review=$3, expires_on=$4, updated_at=$5 where id=$6", [JSON.stringify(next), step, review, step === 3 ? addDays(today(), 30) : x.expires_on, now(), quoteId]);
+    await q("update quotes set answers=$1, step=greatest(step,$2::int), review=$3, expires_on=$4, updated_at=$5, rates=$7 where id=$6", [JSON.stringify(next), step, review, step === 3 ? addDays(today(), 30) : x.expires_on, now(), quoteId, step === 3 ? JSON.stringify(await liveRates(q)) : x.rates && JSON.stringify(x.rates)]);
     await mark(q, quoteId, ["", "Told us about the business", "Chose cover", review === "needed" ? "Got a price, waiting for a check" : "Got a price"][step], actor);
   });
 }
@@ -123,21 +124,21 @@ export async function buyQuote(quoteId: string, actor: string, issue = false, se
     const a = fresh.answers, end = termEnd(a.start!), policyId = id("pol");
     const policy = { id: policyId, start_date: a.start!, end_date: end };
     await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at,rated_from) values ($1,$2,$3,$4,$5,'pending',$6,$4)", [policyId, "POL-" + randomUUID().slice(0, 6).toUpperCase(), fresh.customer_id, a.start, end, now()]);
-    for (const l of linesFor(a)) await insertCoverage(q, policy, l.product, l.name, l.insuredValue, a.start!, actor, undefined, l.rateBps);
-    await event(q, policyId, "Quote accepted", `${fresh.number}, ${money(totalFor(a))} for the year.`, actor);
+    for (const l of quoteLines(fresh)) await insertCoverage(q, policy, l.product, l.name, l.insuredValue, a.start!, actor, undefined, l.rateBps);
+    await event(q, policyId, "Quote accepted", `${fresh.number}, ${money(quoteTotal(fresh))} for the year.`, actor);
     await q("update quotes set policy_id=$1, updated_at=$2 where id=$3", [policyId, now(), quoteId]);
     if (issue) await activate(q, { ...policy, customer_id: fresh.customer_id }, actor, "Issued as a policy");
     else await mark(q, quoteId, "Went to pay", actor);
     return policyId;
   });
-  if (issue) await notify(policyId, `${x.business} is insured`, `Hi ${x.owner}, ${actor} issued your policy. Cover starts ${niceDate(x.answers.start!)} and ${money(totalFor(x.answers))} is due. Sign in to see it and pay.`);
+  if (issue) await notify(policyId, `${x.business} is insured`, `Hi ${x.owner}, ${actor} issued your policy. Cover starts ${niceDate(x.answers.start!)} and ${money(quoteTotal(x))} is due. Sign in to see it and pay.`);
   return policyId;
 }
 
-export async function reviewQuote(quoteId: string, decision: "approved" | "declined") {
+export async function reviewQuote(quoteId: string, decision: "approved" | "declined", actor = "Admin") {
   const [x] = await query("update quotes set review=$1, updated_at=$2 where id=$3 and review='needed' and status='open' returning id", [decision, now(), quoteId]);
   must(x, "That quote has already been checked.");
-  await tx((q) => mark(q, quoteId, decision === "approved" ? "Approved by underwriting" : "Declined by underwriting", "Admin"));
+  await tx((q) => mark(q, quoteId, decision === "approved" ? "Approved by underwriting" : "Declined by underwriting", actor));
 }
 
 export async function sendQuote(quoteId: string, actor: string, seller?: Seller) {
@@ -146,7 +147,7 @@ export async function sendQuote(quoteId: string, actor: string, seller?: Seller)
   must(x.review === "none" || x.review === "approved", "This quote is waiting for an underwriter.");
   await mustBeAllowed(x.answers.state, x.answers.covers ?? [], { business: x.business, actor, seller });
   await tx((q) => mark(q, quoteId, `Sent to ${x.owner}`, actor));
-  await notify(quoteId, `Your quote for ${x.business}`, `Hi ${x.owner}, your quote ${x.number} is ${money(totalFor(x.answers))} for the year. The price is held until ${niceDate(x.expires_on!)}.`);
+  await notify(quoteId, `Your quote for ${x.business}`, `Hi ${x.owner}, your quote ${x.number} is ${money(quoteTotal(x))} for the year. The price is held until ${niceDate(x.expires_on!)}.`);
 }
 export async function nudge(quoteId: string, actor: string) {
   const x = await getQuote(quoteId);
@@ -178,12 +179,12 @@ export async function reportLoss(i: Loss) {
 }
 const NEXT: Record<string, string[]> = { New: ["Reviewing"], Reviewing: ["Approved", "Declined"] };
 /** A claim only moves forward, and the customer hears about each step. */
-export async function moveClaim(claimId: string, to: string) {
+export async function moveClaim(claimId: string, to: string, actor = "Admin") {
   await tx(async (q) => {
     const [k] = await q("select * from claims where id=$1 for update", [claimId]);
     must(k && NEXT[k.status]?.includes(to), "That claim has already moved on.");
     await q("update claims set status=$1 where id=$2", [to, claimId]);
-    await event(q, k.policy_id, to === "Reviewing" ? "Claim being looked at" : `Claim ${to.toLowerCase()}`, `${k.number}.`, "Admin");
+    await event(q, k.policy_id, to === "Reviewing" ? "Claim being looked at" : `Claim ${to.toLowerCase()}`, `${k.number}.`, actor);
   });
   const [k] = await query("select * from claims where id=$1", [claimId]);
   await notify(k.policy_id, `Claim ${k.number} has an update`, to === "Reviewing" ? "Someone is reading your claim now." : `Your claim was ${to.toLowerCase()}. Sign in to see it.`);
@@ -195,7 +196,17 @@ export const listClaims = (policyId?: string) =>
 export const changesToCheck = () =>
   query(`select l.*, c.business, c.id as customer_id from ledger l join policies p on p.id=l.policy_id join customers c on c.id=p.customer_id
     where l.type='correction' and (l.calc->>'newFrom') < (l.calc->>'oldFrom') and (l.calc->>'newFrom') < left(l.created_at,10) and not exists (select 1 from checked k where k.entry_id=l.id) order by l.seq desc`);
-export const markChecked = (entryId: string) => query("insert into checked values ($1,$2) on conflict do nothing", [entryId, now()]);
+export const markChecked = (entryId: string, actor = "Admin") => tx(async (q) => {
+  const [l] = await q("insert into checked select id,$2 from ledger where id=$1 on conflict do nothing returning entry_id", [entryId, now()]);
+  must(l, "That change has already been checked.");
+  const [e] = await q("select policy_id, title from ledger where id=$1", [entryId]);
+  await event(q, e.policy_id, "Earlier start date checked", `${e.title}. The evidence was accepted.`, actor);
+});
+/** Nothing is sold without a yes to the terms. It joins the quote's history, which can't be edited. */
+export async function agreeTerms(quoteId: string, version: string, actor: string, onBehalf = false) {
+  const title = `${onBehalf ? "Client agreed" : "Agreed"} to the terms (${version})`;
+  await query("insert into quote_events (quote_id,title,actor,created_at) select $1,$2,$3,$4 where not exists (select 1 from quote_events where quote_id=$1 and title=$2 and actor=$3)", [quoteId, title, actor, now()]);
+}
 export const quotesToReview = () => query<Quote>(`${SELECT} where q.review='needed' and q.status='open' order by q.updated_at`);
 
 export type Stage = { label: string; urgent: boolean };
@@ -220,7 +231,7 @@ export async function customers(filter: { brokerId?: string; agentId?: string } 
   return cs.filter((c) => (!filter.brokerId || c.broker_id === filter.brokerId) && (!filter.agentId || c.agent_id === filter.agentId)).map((c) => {
     const quotes = qs.filter((q) => q.customer_id === c.id), policies = ps.filter((p) => p.customer_id === c.id);
     const open = quotes.filter((q) => q.status === "open" && q.step >= 3 && q.review !== "declined");
-    return { ...c, quotes, policies, stage: stageOf(quotes, policies), waiting: policies.length ? 0 : Math.max(0, ...open.map((q) => totalFor(q.answers))),
+    return { ...c, quotes, policies, stage: stageOf(quotes, policies), waiting: policies.length ? 0 : Math.max(0, ...open.map((q) => quoteTotal(q))),
       active: policies.filter((p) => p.status === "active"), collected: policies.reduce((n, p) => n + p.collected, 0) } as Row;
   });
 }
@@ -289,10 +300,11 @@ async function ensureBook() {
   });
 }
 export async function ensureSample() { await resetDemo(true); await ensureBook(); }
-export async function resetAll() {
+export async function resetAll(actor = "Admin") {
   await resetDemo();
   await query("delete from state_rules");
   await query(RULES_SQL);
+  await resetPrices();
   await ensureBook();
-  await note(null, "Sample data reset", "Every customer, quote and policy was replaced.", "Admin");
+  await note(null, "Sample data reset", "Every customer, quote and policy was replaced, and the first prices are back.", actor);
 }

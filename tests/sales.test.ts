@@ -6,7 +6,7 @@ const s = await import("../lib/services.ts");
 const v = await import("../lib/sales.ts");
 const { query } = await import("../lib/db.ts");
 const { addDays } = await import("../lib/pricing.ts");
-const { totalFor, linesFor } = await import("../lib/quote.ts");
+const { quoteTotal, quoteLines } = await import("../lib/quote.ts");
 
 let n = 0;
 const start = () => v.startQuote({ trade: "Contractor", business: "Test Co", owner: "Tee", email: `t${n++}@example.com` });
@@ -36,9 +36,9 @@ test("a quote becomes a policy only when it is paid", async () => {
 });
 test("the price shown is the price charged", async () => {
   const q = await priced({ sprinklers: "no" }), x = (await v.getQuote(q.quoteId))!;
-  assert.equal(totalFor(x.answers), 156_000 + 146_000);
+  assert.equal(quoteTotal(x), 156_000 + 146_000);
   const pid = await v.buyQuote(q.quoteId, "Customer");
-  assert.equal((await s.getPolicy(pid))!.balance, totalFor(x.answers));
+  assert.equal((await s.getPolicy(pid))!.balance, quoteTotal(x));
 });
 test("changing answers after going to pay replaces the old bill", async () => {
   const q = await priced(), old = await v.buyQuote(q.quoteId, "Customer");
@@ -95,7 +95,7 @@ test("all five kinds of insurance can be quoted on one policy", async () => {
   const all = { ...values, payroll: 20_000_000, liability: 100_000_000, cyber: 25_000_000 };
   await assert.rejects(v.saveStep(q.quoteId, 3, { ...all, cyber: 1 }, "Customer"), /cyber limit/);
   await v.saveStep(q.quoteId, 3, all, "Customer");
-  assert.deepEqual(linesFor((await v.getQuote(q.quoteId))!.answers).map((l) => l.annual), [144_000, 50_000, 146_000, 300_000, 75_000]);
+  assert.deepEqual(quoteLines((await v.getQuote(q.quoteId))!).map((l) => l.annual), [144_000, 50_000, 146_000, 300_000, 75_000]);
 });
 test("a broker can issue a policy, and the customer owes the premium", async () => {
   const q = await priced(), other = await v.copyQuote(q.quoteId, "Other", "Leo Park");
