@@ -14,7 +14,7 @@ const TRADE_INFO: Record<string, [string, CoverKey[]]> = {
 export const TRADES = Object.keys(TRADE_INFO);
 export const TRADE_PLURALS = Object.values(TRADE_INFO).map(([many]) => many);
 export const suggested = (trade: string): CoverKey[] => TRADE_INFO[trade]?.[1] ?? ["property", "liability"];
-export const STATES = { CA: "California", NY: "New York", TX: "Texas" } as const;
+export const STATES = { CA: "California", NY: "New York", TX: "Texas", FL: "Florida" } as const;
 export const STEPS = ["Started", "Business", "Cover", "Values"] as const;
 export type Answers = {
   street?: string; city?: string; state?: string; zip?: string; tenure?: "rent" | "own";
@@ -47,3 +47,13 @@ export function levels(a: Answers) {
   });
 }
 export const totalFor = (a: Answers) => linesFor(a).reduce((n, l) => n + l.annual, 0);
+
+const WORDS: Record<string, RegExp> = {
+  "Restaurant": /restaurant|cafe|café|coffee|bak(er|ing)|bar\b|pizza|food|cater|chef|kitchen|deli\b/,
+  "Delivery company": /deliver|courier|truck|freight|haul|logistic|moving|mover|driver|taxi/,
+  "Contractor": /contract|build|plumb|electric|roof|paint|carpent|landscap|garden|handy|hvac|floor|tile|construct|clean/,
+  "Professional office": /office|account|bookkeep|consult|lawyer|law\b|legal|market|software|design|agency|tech\b|architect|estate|studio/,
+  "Retail shop": /shop|store|retail|florist|flower|boutique|cloth|book|jewel|grocer|sell/,
+};
+/** Turns "I'm a plumber" into a trade. Null means ask again, because a wrong guess gives a wrong price. */
+export const tradeFrom = (text: string) => TRADES.find((t) => t.toLowerCase() === text.trim().toLowerCase()) ?? Object.keys(WORDS).find((t) => WORDS[t].test(text.toLowerCase())) ?? null;

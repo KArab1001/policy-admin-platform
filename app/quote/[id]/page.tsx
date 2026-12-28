@@ -7,6 +7,7 @@ import { photoFor } from "@/components/photo";
 import { Flow } from "@/components/flow";
 import { brokerQuoteDone, buy, issue } from "@/app/actions";
 import { canChange, canSee, home, requireMe } from "@/lib/session";
+import { blockedIn } from "@/lib/market";
 import { getQuote } from "@/lib/sales";
 import { syncPending, today } from "@/lib/services";
 import { niceDate, termEnd } from "@/lib/pricing";
@@ -24,7 +25,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (q.status === "closed") redirect(me.role === "holder" ? "/cover/quotes" : home(me));
   const step = Math.min(Math.max(Number(sp.step) || q.step + 1, 1), q.step + 1, 4);
   const exit = me.role === "holder" ? "/cover/quotes" : me.role === "broker" ? `/broker/clients/${q.customer_id}` : `/admin/customers/${q.customer_id}`;
-  if (step < 4) return <StepForm key={step} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} />;
+  if (step < 4) return <StepForm key={step} blocked={step === 2 ? await blockedIn(q.answers.state) : []} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} />;
 
   const a = q.answers, lines = linesFor(a), total = totalFor(a);
   const late = a.start! < today() || q.expires_on! < today();

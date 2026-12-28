@@ -38,7 +38,7 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
         <Row href={`/policies/${p.id}/change`} title="An amount should change" text="Raise, lower or remove" />
         <Row href="/cover/claims" title="Something happened" text="Report it" />
         <Row href={`/policies/${p.id}/cancel`} title="I want to cancel" text="Get unused days back" /></ul></section>}
-      <section><h2>More</h2><ul className="links"><Row href="/cover/renewal" title="Renewal" text="When your year ends" /><Row href="/cover/changes" title="Changes" text="Your history" /><Row href="/cover/quotes" title="Quotes" text="Quotes you've started" />
+      <section><h2>More</h2><ul className="links"><Row href="/cover/renewal" title="Renewal" text="When your year ends" /><Row href="/cover/changes" title="Changes" text="Your history" /><Row href="/cover/quotes" title="Quotes" text="Quotes you've started" /><Row href="/cover/ai" title="Your AI" text="Let your assistant read your cover" />
         {agent && <li><a href={`mailto:${agent.email}`}><span><b>Ask {agent.name}</b><small>Your broker at {agent.broker}</small></span><span>{agent.email}</span></a></li>}</ul></section>
     </Portal>
   );

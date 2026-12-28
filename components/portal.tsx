@@ -3,9 +3,9 @@ import { signOut } from "@/app/actions";
 import type { Me } from "@/lib/session";
 
 const NAV = {
-  holder: [["Coverage", "/cover"], ["Billing", "/cover/billing"], ["Claims", "/cover/claims"], ["Documents", "/cover/documents"], ["Changes", "/cover/changes"], ["Renewal", "/cover/renewal"], ["Quotes", "/cover/quotes"]],
-  broker: [["Clients", "/broker"], ["New quote", "/broker/new"], ["Team", "/broker/team"]],
-  admin: [["Dashboard", "/admin/dashboard"], ["Customers", "/admin"], ["To check", "/admin/checks"], ["Claims", "/admin/claims"], ["Money check", "/admin/money"], ["Integrations", "/admin/integrations"]],
+  holder: [["Coverage", "/cover"], ["Billing", "/cover/billing"], ["Claims", "/cover/claims"], ["Documents", "/cover/documents"], ["Changes", "/cover/changes"], ["Renewal", "/cover/renewal"], ["Quotes", "/cover/quotes"], ["Your AI", "/cover/ai"]],
+  broker: [["Clients", "/broker"], ["New quote", "/broker/new"], ["Can I sell this?", "/broker/sell"], ["Team", "/broker/team"]],
+  admin: [["Dashboard", "/admin/dashboard"], ["Customers", "/admin"], ["To check", "/admin/checks"], ["Claims", "/admin/claims"], ["Money check", "/admin/money"], ["Activity", "/admin/activity"], ["Compliance", "/admin/compliance"], ["Integrations", "/admin/integrations"]],
 } as const;
 
 export function Notices({ n }: { n?: { ok?: string; error?: string } }) {
@@ -15,7 +15,7 @@ export function Portal({ me, at, notice, children }: { me: Me; at: string; notic
   return (
     <div className={`portal ${me.role}`}>
       <header className="side">
-        <p className="brand">Poise{me.role !== "holder" && <small>{me.role === "broker" ? "for brokers" : "admin"}</small>}</p>
+        <p className="brand">Corgi{me.role !== "holder" && <small>{me.role === "broker" ? "for brokers" : "admin"}</small>}</p>
         <nav aria-label="Main">{NAV[me.role].map(([t, h]) => <Link key={h} href={h} aria-current={h === at ? "page" : undefined}>{t}</Link>)}</nav>
         <div className="who">{me.role === "holder" ? <span>{me.customer.business}</span> : me.role === "broker" ? <span title={me.user.broker}>{me.user.name}, {me.user.role}</span> : <span>Sample data</span>}
           <small className="demo">Unofficial trial demo</small><form action={signOut}><button className="link">Sign out</button></form></div>

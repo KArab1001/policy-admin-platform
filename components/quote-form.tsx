@@ -64,8 +64,8 @@ function Money({ label, value, set, min, max, step }: { label: string; value: nu
   );
 }
 
-export function StepForm({ q, step, today, error, back }: { q: { id: string; business: string; trade: string; answers: Answers }; step: number; today: string; error?: string; back: string }) {
-  const [a, setA] = useState<Answers>(() => ({ state: "CA", property: DEFAULTS.property, liability: DEFAULTS.liability, vehicle: DEFAULTS.vehicle, vehicleName: "", payroll: DEFAULTS.payroll, cyber: DEFAULTS.cyber, start: today, ...q.answers, covers: allowed(q.answers.covers ?? suggested(q.trade)) }));
+export function StepForm({ q, step, today, error, back, blocked = [] }: { blocked?: CoverKey[]; q: { id: string; business: string; trade: string; answers: Answers }; step: number; today: string; error?: string; back: string }) {
+  const [a, setA] = useState<Answers>(() => ({ state: "CA", property: DEFAULTS.property, liability: DEFAULTS.liability, vehicle: DEFAULTS.vehicle, vehicleName: "", payroll: DEFAULTS.payroll, cyber: DEFAULTS.cyber, start: today, ...q.answers, covers: allowed(q.answers.covers ?? suggested(q.trade)).filter((c) => !blocked.includes(c)) }));
   const [key, setKey] = useState(0);
   const put = (x: Partial<Answers>) => setA((p) => ({ ...p, ...x }));
   const covers = a.covers!, has = (c: CoverKey) => covers.includes(c);
@@ -85,7 +85,7 @@ export function StepForm({ q, step, today, error, back }: { q: { id: string; bus
             <div className="three"><label>City<input required maxLength={60} autoComplete="address-level2" value={a.city ?? ""} onChange={(e) => put({ city: e.target.value })} /></label>
               <label>State<select value={a.state} onChange={(e) => put({ state: e.target.value })}>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}<option value="other">Another state</option></select></label>
               <label>ZIP code<input required inputMode="numeric" pattern="\d{5}" title="5 numbers" maxLength={5} autoComplete="postal-code" value={a.zip ?? ""} onChange={(e) => put({ zip: e.target.value })} /></label></div>
-            {a.state === "other" && <p className="note bad">We only cover businesses in California, New York and Texas for now.</p>}
+            {a.state === "other" && <p className="note bad">We don't sell in other states yet.</p>}
             <fieldset className="opts"><legend>Do you rent or own the space?</legend>
               {([["rent", "I rent it"], ["own", "I own the building"]] as const).map(([k, t]) => <label key={k} className={a.tenure === k ? "on" : ""}><input type="radio" name="tenure" required checked={a.tenure === k} onChange={() => put({ tenure: k })} />{t}</label>)}
               <small>{a.tenure === "own" ? "Covers what's inside. Not the building." : "Covers what's inside. Your landlord covers the building."}</small></fieldset>
@@ -93,7 +93,7 @@ export function StepForm({ q, step, today, error, back }: { q: { id: string; bus
           {step === 2 && <>
             <div><h1>What do you need covered?</h1><p className="sub">We've ticked what a {q.trade.toLowerCase()} usually needs.</p></div>
             {error && <p className="note bad" role="alert">{error}</p>}
-            <div className="covers">{COVERS.map((c) => <label key={c} className={has(c) ? "on" : ""}><input type="checkbox" checked={has(c)} onChange={() => flip(c)} /><span><b>{PRODUCTS[c].label}</b>{COVER_TEXT[c]}</span></label>)}</div>
+            <div className="covers">{COVERS.map((c) => { const no = blocked.includes(c); return <label key={c} className={has(c) ? "on" : ""}><input type="checkbox" checked={has(c)} disabled={no} onChange={() => flip(c)} /><span><b>{PRODUCTS[c].label}</b>{no ? `Not sold in ${STATES[a.state as keyof typeof STATES]} yet.` : COVER_TEXT[c]}</span></label>; })}</div>
             <Go disabled={!covers.length}>Add the details</Go></>}
           {step === 3 && <>
             <div><h1>How much cover do you need?</h1><p className="sub">A rough guess is fine.</p></div>

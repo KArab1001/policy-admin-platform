@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { query, tx, type Q, type Row } from "./db.ts";
+import { note } from "./audit.ts";
+import { LICENSES_SQL, RULES_SQL, query, tx, type Q, type Row } from "./db.ts";
+import { mustBeAllowed, type Seller } from "./market.ts";
 import { notify } from "./integrations.ts";
 import { PRODUCTS, addDays, daysBetween, isDate, money, niceDate, termEnd, type ProductKey } from "./pricing.ts";
 import { DEFAULTS, LIMITS, STATES, TRADES, allowed, linesFor, suggested, totalFor, type Answers, type CoverKey } from "./quote.ts";
@@ -56,6 +58,9 @@ export const quotesFor = (customerId: string) => query<Quote>(`${SELECT} where q
 
 /** Saves one page of answers. Each page checks only what it asked. */
 export async function saveStep(quoteId: string, step: number, a: Answers, actor: string) {
+  const was = await getQuote(quoteId);
+  if (was?.status === "open" && step === 1 && a.state && a.state in STATES) await mustBeAllowed(a.state, [], { business: was.business, actor });
+  if (was?.status === "open" && step === 2) await mustBeAllowed(was.answers.state, allowed(a.covers ?? []), { business: was.business, actor });
   await tx(async (q) => {
     const [x] = await q<Quote>("select * from quotes where id=$1 for update", [quoteId]);
     must(x, "That quote no longer exists.");
@@ -65,7 +70,7 @@ export async function saveStep(quoteId: string, step: number, a: Answers, actor:
     let review = x.review;
     if (step === 1) {
       must(clean(a.street ?? "") && clean(a.city ?? ""), "Add the street and city.");
-      must(a.state && a.state in STATES, "We only cover businesses in California, New York and Texas for now.");
+      must(a.state && a.state in STATES, "We don't sell in that state yet.");
       must(/^\d{5}$/.test(a.zip ?? ""), "ZIP codes have 5 numbers.");
       must(a.tenure === "rent" || a.tenure === "own", "Tell us if you rent or own the space.");
       Object.assign(next, { street: clean(a.street!), city: clean(a.city!), state: a.state, zip: a.zip, tenure: a.tenure });
@@ -101,13 +106,14 @@ export async function copyQuote(quoteId: string, label: string, actor: string) {
 
 /** Prepares the policy for payment. It only becomes active, and the quote only closes, once the money arrives.
  *  When a broker issues it instead, it's active at once and the customer owes the premium. */
-export async function buyQuote(quoteId: string, actor: string, issue = false): Promise<string> {
+export async function buyQuote(quoteId: string, actor: string, issue = false, seller?: Seller): Promise<string> {
   const x = await getQuote(quoteId);
   must(x && x.status === "open", "This quote has already been used.");
   must(x.step >= 3, "Finish the quote first.");
   must(x.review === "none" || x.review === "approved", x.review === "declined" ? "We can't offer this cover. Contact us if something has changed." : "Our underwriter is still checking this quote.");
   must(x.expires_on && x.expires_on >= today(), "This price has run out. Open your answers and save them again for a new one.");
   must(x.answers.start! >= today(), "The start date has passed. Choose a new one.");
+  await mustBeAllowed(x.answers.state, x.answers.covers ?? [], { business: x.business, actor, seller });
   // Issuing closes the customer's other quotes too, so none of them can still be paid.
   for (const o of issue ? await quotesFor(x.customer_id) : [x]) if (o.status === "open" && o.policy_id) await closeCheckouts(o.policy_id);
   const policyId = await tx(async (q) => {
@@ -134,10 +140,11 @@ export async function reviewQuote(quoteId: string, decision: "approved" | "decli
   await tx((q) => mark(q, quoteId, decision === "approved" ? "Approved by underwriting" : "Declined by underwriting", "Admin"));
 }
 
-export async function sendQuote(quoteId: string, actor: string) {
+export async function sendQuote(quoteId: string, actor: string, seller?: Seller) {
   const x = await getQuote(quoteId);
   must(x && x.status === "open" && x.step >= 3, "Finish the quote before sending it.");
   must(x.review === "none" || x.review === "approved", "This quote is waiting for an underwriter.");
+  await mustBeAllowed(x.answers.state, x.answers.covers ?? [], { business: x.business, actor, seller });
   await tx((q) => mark(q, quoteId, `Sent to ${x.owner}`, actor));
   await notify(quoteId, `Your quote for ${x.business}`, `Hi ${x.owner}, your quote ${x.number} is ${money(totalFor(x.answers))} for the year. The price is held until ${niceDate(x.expires_on!)}.`);
 }
@@ -148,7 +155,9 @@ export async function nudge(quoteId: string, actor: string) {
   await notify(quoteId, `Finish insuring ${x.business}`, `Hi ${x.owner}, your answers are saved. Sign in to carry on where you stopped.`);
 }
 
-export async function reportLoss(i: { policyId: string; coverageId: string; on: string; what: string; estimate: number }) {
+export type Loss = { policyId: string; coverageId: string; on: string; what: string; estimate: number };
+/** The same rules whether a person or their AI wrote it. */
+export async function checkLoss(i: Loss) {
   must(clean(i.what), "Tell us what happened.");
   must(isDate(i.on) && i.on <= today(), "Choose the day it happened.");
   must(Number.isInteger(i.estimate) && i.estimate > 0, "Add a rough cost.");
@@ -156,6 +165,10 @@ export async function reportLoss(i: { policyId: string; coverageId: string; on: 
   must(c, "Choose which cover this is for.");
   const stop = [c.ended_on, c.cancelled_on, c.end_date].filter(Boolean).sort()[0];
   must(i.on >= c.effective_date && i.on < stop, `${c.name} was covered from ${niceDate(c.effective_date)} to ${niceDate(stop)}. That day is outside it.`);
+  return c;
+}
+export async function reportLoss(i: Loss) {
+  const c = await checkLoss(i);
   const n = "C-" + randomUUID().slice(0, 5).toUpperCase();
   await tx(async (q) => {
     await q("insert into claims (id,number,policy_id,coverage_id,happened_on,what,estimate,status,created_at) values ($1,$2,$3,$4,$5,$6,$7,'New',$8)", [id("clm"), n, i.policyId, i.coverageId, i.on, i.what.trim().slice(0, 600), i.estimate, now()]);
@@ -240,6 +253,7 @@ async function ensureBook() {
     const dana = await user(bay, "Dana Ruiz", "dana@bayside.example", "owner", 8), leo = await user(bay, "Leo Park", "leo@bayside.example", "agent", 9);
     await user(bay, "Priya Nair", "priya@bayside.example", "assistant", 10);
     const omar = await user(harbor, "Omar Haddad", "omar@harbor.example", "owner", 8);
+    await q(LICENSES_SQL);
     const place: Answers = { street: "418 Juniper Street", city: "Oakland", state: "CA", zip: "94607", tenure: "rent" };
     const more = (...ks: [ProductKey, number, string?][]) => ks.map(([k, value, name]): [ProductKey, string, number] => [k, name ?? PRODUCTS[k].label, value]);
     const covered = async (business: string, owner: string, email: string, trade: string, days: number, value: number, extra: [ProductKey, string, number][], broker: string | null, agent: string | null) => {
@@ -275,4 +289,10 @@ async function ensureBook() {
   });
 }
 export async function ensureSample() { await resetDemo(true); await ensureBook(); }
-export async function resetAll() { await resetDemo(); await ensureBook(); }
+export async function resetAll() {
+  await resetDemo();
+  await query("delete from state_rules");
+  await query(RULES_SQL);
+  await ensureBook();
+  await note(null, "Sample data reset", "Every customer, quote and policy was replaced.", "Admin");
+}
