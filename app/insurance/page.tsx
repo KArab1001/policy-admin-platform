@@ -3,7 +3,7 @@ import { Icon } from "@/components/icons";
 import { Lead, Site } from "@/components/site";
 import { PRODUCTS, usd } from "@/lib/pricing";
 import { COVERS, TRADES, suggested, type CoverKey } from "@/lib/quote";
-export const metadata = { title: "Business insurance: Corgi (unofficial trial demo)" };
+export const metadata = { title: "Business insurance: Poise (trial demo)" };
 
 const ABOUT: Record<CoverKey, { pays: string; not: string; unit: number; per: string }> = {
   property: { pays: "Fire, smoke, theft, burst pipes.", not: "Floods and earthquakes.", unit: 100_000, per: "to replace what's inside" },
@@ -21,12 +21,12 @@ const FAQ = [
 ];
 export default function Insurance() {
   return <Site>
-    <Lead title="Five covers." more="One policy."><div className="acts"><Link className="btn go" href="/get-started">Get an instant quote</Link><Link className="btn soft" href="/brokers">I'm a broker</Link></div></Lead>
+    <Lead title="Five kinds of cover" more="on one policy"><div className="acts"><Link className="btn" href="/get-started">Get an instant quote</Link><Link className="btn line" href="/brokers">I'm a broker</Link></div></Lead>
     <section className="band flush"><ul className="catalog">{COVERS.map((k) => { const x = ABOUT[k]; return <li key={k} id={k}><Icon n={k} /><h2>{PRODUCTS[k].label}</h2>
       <dl><div><dt>Pays for</dt><dd>{x.pays}</dd></div><div><dt>Doesn't pay for</dt><dd>{x.not}</dd></div></dl>
       <p><b>{usd((x.unit * 100 * PRODUCTS[k].rateBps) / 10_000)} a year</b><small>for {usd(x.unit * 100)} {x.per}</small></p></li>; })}</ul></section>
-    <section className="tan"><div className="band"><h2>What businesses like yours <em>pick</em></h2><ul className="trades">{TRADES.map((t) => <li key={t}><b>{t}</b>{suggested(t).map((k) => <span key={k}>{PRODUCTS[k].label}</span>)}</li>)}</ul></div></section>
-    <section className="band"><h2>Quick <em>answers</em></h2><div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
-    <section className="finale"><h2>Get covered <em>today.</em></h2><div className="acts"><Link className="btn go" href="/get-started">Get an instant quote</Link></div></section>
+    <section className="tan"><div className="band"><h2>What each business usually picks</h2><ul className="trades">{TRADES.map((t) => <li key={t}><b>{t}</b>{suggested(t).map((k) => <span key={k}>{PRODUCTS[k].label}</span>)}</li>)}</ul></div></section>
+    <section className="band"><h2>Common questions</h2><div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
+    <section className="finale"><h2>Get a price for your business</h2><div className="acts"><Link className="btn" href="/get-started">Get an instant quote</Link></div></section>
   </Site>;
 }

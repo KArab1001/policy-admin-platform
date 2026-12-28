@@ -1,4 +1,4 @@
-# Corgi policy administration (unofficial work trial demo)
+# Poise: policy administration
 
 A platform for managing commercial insurance policies, from first quote to final refund. Track 1, Policy administration, for the Corgi work trial.
 
@@ -6,7 +6,7 @@ Brokers issue a policy, change its cover during the year and cancel it. Customer
 
 Live demo: https://policy-admin-platform.vercel.app
 
-Everything in it is made up: the businesses, brokers, prices and terms. It uses the Corgi name for the trial only. It isn't a Corgi product or real insurance.
+Everything in it is made up: the businesses, brokers, prices and terms. It isn't a Corgi product or real insurance.
 
 ## Five kinds of insurance
 

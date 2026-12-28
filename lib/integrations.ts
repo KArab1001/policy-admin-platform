@@ -28,7 +28,7 @@ export async function notify(policyId: string, subject: string, text: string) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: "Corgi trial demo <onboarding@resend.dev>", to: [process.env.NOTIFY_EMAIL || "delivered@resend.dev"], subject, text: `${text}\n\nSent by an unofficial work trial demo. Not a real Corgi email or real insurance.` }),
+      body: JSON.stringify({ from: "Poise trial demo <onboarding@resend.dev>", to: [process.env.NOTIFY_EMAIL || "delivered@resend.dev"], subject, text: `${text}\n\nSent by an unofficial work trial demo. Not a real Corgi email or real insurance.` }),
       signal: AbortSignal.timeout(8000),
     });
     const body: any = await res.json().catch(() => ({}));

@@ -116,7 +116,7 @@ export async function buyQuote(quoteId: string, actor: string, issue = false): P
     if (fresh.policy_id) await q("update policies set status='void' where id=$1 and status='pending'", [fresh.policy_id]);
     const a = fresh.answers, end = termEnd(a.start!), policyId = id("pol");
     const policy = { id: policyId, start_date: a.start!, end_date: end };
-    await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at,rated_from) values ($1,$2,$3,$4,$5,'pending',$6,$4)", [policyId, "COR-" + randomUUID().slice(0, 6).toUpperCase(), fresh.customer_id, a.start, end, now()]);
+    await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at,rated_from) values ($1,$2,$3,$4,$5,'pending',$6,$4)", [policyId, "POL-" + randomUUID().slice(0, 6).toUpperCase(), fresh.customer_id, a.start, end, now()]);
     for (const l of linesFor(a)) await insertCoverage(q, policy, l.product, l.name, l.insuredValue, a.start!, actor, undefined, l.rateBps);
     await event(q, policyId, "Quote accepted", `${fresh.number}, ${money(totalFor(a))} for the year.`, actor);
     await q("update quotes set policy_id=$1, updated_at=$2 where id=$3", [policyId, now(), quoteId]);

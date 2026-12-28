@@ -4,7 +4,7 @@ import sheet from "./scene-parts.json";
 
 const parts = sheet.parts as unknown as Record<string, number[]>;
 /** One piece of the drawing, cut from the shared picture and put back where it belongs. */
-function Part({ n }: { n: string }) {
+export function Part({ n }: { n: string }) {
   const [x, y, w, h, sx, sy] = parts[n];
   return <svg x={x} y={y} width={w} height={h} viewBox={`${sx} ${sy} ${w} ${h}`}><image href="/scene-parts.webp" width={sheet.width} height={sheet.height} /></svg>;
 }

@@ -55,7 +55,7 @@ export async function insertCoverage(q: Q, policy: Row, product: ProductKey, nam
 export async function insertPolicy(q: Q, i: { business: string; owner: string; email: string; start: string; insuredValue: number; more?: [ProductKey, string, number][] }, at?: string) {
   const customerId = id("cus"), policyId = id("pol"), end = termEnd(i.start), when = at ?? now();
   await q("insert into customers values ($1,$2,$3,$4,$5)", [customerId, i.business, i.owner, i.email, when]);
-  const policy = { id: policyId, number: "COR-" + randomUUID().slice(0, 6).toUpperCase(), start_date: i.start, end_date: end };
+  const policy = { id: policyId, number: "POL-" + randomUUID().slice(0, 6).toUpperCase(), start_date: i.start, end_date: end };
   await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at) values ($1,$2,$3,$4,$5,'active',$6)", [policyId, policy.number, customerId, i.start, end, when]);
   let total = 0;
   const lines: [ProductKey, string, number][] = [["property", PRODUCTS.property.label, i.insuredValue], ...(i.more ?? [])];
@@ -236,7 +236,7 @@ export async function settle(paymentId: string, status: "succeeded" | "failed" |
       await post(q, { policyId: p.policy_id, type: p.direction, amount: out ? p.amount : -p.amount, title: out ? "Refund sent" : "Payment received", paymentId, actor: p.provider === "stripe" ? "Stripe" : "Simulated" });
       await event(q, p.policy_id, out ? "Refund sent" : "Payment received", money(p.amount), p.provider === "stripe" ? "Stripe" : "Simulated");
       if (!out && policy.status === "pending") {
-        await activate(q, policy, "Corgi", "Paid, now a policy");
+        await activate(q, policy, "Poise", "Paid, now a policy");
       }
     } else if (status === "failed") {
       await event(q, p.policy_id, out ? "Refund failed" : "Payment failed", `${money(p.amount)}. Nothing was ${out ? "sent" : "taken"}.`, p.provider === "stripe" ? "Stripe" : "Simulated");
@@ -301,7 +301,7 @@ export async function startPayment(policyId: string, origin: string, cancelPath 
   try {
     const session = await s.checkout.sessions.create({
       mode: "payment",
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: pay.amount, product_data: { name: `Corgi trial demo policy ${pay.number}` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: pay.amount, product_data: { name: `Poise trial demo policy ${pay.number}` } } }],
       metadata: { payment_id: pay.pid },
       payment_intent_data: { metadata: { payment_id: pay.pid } },
       success_url: `${origin}/pay/return?p=${pay.pid}`,

@@ -31,7 +31,7 @@ export function StartForm({ broker, error, trade = "" }: { broker?: boolean; err
       slip={<Panel business={business} a={{}} step={0} note={broker ? "Your client sees this too." : "Fills in as you answer."} />}>
         <form action={start} className="ask">
           {broker && <input type="hidden" name="by" value="broker" />}
-          <div><h1>{broker ? "Who is it for?" : "Get an instant quote"}</h1><p className="sub">{broker ? "The commission is yours." : "3 quick steps. No calls. No card."}</p></div>
+          <div><h1>{broker ? "Who is it for?" : "Get an instant quote"}</h1><p className="sub">{broker ? "The commission is yours." : "3 steps, and no card until you buy"}</p></div>
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>What does {broker ? "their" : "your"} business do?<select name="trade" required defaultValue={trade}><option value="" disabled>Choose one</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label>
           <label>Business name<input name="business" required maxLength={80} autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} /></label>
