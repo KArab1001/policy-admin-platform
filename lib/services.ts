@@ -328,7 +328,7 @@ export async function sendBill(policyId: string, actor: string, link: string) {
   await notify(policyId, `${money(v.balance)} is due for ${v.policy.business}`, `Hi ${v.policy.owner}, ${money(v.balance)} is due on policy ${v.policy.number}. See what it's for and pay it here: ${link}`);
 }
 
-export async function sendRefund(policyId: string) {
+export async function sendRefund(policyId: string, actor = "Admin") {
   const refunds = await tx(async (q) => {
     await lockPolicy(q, policyId);
     const waiting = sum(await q<Payment>("select amount from payments where policy_id=$1 and direction='refund' and status='pending'", [policyId]));
@@ -348,6 +348,7 @@ export async function sendRefund(policyId: string) {
     }
     must(due === 0, "The refund is larger than the payments we hold. Check the statement.");
     for (const r of made) await linkOpenEntries(q, r.id, policyId);
+    await event(q, policyId, "Refund approved", `${money(made.reduce((n, r) => n + r.amount, 0))}, back to the card it was paid with.`, actor);
     return made;
   });
   let failed = false;

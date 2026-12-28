@@ -134,10 +134,10 @@ export async function buyQuote(quoteId: string, actor: string, issue = false, se
   return policyId;
 }
 
-export async function reviewQuote(quoteId: string, decision: "approved" | "declined") {
+export async function reviewQuote(quoteId: string, decision: "approved" | "declined", actor = "Admin") {
   const [x] = await query("update quotes set review=$1, updated_at=$2 where id=$3 and review='needed' and status='open' returning id", [decision, now(), quoteId]);
   must(x, "That quote has already been checked.");
-  await tx((q) => mark(q, quoteId, decision === "approved" ? "Approved by underwriting" : "Declined by underwriting", "Admin"));
+  await tx((q) => mark(q, quoteId, decision === "approved" ? "Approved by underwriting" : "Declined by underwriting", actor));
 }
 
 export async function sendQuote(quoteId: string, actor: string, seller?: Seller) {
@@ -178,12 +178,12 @@ export async function reportLoss(i: Loss) {
 }
 const NEXT: Record<string, string[]> = { New: ["Reviewing"], Reviewing: ["Approved", "Declined"] };
 /** A claim only moves forward, and the customer hears about each step. */
-export async function moveClaim(claimId: string, to: string) {
+export async function moveClaim(claimId: string, to: string, actor = "Admin") {
   await tx(async (q) => {
     const [k] = await q("select * from claims where id=$1 for update", [claimId]);
     must(k && NEXT[k.status]?.includes(to), "That claim has already moved on.");
     await q("update claims set status=$1 where id=$2", [to, claimId]);
-    await event(q, k.policy_id, to === "Reviewing" ? "Claim being looked at" : `Claim ${to.toLowerCase()}`, `${k.number}.`, "Admin");
+    await event(q, k.policy_id, to === "Reviewing" ? "Claim being looked at" : `Claim ${to.toLowerCase()}`, `${k.number}.`, actor);
   });
   const [k] = await query("select * from claims where id=$1", [claimId]);
   await notify(k.policy_id, `Claim ${k.number} has an update`, to === "Reviewing" ? "Someone is reading your claim now." : `Your claim was ${to.toLowerCase()}. Sign in to see it.`);
@@ -195,7 +195,17 @@ export const listClaims = (policyId?: string) =>
 export const changesToCheck = () =>
   query(`select l.*, c.business, c.id as customer_id from ledger l join policies p on p.id=l.policy_id join customers c on c.id=p.customer_id
     where l.type='correction' and (l.calc->>'newFrom') < (l.calc->>'oldFrom') and (l.calc->>'newFrom') < left(l.created_at,10) and not exists (select 1 from checked k where k.entry_id=l.id) order by l.seq desc`);
-export const markChecked = (entryId: string) => query("insert into checked values ($1,$2) on conflict do nothing", [entryId, now()]);
+export const markChecked = (entryId: string, actor = "Admin") => tx(async (q) => {
+  const [l] = await q("insert into checked select id,$2 from ledger where id=$1 on conflict do nothing returning entry_id", [entryId, now()]);
+  must(l, "That change has already been checked.");
+  const [e] = await q("select policy_id, title from ledger where id=$1", [entryId]);
+  await event(q, e.policy_id, "Earlier start date checked", `${e.title}. The evidence was accepted.`, actor);
+});
+/** Nothing is sold without a yes to the terms. It joins the quote's history, which can't be edited. */
+export async function agreeTerms(quoteId: string, version: string, actor: string, onBehalf = false) {
+  const title = `${onBehalf ? "Client agreed" : "Agreed"} to the terms (${version})`;
+  await query("insert into quote_events (quote_id,title,actor,created_at) select $1,$2,$3,$4 where not exists (select 1 from quote_events where quote_id=$1 and title=$2 and actor=$3)", [quoteId, title, actor, now()]);
+}
 export const quotesToReview = () => query<Quote>(`${SELECT} where q.review='needed' and q.status='open' order by q.updated_at`);
 
 export type Stage = { label: string; urgent: boolean };
@@ -289,10 +299,10 @@ async function ensureBook() {
   });
 }
 export async function ensureSample() { await resetDemo(true); await ensureBook(); }
-export async function resetAll() {
+export async function resetAll(actor = "Admin") {
   await resetDemo();
   await query("delete from state_rules");
   await query(RULES_SQL);
   await ensureBook();
-  await note(null, "Sample data reset", "Every customer, quote and policy was replaced.", "Admin");
+  await note(null, "Sample data reset", "Every customer, quote and policy was replaced.", actor);
 }

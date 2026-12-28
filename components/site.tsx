@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Brand } from "./brand";
+import { Seen } from "./seen";
 import { Film } from "./film";
 import { Photo, type PhotoName } from "./photo";
 import { PRODUCTS } from "@/lib/pricing";
@@ -12,14 +14,15 @@ export function Site({ children }: { children: React.ReactNode }) {
   return (
     <div className="home">
       <p className="banner">Unofficial demo for the Corgi work trial. Not a Corgi product or real insurance.</p>
-      <header className="bar1"><Link href="/" className="brand">Corgi<small>unofficial trial demo</small></Link>
+      <header className="bar1"><Brand href="/" />
         <nav aria-label="Main"><Menu title="Cover">{covers}</Menu><Menu title="Businesses">{trades}</Menu><Link href="/brokers">Brokers</Link><Link href="/claims">Report a claim</Link></nav>
-        <div className="acts"><Menu title="Log in" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Admin</Link></Menu><Link className="btn" href="/get-started"><span className="long">Get an instant quote</span><span className="tiny">Instant quote</span></Link></div></header>
-      <main>{children}</main>
+        <div className="acts"><Menu title="Log in" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link></Menu><Link className="btn" href="/get-started"><span className="long">Get an instant quote</span><span className="tiny">Instant quote</span></Link></div></header>
+      <main>{children}</main><Seen />
       <footer><nav aria-label="Cover"><b>Cover</b>{covers}</nav><nav aria-label="Businesses"><b>Businesses</b>{trades}</nav>
-        <nav aria-label="Claims"><b>Claims</b><Link href="/claims">Claims help</Link><Link href="/cover/claims">Report a claim</Link></nav>
-        <nav aria-label="Log in"><b>Log in</b><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Admin</Link></nav>
-        <div><Link href="/" className="brand">Corgi</Link><p className="fine">Work trial demo. Everything here is made up. Photos and clips from Pexels.</p></div></footer>
+        <nav aria-label="Help"><b>Help</b><Link href="/contact">Contact</Link><Link href="/claims">Claims help</Link><Link href="/legal/refunds">Refunds</Link><Link href="/legal/complaints">Complaints</Link><Link href="/legal/accessibility">Accessibility</Link></nav>
+        <nav aria-label="Trust"><b>Trust</b><Link href="/legal/terms">Terms of use</Link><Link href="/legal/policy">Policy wording</Link><Link href="/legal/privacy">Privacy</Link><Link href="/legal/licensing">Licensing</Link><Link href="/legal/security">Security</Link></nav>
+        <nav aria-label="Log in"><b>Log in</b><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Staff</Link></nav>
+        <div><Brand href="/" tag="" /><p className="fine">Work trial demo. Everything here is made up. Logo used with Corgi's permission. Photos and clips from Pexels.</p></div></footer>
     </div>
   );
 }

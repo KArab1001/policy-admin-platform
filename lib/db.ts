@@ -48,6 +48,11 @@ create table if not exists licenses (id text primary key, user_id text not null 
 create table if not exists audit (seq bigserial primary key, business text, title text not null, detail text not null, actor text not null, created_at text not null);
 create table if not exists ai_keys (id text primary key, customer_id text not null references customers(id), name text not null, hash text not null unique, tail text not null, can_claim boolean not null, created_at text not null, last_used_at text, revoked_at text);
 create table if not exists claim_drafts (id text primary key, customer_id text not null references customers(id), policy_id text not null references policies(id), coverage_id text not null references coverages(id), happened_on text not null, what text not null, estimate integer not null, key_name text not null, status text not null, created_at text not null);
+create table if not exists staff (id text primary key, name text not null, email text not null, role text not null, password_hash text, created_at text not null, removed_at text);
+create table if not exists tries (key text not null, at text not null);
+create index if not exists tries_key on tries (key, at);
+create table if not exists messages (id text primary key, number text not null, email text not null, topic text not null, body text not null, created_at text not null, answered_at text, answered_by text);
+create table if not exists tallies (day text not null, what text not null, n integer not null, primary key (day, what));
 create or replace function history_is_append_only() returns trigger as $$ begin raise exception 'history cannot be edited'; end $$ language plpgsql;
 drop trigger if exists events_no_update on events;
 create trigger events_no_update before update on events for each row execute function history_is_append_only();

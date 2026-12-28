@@ -1,4 +1,5 @@
 "use client";
+import { Brand } from "./brand";
 import { useRef, useState } from "react";
 import { basisOf, money, niceDate, plural, type Calc } from "@/lib/pricing";
 import { owed, plain, verb } from "@/lib/explain";
@@ -47,7 +48,7 @@ function Receipt({ e, ledger, payments, links, products, show, close }: { e: Ent
   const Jump = ({ x }: { x: Entry }) => <button className="jump" onClick={() => show(x)}><span>{x.title}</span><span>{signed(x)}</span></button>;
   return (
     <div className="paper">
-      <p className="brand">Corgi</p>
+      <Brand tag="" />
       <h3>{e.title}</h3>
       <p className="when">Posted {niceDate(e.created_at)} by {e.actor}</p>
       <p className="say">{plain(e)}</p>

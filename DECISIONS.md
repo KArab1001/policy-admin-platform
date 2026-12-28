@@ -82,3 +82,11 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: The Corgi name again, with clearer labels.** This is a trial for Corgi, so it carries Corgi's name and orange. The risk I noted before still stands: it could be mistaken for the real site. So "unofficial trial demo" now sits beside the name, the banner stays on every public page, search engines are asked not to list it, and it doesn't use Corgi's logo, mascot or pictures.
 
 **28 Dec 2026: Real photos and things to try on every public page.** Brokers, Insurance and Claims were still grids of white boxes, which looked generated next to the homepage. Each now opens on a real photo, or a clip that freezes, and explains itself through something you can move: a price, a commission, one client's year, a checklist. The numbers follow the same rates as the product.
+
+**28 Dec 2026: Staff need a password. Visitors can look.** Admin used to open with one click, so anyone with the link could send refunds or delete the data. Each staff member now has an account and a role, and the history names the person instead of "Admin". Reviewers still need to see the admin side, so a visitor can open every page but the server refuses any change. The owner's password lives in the hosting settings. If it isn't set, nobody can log in as staff.
+
+**28 Dec 2026: No sale without a yes to the terms.** The tick is checked on the server and kept in the quote's history with the version of the wording. When a broker issues, they confirm their client agreed. The wording is a sample and says so on every page.
+
+**28 Dec 2026: Count pages, not people.** To see where visitors give up, the site adds one to a daily count each time a page opens. It keeps no cookie, address or device, so there's nothing to ask permission for.
+
+**28 Dec 2026: Corgi's real logo, with the label kept.** Corgi allowed its logo for this trial. The certificate and vehicle cards don't carry it, because a printed page with a real insurer's logo could be mistaken for real proof of cover.

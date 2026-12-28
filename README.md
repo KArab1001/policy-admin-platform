@@ -26,7 +26,7 @@ All rates are assumptions. One policy can hold any mix of them, and more than on
 |---|---|---|
 | Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get an instant quote, buy, correct a date, add, change or remove cover, claim, cancel, connect their own AI |
 | Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission, check if they can sell in a state |
-| Admin | **Log in**, then **Admin** | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe, see who changed what, set where you can sell |
+| Staff | **Staff** at the bottom of any public page. **Look around the admin portal** needs no password and can't change anything | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe, see who changed what, set where you can sell |
 
 The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
 
@@ -35,7 +35,22 @@ Three things to try first:
 - **The day slider** on a policy. Slide to any day to see what's in force and how much of the money is used by then.
 - **The live link** on a certificate. A landlord can open it without an account, and it shows whether the cover is in force that day.
 
-There are no passwords, because every account is fictional. What each account can see is still checked on the server.
+Customer and broker accounts have no password, because they're samples. Staff do. What each account can see and do is checked on the server every time.
+
+## Staff accounts
+
+| Role | Can change |
+|---|---|
+| Owner | Everything, including people, state rules and the sample data |
+| Underwriter | Quotes, policies and claims |
+| Finance | Bills, refunds and payment checks |
+| Visitor | Nothing. They can look at every page |
+
+To switch on staff login, set `STAFF_PASSWORD` (12 characters or more) where the site is hosted, then deploy again. The owner logs in with `STAFF_EMAIL`, or `owner@example.com` if that's empty. The owner adds everyone else under **Admin, People**. Changing the password signs the owner out everywhere.
+
+## Terms, help and messages
+
+Terms, policy wording, refunds, privacy, licensing, complaints, security and accessibility are at the bottom of every public page. The wording is a sample, in `lib/legal.ts`. Nobody can buy or issue a policy without ticking that the terms were agreed, and that yes is kept in the quote's history. Messages from **Contact** land in **Admin, To check**, complaints first.
 
 ## Try the test scenario
 
@@ -86,7 +101,7 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 
 ## Left out on purpose
 
-- Passwords, renewing online, paying claims, inviting broker staff, and paying out commission.
+- Passwords for customers and brokers, renewing online, paying claims, inviting broker staff, and paying out commission.
 - Taxes, real state rules and the standard ACORD certificate.
 - Stripe webhooks are built but not switched on. Payments are confirmed when the customer returns or opens their account.
 - If Stripe reverses a refund after it succeeded, someone needs to check it by hand.
@@ -98,7 +113,8 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 | `lib/pricing.ts`, `lib/quote.ts` | All prices. No database or clock, so the screen and the server share them |
 | `lib/services.ts` | Changes to a policy or payment, each in one transaction |
 | `lib/sales.ts` | Quotes, brokers, underwriting, claims and the sales funnel |
-| `lib/session.ts` | Who can see and change what |
+| `lib/session.ts`, `lib/staff.ts` | Who can see and change what |
+| `lib/legal.ts`, `lib/desk.ts` | Terms, messages and page counts |
 | `lib/operations.ts`, `lib/checks.ts` | Money check |
 | `tests/` | Run on every push |
 

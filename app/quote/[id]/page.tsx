@@ -14,6 +14,8 @@ import { niceDate, termEnd } from "@/lib/pricing";
 import { linesFor, totalFor } from "@/lib/quote";
 import { query } from "@/lib/db";
 export const dynamic = "force-dynamic";
+const Doc = ({ to, children }: { to: string; children: string }) => <a href={`/legal/${to}`} target="_blank">{children}</a>;
+const Agree = ({ children }: { children: React.ReactNode }) => <label className="tick"><input type="checkbox" name="agree" required /><span>{children}</span></label>;
 
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ step?: string; error?: string }> }) {
   const me = await requireMe(), { id } = await params, sp = await searchParams;
@@ -44,8 +46,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           {q.review === "needed" ? <p className="note plain">You told us about a past claim, so an underwriter is checking this quote. You can buy it once they approve it.</p>
             : q.review === "declined" ? <p className="note plain">Our underwriter can't offer this cover.</p>
             : late ? <Link className="btn" href={`/quote/${id}?step=3`}>Choose a new start date</Link>
-            : me.role === "holder" ? <form action={buy}><input type="hidden" name="quoteId" value={id} /><Go className="btn">{`Buy and pay ${usd(total)}`}</Go></form>
-            : <>{canChange(me) && <form action={issue}><input type="hidden" name="quoteId" value={id} /><Go className="btn">{`Issue policy and bill ${usd(total)}`}</Go></form>}
+            : me.role === "holder" ? <form action={buy} className="stack"><input type="hidden" name="quoteId" value={id} /><Agree>I agree to the <Doc to="terms">terms</Doc>, and I've read the <Doc to="policy">policy wording</Doc> and <Doc to="refunds">refund rules</Doc>.</Agree><Go className="btn">{`Buy and pay ${usd(total)}`}</Go></form>
+            : <>{canChange(me) && <form action={issue} className="stack"><input type="hidden" name="quoteId" value={id} /><Agree>My client has seen and agreed to the <Doc to="terms">terms</Doc> and <Doc to="policy">policy wording</Doc>.</Agree><Go className="btn">{`Issue policy and bill ${usd(total)}`}</Go></form>}
               {me.role === "broker" && <form action={brokerQuoteDone}><input type="hidden" name="quoteId" value={id} /><Go className="btn line">Save and go to the client</Go></form>}</>}
           <p className="soft small">{me.role === "holder" ? "You'll get your certificate as soon as the payment goes through." : canChange(me) ? "Issuing starts the policy now. The client sees the bill and pays it from their own account." : "Assistants can prepare quotes. The owner or an agent issues them."}</p></div></>}>
         {sp.error && <p className="note bad" role="alert">{sp.error}</p>}

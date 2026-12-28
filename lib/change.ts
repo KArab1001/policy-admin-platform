@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { getPolicy, rated } from "./services";
+import { refusal } from "./staff";
 import { canChange, canSee, home, requireMe } from "./session";
 /** Everything a change page needs, for whoever is allowed to make it. */
 export async function changePage(id: string) {
   const me = await requireMe(), v = await getPolicy(id);
-  if (!v || !canSee(me, { id: v.policy.customer_id, broker_id: v.policy.broker_id, agent_id: v.policy.agent_id }) || !canChange(me)) redirect(home(me));
+  if (!v || !canSee(me, { id: v.policy.customer_id, broker_id: v.policy.broker_id, agent_id: v.policy.agent_id }) ) redirect(home(me));
+  if (!canChange(me)) redirect(me.role === "admin" ? `/policies/${id}?error=${encodeURIComponent(refusal(me.staff))}` : home(me));
   const back = me.role === "holder" ? "/cover" : `/policies/${id}`;
   if (v.policy.status !== "active") redirect(back);
   const p = v.policy;
