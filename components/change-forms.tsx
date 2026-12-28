@@ -48,10 +48,11 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
 
 const toCents = (s: string) => Math.round(Number(s.replace(/[$,\s]/g, "")) * 100) || 0;
 const START: Record<ProductKey, string> = { property: "120,000", liability: "1,000,000", auto: "40,000", workers: "200,000", cyber: "250,000" };
-export function AddCover({ policy, covers, today, back, error }: { policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
+export function AddCover({ policy, covers, today, back, error, kind }: { kind?: string; policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
   // A policy can list many vehicles, but only one of everything else.
   const kinds = (Object.keys(PRODUCTS) as ProductKey[]).filter((k) => k === "auto" || !covers.some((c) => c.product === k && !c.ended_on));
-  const [product, setProduct] = useState<ProductKey>("auto"), [value, setValue] = useState(START.auto);
+  const wanted = kinds.find((k) => k === kind) ?? "auto";
+  const [product, setProduct] = useState<ProductKey>(wanted), [value, setValue] = useState(START[wanted]);
   const first = today > policy.start ? today : policy.start;
   const [from, setFrom] = useState(first);
   const v = toCents(value), ok = v >= 100_000 && v <= 500_000_000 && isDate(from) && from >= policy.start && from < policy.end;

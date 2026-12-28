@@ -1,18 +1,12 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { query, type Row } from "./db";
+import { same, sign } from "./share";
 import { getBrokerUser, type BrokerUser } from "./sales";
 
 type Stored = { role: "holder"; id: string } | { role: "broker"; id: string } | { role: "admin" };
 export type Me = { role: "holder"; customer: Row } | { role: "broker"; user: BrokerUser } | { role: "admin" };
 const COOKIE = "corgi_session";
-const secret = () => {
-  const s = process.env.APP_SECRET || process.env.DATABASE_URL;
-  if (!s && process.env.VERCEL) throw new Error("Set APP_SECRET.");
-  return s || "local-dev-only";
-};
-const sign = (v: string) => createHmac("sha256", secret()).update(v).digest("base64url");
 
 export async function setSession(s: Stored) {
   const v = Buffer.from(JSON.stringify(s)).toString("base64url");
@@ -23,8 +17,7 @@ export const clearSession = async () => (await cookies()).delete(COOKIE);
 export async function getMe(): Promise<Me | null> {
   const [v, sig] = ((await cookies()).get(COOKIE)?.value ?? "").split(".");
   if (!v || !sig) return null;
-  const a = Buffer.from(sig), b = Buffer.from(sign(v));
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  if (!same(sig, sign(v))) return null;
   const s: Stored = JSON.parse(Buffer.from(v, "base64url").toString());
   if (s.role === "admin") return { role: "admin" };
   // The account is read again every time, so a removed person or changed role takes effect at once.

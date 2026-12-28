@@ -3,7 +3,7 @@ import { signOut } from "@/app/actions";
 import type { Me } from "@/lib/session";
 
 const NAV = {
-  holder: [["Coverage", "/cover"], ["Quotes", "/cover/quotes"], ["Changes", "/cover/changes"], ["Renewal", "/cover/renewal"], ["Documents", "/cover/documents"], ["Billing", "/cover/billing"], ["Claims", "/cover/claims"]],
+  holder: [["Coverage", "/cover"], ["Billing", "/cover/billing"], ["Claims", "/cover/claims"], ["Documents", "/cover/documents"], ["Changes", "/cover/changes"], ["Renewal", "/cover/renewal"], ["Quotes", "/cover/quotes"]],
   broker: [["Clients", "/broker"], ["New quote", "/broker/new"], ["Team", "/broker/team"]],
   admin: [["Customers", "/admin"], ["To check", "/admin/checks"], ["Claims", "/admin/claims"], ["Money check", "/admin/money"], ["Integrations", "/admin/integrations"]],
 } as const;
@@ -17,7 +17,7 @@ export function Portal({ me, at, notice, children }: { me: Me; at: string; notic
       <header className="side">
         <p className="brand">Corgi{me.role !== "holder" && <small>{me.role === "broker" ? "for brokers" : "admin"}</small>}</p>
         <nav aria-label="Main">{NAV[me.role].map(([t, h]) => <Link key={h} href={h} aria-current={h === at ? "page" : undefined}>{t}</Link>)}</nav>
-        <div className="who">{me.role === "holder" ? me.customer.business : me.role === "broker" ? <>{me.user.broker}<br />{me.user.name}, {me.user.role}</> : "Sample data"}
+        <div className="who">{me.role === "holder" ? <span>{me.customer.business}</span> : me.role === "broker" ? <span title={me.user.broker}>{me.user.name}, {me.user.role}</span> : <span>Sample data</span>}
           <small className="demo">Unofficial trial demo</small><form action={signOut}><button className="link">Sign out</button></form></div>
       </header>
       <main><Notices n={notice} />{children}</main>

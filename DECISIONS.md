@@ -42,3 +42,9 @@
 **28 Dec 2026: Changing an amount closes one cover and opens another.** The old amount is credited and the new one charged for the days left. Every statement line is still an amount, a rate and some days, so a customer can check it.
 
 **28 Dec 2026: Followed Corgi's public journey, step by step.** I captured every page in Corgi's sitemaps and compared the two journeys. Five steps were missing here: a page that explains each cover, a page for brokers, claims help before sign-in, a payment link the broker can send, and a certificate with the holder's name. All five are now in. I used their page order, layout, type and orange, but not their logo, mascot, pictures or wording.
+
+**28 Dec 2026: Gave it its own look, and built on what large insurers share.** I read what ten insurers say their customers can do online: Travelers, The Hartford, Liberty Mutual, Progressive, Chubb, Nationwide, Zurich, CNA, AIG and biBERK. All ten let customers pay and handle claims online. Many offer documents and certificates. Missing here were claim tracking, vehicle cards and comparing limits, so those are in. Automatic payments are common too, but they need saved cards, so they aren't built.
+
+The new look is green for time you're covered and orange for what needs you. A chatbot was the obvious way to answer "am I covered?", but a wrong answer about cover is worse than none, so the answer comes from the policy with fixed rules.
+
+A certificate link is signed, so nobody can edit it to show another policy. It shows no email or street address. Anyone who has the link can open it, and it can't be switched off yet.

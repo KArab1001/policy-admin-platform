@@ -30,6 +30,11 @@ All rates are assumptions. One policy can hold any mix of them, and more than on
 
 The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
 
+Three things to try first:
+- **Am I covered if…** on the homepage and in the customer portal. Pick something that could go wrong and the policy answers, with the amount and what you'd pay first. It's worked out from the cover on the policy, not by a chatbot.
+- **The day slider** on a policy. Slide to any day to see what's in force and how much of the money is used by then.
+- **The live link** on a certificate. A landlord can open it without an account, and it shows whether the cover is in force that day.
+
 There are no passwords, because every account is fictional. What each account can see is still checked on the server.
 
 ## Try the test scenario

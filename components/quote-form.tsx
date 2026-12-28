@@ -5,7 +5,7 @@ import { saveStep, start } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd } from "@/lib/pricing";
-import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, linesFor, suggested, type Answers, type CoverKey } from "@/lib/quote";
+import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, levels, linesFor, suggested, type Answers, type CoverKey } from "@/lib/quote";
 
 function Panel({ business, a, step, note }: { business: string; a: Answers; step: number; note?: string }) {
   const lines = linesFor(a), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3;
@@ -97,6 +97,7 @@ export function StepForm({ q, step, today, error, back }: { q: { id: string; bus
           {step === 3 && <>
             <div><h1>How much cover do you need?</h1><p className="sub">A rough guess is fine. Watch the price move as you change it.</p></div>
             {error && <p className="note bad" role="alert">{error}</p>}
+            {levels(a).length > 0 && <fieldset className="levels"><legend>Compare limits</legend><div>{levels(a).map((l) => <button type="button" key={l.name} aria-pressed={l.on} onClick={() => put(l.pick)}><b>{l.name}</b><span>{usd(l.total)} a year</span><small>{has("liability") && <>{usd(l.pick.liability)} liability</>}{has("liability") && has("cyber") && <br />}{has("cyber") && <>{usd(l.pick.cyber)} cyber</>}</small></button>)}</div></fieldset>}
             {has("property") && <div className="group"><Money key={key} label="Cost to replace your fit-out, equipment and stock" value={a.property!} set={(n) => put({ property: n })} min={20000} max={500000} step={5000} />
               <div className="chips"><span>Not sure?</span>{([["Small office", 6_000_000], ["Shop or kitchen", 12_000_000], ["Bigger", 25_000_000]] as const).map(([t, n]) => <button type="button" key={t} onClick={() => { put({ property: n }); setKey(key + 1); }}>{t}</button>)}</div></div>}
             {has("liability") && <Limit k="liability" label="Most we'd pay for one liability claim" />}

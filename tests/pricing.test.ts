@@ -1,3 +1,6 @@
+import { check } from "../lib/events.ts";
+import { levels } from "../lib/quote.ts";
+import { certCode, readCode, sign } from "../lib/share.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { annualPremium, daysBetween, isDate, priceCancel, priceCharge, priceCorrection, proRata, termEnd } from "../lib/pricing.ts";
@@ -28,4 +31,21 @@ test("cancelling keeps only the days used", () => {
 test("impossible dates are rejected", () => {
   assert.equal(isDate("2026-02-30"), false);
   assert.equal(isDate("2026-02-28"), true);
+});
+test("am I covered is answered from the policy", () => {
+  const held = [{ product: "auto", name: "Van", value: 4_000_000 }, { product: "auto", name: "Truck", value: 6_000_000 }];
+  assert.match(check("crash", held).text, /\$40,000 for Van, \$60,000 for Truck\. You pay the first \$1,000/);
+  assert.deepEqual([check("hack", held).yes, check("hack", held).add], [false, "cyber"]);
+  assert.deepEqual([check("flood", held).yes, check("flood", held).add], [false, null]);
+});
+test("limits are compared at the price they would really cost", () => {
+  const a = { covers: ["liability", "cyber"] as any, liability: 100_000_000, cyber: 25_000_000 };
+  assert.deepEqual(levels(a).map((l) => [l.total, l.on]), [[125_000, true], [250_000, false], [400_000, false]]);
+  assert.equal(levels({ covers: ["property"], property: 1 }).length, 0);
+});
+test("a certificate link can't be edited, or used as a sign-in", () => {
+  const code = certCode("pol_1", "Harbor Properties"), [v, sig] = code.split(".");
+  assert.deepEqual(readCode(code), { policyId: "pol_1", holder: "Harbor Properties" });
+  assert.equal(readCode(Buffer.from('["pol_2",""]').toString("base64url") + "." + sig), null);
+  assert.notEqual(sign(v), sig);
 });

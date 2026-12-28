@@ -163,6 +163,18 @@ export async function reportLoss(i: { policyId: string; coverageId: string; on: 
   });
   return n;
 }
+const NEXT: Record<string, string[]> = { New: ["Reviewing"], Reviewing: ["Approved", "Declined"] };
+/** A claim only moves forward, and the customer hears about each step. */
+export async function moveClaim(claimId: string, to: string) {
+  await tx(async (q) => {
+    const [k] = await q("select * from claims where id=$1 for update", [claimId]);
+    must(k && NEXT[k.status]?.includes(to), "That claim has already moved on.");
+    await q("update claims set status=$1 where id=$2", [to, claimId]);
+    await event(q, k.policy_id, to === "Reviewing" ? "Claim being looked at" : `Claim ${to.toLowerCase()}`, `${k.number}.`, "Admin");
+  });
+  const [k] = await query("select * from claims where id=$1", [claimId]);
+  await notify(k.policy_id, `Claim ${k.number} has an update`, to === "Reviewing" ? "Someone is reading your claim now." : `Your claim was ${to.toLowerCase()}. Sign in to see it.`);
+}
 export const listClaims = (policyId?: string) =>
   query(`select k.*, v.name as cover, v.insured_value, c.business, c.id as customer_id from claims k join coverages v on v.id=k.coverage_id join policies p on p.id=k.policy_id join customers c on c.id=p.customer_id ${policyId ? "where k.policy_id=$1" : ""} order by k.created_at desc`, policyId ? [policyId] : []);
 
