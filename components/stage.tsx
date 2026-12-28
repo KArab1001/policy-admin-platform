@@ -13,7 +13,7 @@ const BUY = 120, STOP = 300;
 /** Say what you do and a year of cover draws itself. Same pricing code as the real quote. */
 export function Stage({ rates }: { rates: Rates }) {
   const [trade, setTrade] = useState("Retail shop"), [told, setTold] = useState(""), [covers, setCovers] = useState<CoverKey[]>(suggested("Retail shop"));
-  const [van, setVan] = useState(false), [stop, setStop] = useState(false);
+  const [van, setVan] = useState(false), [stop, setStop] = useState(false), [tapped, setTapped] = useState(false);
   const lines = linesFor({ covers, ...DEFAULTS }, rates), total = lines.reduce((n, l) => n + l.annual, 0);
   const pick = (t: string) => { setTrade(t); setCovers(suggested(t)); setVan(false); setStop(false); };
   const flip = (c: CoverKey) => setCovers((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]));
@@ -28,12 +28,15 @@ export function Stage({ rates }: { rates: Rates }) {
       <div className="say1"><h1>Business insurance you can see</h1><div><p>Say what you do. We'll draw your year and show what every day costs.</p>
         <form className="tell" onSubmit={tell}><label className="sr" htmlFor="work">What do you do?</label><input id="work" name="work" required maxLength={80} placeholder="I run a flower shop" /><button className="btn">Draw my year</button><p role="status">{told}</p></form></div></div>
       <div className="tabs" role="group" aria-label="Your business">{TRADES.map((t) => <button type="button" key={t} aria-pressed={t === trade} onClick={() => { pick(t); setTold(""); }}>{t}</button>)}</div>
-      <div className="scene" data-trade={trade}>
-        <div className="frames">{TRADES.map((t) => <Photo key={t} name={photoFor(t)} w={1600} h={900} className={t === trade ? "on" : ""} decorative={t !== trade} />)}<Film key={trade} trade={trade} /></div>
-        <div className="overyear"><div className="months" aria-hidden="true">{[1, 91, 182, 274, 365].map((d) => <span key={d}>Day {d}</span>)}</div><PolicyLine bands={bands} span={365} max={Math.max(total + VAN, 300_000)} label={`A year of cover for ${usd(total)}.${van ? " A van is added on day 121." : ""}${stop ? " Cancelled after 300 days." : ""}`} /></div>
+      <div className="show">
+        <div className={`scene${tapped ? " tapped" : ""}`} data-trade={trade} onPointerUp={(e) => { if (e.pointerType !== "mouse") setTapped(!(e.target as HTMLElement).closest("button")); }}>
+          <div className="frames">{TRADES.map((t) => <Photo key={t} name={photoFor(t)} w={1600} h={900} className={t === trade ? "on" : ""} decorative={t !== trade} />)}<Film key={trade} trade={trade} /></div></div>
+        <div className="yearcard">
+          <div className="price1"><div><small>{trade}, for a year</small><b className="figure" data-total={total}><Count value={total} show={usd} /></b></div><Link className="btn" href={`/get-started?trade=${encodeURIComponent(trade)}`}>Get my price</Link></div>
+          <div className="overyear"><PolicyLine bands={bands} span={365} max={Math.max(total + VAN, 300_000)} label={`A year of cover for ${usd(total)}.${van ? " A van is added on day 121." : ""}${stop ? " Cancelled after 300 days." : ""}`} /><div className="months" aria-hidden="true"><span>Day 1</span><span>Day 182</span><span>Day 365</span></div></div>
+        </div>
       </div>
       <div className="dock">
-        <div className="price1"><small>{trade}, for a year</small><b className="figure" data-total={total}><Count value={total} show={usd} /></b><Link className="btn" href={`/get-started?trade=${encodeURIComponent(trade)}`}>Get my price</Link></div>
         <div className="play1"><div className="toggles" role="group" aria-label="What's covered">{COVERS.map((c) => <button type="button" key={c} className={`t-${c}`} aria-pressed={covers.includes(c)} onClick={() => flip(c)}><i aria-hidden="true" />{PRODUCTS[c].label}</button>)}</div>
           <div className="whatif"><span>What if you</span><button type="button" aria-pressed={van} onClick={() => setVan(!van)}>buy a van on day 121</button><button type="button" aria-pressed={stop} onClick={() => setStop(!stop)}>cancel after 300 days</button></div>
           <p role="status">{stop ? <><b>{money(billed - used)} comes back</b> for the 65 days you didn't use.</> : van ? <><b>{money(extra)} is added</b> for the 245 days left. Your first bill doesn't change.</> : lines.length ? "The orange is your year. Taller costs more a day. Longer is more days." : "Turn on a cover to see it here."}</p></div>

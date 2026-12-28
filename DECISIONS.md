@@ -114,3 +114,7 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: Limits and cancelling can be read, not edited.** Staff can now see both on Products. Changing how cancelling works would change refunds on policies people have already bought, so it needs versions and approval, as prices have. I left that out rather than rush it.
 
 **28 Dec 2026: Resetting clears the message log.** The log kept emails about customers who no longer existed. Staff history still can't be deleted.
+
+**28 Dec 2026: The whole shot, with the year beside it.** The drawing sat on top of the homepage film and hid its lower half, and the wide frame cropped the rest. The film now has its own full frame and the year sits next to it. Replay appears only when you point at the film, tap it or reach it with the keyboard.
+
+**28 Dec 2026: The example years are small businesses.** Lower totals are more encouraging, but only if they're true. So the examples insure less, at the same rates as everyone else. Each says what it insures, and the page says bigger businesses pay more.
