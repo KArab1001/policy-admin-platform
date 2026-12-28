@@ -16,7 +16,7 @@ export function Portal({ me, at, notice, children }: { me: Me; at: string; notic
     <div className={`portal ${me.role}`}>
       <header className="side">
         <p className="brand">Poise{me.role !== "holder" && <small>{me.role === "broker" ? "for brokers" : "admin"}</small>}</p>
-        <nav aria-label="Main">{NAV[me.role].map(([t, h]) => <Link key={h} href={h} aria-current={t === at ? "page" : undefined}>{t}</Link>)}</nav>
+        <nav aria-label="Main">{NAV[me.role].map(([t, h]) => <Link key={h} href={h} aria-current={h === at ? "page" : undefined}>{t}</Link>)}</nav>
         <div className="who">{me.role === "holder" ? me.customer.business : me.role === "broker" ? <>{me.user.broker}<br />{me.user.name}, {me.user.role}</> : "Sample data"}
           <form action={signOut}><button className="link">Sign out</button></form></div>
       </header>

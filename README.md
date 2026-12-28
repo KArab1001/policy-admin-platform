@@ -10,9 +10,9 @@ Everything in it is made up: the studios, brokers, prices and terms. It isn't a 
 
 | Who | How | What they do |
 |---|---|---|
-| Customer | Start a quote on the front page, or **Sign in** as Amara | Get a price, buy, correct a date, add equipment, claim, cancel |
-| Broker | **Brokers**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, finish the ones who stopped, see commission |
-| Admin | **Sign in**, then **Admin sign in** | See where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
+| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get a price, buy, correct a date, add equipment, claim, cancel |
+| Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, finish the ones who stopped, see commission |
+| Admin | **Log in**, then **Admin** | See where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
 
 There are no passwords, because every account is fictional. What each account can see is still checked on the server.
 

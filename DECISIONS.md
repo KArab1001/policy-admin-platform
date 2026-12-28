@@ -32,3 +32,5 @@
 **28 Dec 2026: Moving a start date keeps the price per day.** The policy gets longer, so I divide by the length it was sold with. Otherwise an earlier start would quietly make every day cheaper.
 
 **28 Dec 2026: Backdating needs a no-loss statement.** Without it, someone could have a fire, then move the start date to before it.
+
+**28 Dec 2026: Moved the screens closer to Corgi's.** My first redesign had its own colours for each portal, so it felt like three products. I followed Corgi's patterns instead: a homepage before sign-up, a sky beside the form, and white cards in the portals. The name, artwork and wording are Poise's own, because I don't have permission to use Corgi's brand.

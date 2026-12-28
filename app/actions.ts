@@ -66,7 +66,7 @@ export async function signOut() { await clearSession(); redirect("/"); }
 
 export async function start(f: FormData) {
   const me = await getMe(), broker = me?.role === "broker" && f.get("by") === "broker" ? me.user : undefined;
-  await run(broker ? "/broker/new" : "/", async () => {
+  await run(broker ? "/broker/new" : "/get-started", async () => {
     const r = await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") }, broker);
     if (!broker) await setSession({ role: "holder", id: r.customerId });
     return { to: `/quote/${r.quoteId}?step=1` };

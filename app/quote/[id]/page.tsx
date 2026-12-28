@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { StepForm } from "@/components/quote-form";
 import { usd } from "@/lib/pricing";
 import { Go } from "@/components/ui";
+import { Flow } from "@/components/flow";
 import { brokerQuoteDone, buy } from "@/app/actions";
 import { canSee, home, requireMe } from "@/lib/session";
 import { getQuote } from "@/lib/sales";
@@ -33,19 +34,16 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (pays.has("income")) yes.push("Lost income while you're closed for repairs"); else no.push("Income you lose while closed");
   if (pays.has("liability")) yes.push("Claims made by clients"); else no.push("Claims made by clients");
   return (
-    <div className="split">
-      <section className="panel"><Link href="/" className="brand">Poise</Link>
+    <Flow className="wide" home={exit} sky="Your quote is ready" links={<><Link href={`/quote/${id}?step=3`}>Change my answers</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></>} slip={<>
         <div><p className="soft">Quote {q.number} for {q.business}</p><p className="huge" data-total={total}>{usd(total)}</p><p>for a year, about ${(total / 36500).toFixed(2)} a day</p></div>
         <dl className="lines"><div><dt>Starts</dt><dd>{niceDate(a.start!)}</dd></div><div><dt>Ends</dt><dd>{niceDate(termEnd(a.start!))}</dd></div><div><dt>Price held until</dt><dd>{niceDate(q.expires_on!)}</dd></div></dl>
         <div className="end">
           {q.review === "needed" ? <p className="note plain">You told us about a past claim, so an underwriter is checking this quote. You can buy it once they approve it.</p>
             : q.review === "declined" ? <p className="note plain">Our underwriter can't offer this cover.</p>
-            : late ? <Link className="btn light" href={`/quote/${id}?step=3`}>Choose a new start date</Link>
-            : me.role === "holder" ? <form action={buy}><input type="hidden" name="quoteId" value={id} /><Go className="btn light">{`Buy and pay ${usd(total)}`}</Go></form>
-            : <form action={brokerQuoteDone}><input type="hidden" name="quoteId" value={id} /><Go className="btn light">Save and go to the client</Go></form>}
-          <p className="soft small">{me.role === "holder" ? "You'll get your certificate as soon as the payment goes through." : "Only the client can pay, from their own account."}</p></div>
-      </section>
-      <main className="pane top"><nav className="wide"><Link href={`/quote/${id}?step=3`}>Change my answers</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></nav>
+            : late ? <Link className="btn" href={`/quote/${id}?step=3`}>Choose a new start date</Link>
+            : me.role === "holder" ? <form action={buy}><input type="hidden" name="quoteId" value={id} /><Go className="btn">{`Buy and pay ${usd(total)}`}</Go></form>
+            : <form action={brokerQuoteDone}><input type="hidden" name="quoteId" value={id} /><Go className="btn">Save and go to the client</Go></form>}
+          <p className="soft small">{me.role === "holder" ? "You'll get your certificate as soon as the payment goes through." : "Only the client can pay, from their own account."}</p></div></>}>
         {sp.error && <p className="note bad" role="alert">{sp.error}</p>}
         {!sp.error && last?.status === "failed" && <p className="note bad">The last card was declined. Nothing was taken.</p>}
         <section><h1 className="mid">How we got to {usd(total)}</h1><div className="scroll"><table><thead><tr><th scope="col">Cover</th><th scope="col" className="r">Insured for</th><th scope="col" className="r">Yearly rate</th><th scope="col" className="r">Price</th></tr></thead>
@@ -55,7 +53,6 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <div className="two"><section><h2 className="small">It pays out for</h2><ul className="dots">{yes.map((t) => <li key={t}>{t}</li>)}</ul></section><section><h2 className="small">It doesn't pay out for</h2><ul className="dots">{no.map((t) => <li key={t}>{t}</li>)}</ul></section></div>
         <p className="note plain"><b>You pay the first $1,000 of any claim.</b> For example, if $9,000 of stock is stolen, we pay $8,000.</p>
         <p className="fine">Sample prices and terms for a work trial. This isn't real insurance.</p>
-      </main>
-    </div>
+    </Flow>
   );
 }

@@ -3,14 +3,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { saveStep, start } from "@/app/actions";
 import { Go } from "./ui";
+import { Flow } from "./flow";
 import { addDays, isDate, niceDate, termEnd, usd } from "@/lib/pricing";
 import { DEFAULTS, STATES, TRADES, allowed, linesFor, suggested, type Answers, type CoverKey } from "@/lib/quote";
 
 function Panel({ business, a, step, note }: { business: string; a: Answers; step: number; note?: string }) {
   const lines = linesFor(a), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3;
   return (
-    <section className="panel" aria-label="Your policy so far">
-      <Link href="/" className="brand">Poise</Link>
+    <>
       <div><h2>Your policy</h2>{note && <p className="soft">{note}</p>}</div>
       <dl className="lines">
         <div><dt>Who's insured</dt><dd>{business || <i>You</i>}</dd></div>
@@ -20,20 +20,18 @@ function Panel({ business, a, step, note }: { business: string; a: Answers; step
         <div><dt>When</dt><dd>{priced && isDate(a.start) ? <>{niceDate(a.start)}<br />to {niceDate(termEnd(a.start))}</> : <i>Not chosen yet</i>}</dd></div>
       </dl>
       <div className="price" aria-live="polite"><span>Price for the year</span>{priced ? <b>{usd(total)}<small>About ${(total / 36500).toFixed(2)} a day</small></b> : <em>{["After 3 steps", "After 2 steps", "Next step"][step]}</em>}</div>
-    </section>
+    </>
   );
 }
 
 export function StartForm({ broker, error }: { broker?: boolean; error?: string }) {
   const [business, setBusiness] = useState("");
   return (
-    <div className="split">
-      <Panel business={business} a={{}} step={0} note={broker ? "Your client sees the same thing you do." : "It fills in here as you answer, so you always know what you're buying."} />
-      <main className="pane">
-        <nav>{broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">Brokers</Link><Link href="/signin">Sign in</Link></>}</nav>
+    <Flow sky={broker ? "Quote for a client" : "Get your quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
+      slip={<Panel business={business} a={{}} step={0} note={broker ? "Your client sees the same thing you do." : "It fills in here as you answer, so you always know what you're buying."} />}>
         <form action={start} className="ask">
           {broker && <input type="hidden" name="by" value="broker" />}
-          <div><h1>{broker ? "Quote for a client" : "Insure your studio"}</h1><p className="sub">{broker ? "We'll link them to you, so the commission is yours." : "3 short steps, then your price. No call, and no card until you decide to buy."}</p></div>
+          <div><h1>{broker ? "Who is it for?" : "Let's insure your studio"}</h1><p className="sub">{broker ? "We'll link them to you, so the commission is yours." : "3 short steps, then your price. No call, and no card until you decide to buy."}</p></div>
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>What does {broker ? "their" : "your"} business mainly do?<select name="trade" required defaultValue=""><option value="" disabled>Choose one</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label>
           <label>Studio name<input name="business" required maxLength={80} autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} /></label>
@@ -42,8 +40,7 @@ export function StartForm({ broker, error }: { broker?: boolean; error?: string 
           <Go>{broker ? "Start their quote" : "Start my quote"}</Go>
           {!broker && <p className="fine">Built for the Corgi work trial. An independent concept, not a Corgi product or real insurance. Use a made-up email like you@example.com.</p>}
         </form>
-      </main>
-    </div>
+    </Flow>
   );
 }
 
@@ -75,10 +72,7 @@ export function StepForm({ q, step, today, error, back }: { q: { id: string; bus
     <fieldset className="yn"><legend>{label}</legend><div>{(["yes", "no"] as const).map((o) => <label key={o} className={a[k] === o ? "on" : ""}><input type="radio" name={k} required checked={a[k] === o} onChange={() => put({ [k]: o })} />{o === "yes" ? "Yes" : "No"}</label>)}</div></fieldset>
   );
   return (
-    <div className="split">
-      <Panel business={q.business} a={a} step={step} />
-      <main className="pane">
-        <nav className="wide"><Link href={back}>Back</Link><span>Step {step} of 3</span></nav>
+    <Flow home={back} sky="Get your quote" links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel business={q.business} a={a} step={step} />}>
         <form action={saveStep} className="ask">
           <input type="hidden" name="quoteId" value={q.id} /><input type="hidden" name="step" value={step} /><input type="hidden" name="answers" value={JSON.stringify(a)} />
           {step === 1 && <>
@@ -111,7 +105,6 @@ export function StepForm({ q, step, today, error, back }: { q: { id: string; bus
             {a.claims === "yes" && <p className="note plain">That's fine. An underwriter will check the quote before you can buy.</p>}
             <Go>See my quote</Go></>}
         </form>
-      </main>
-    </div>
+    </Flow>
   );
 }
