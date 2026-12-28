@@ -5,9 +5,9 @@ import { ensureSample } from "@/lib/sales";
 import { query } from "@/lib/db";
 export const dynamic = "force-dynamic";
 const TEXT = {
-  customer: ["Welcome back", "See your cover, and understand every charge, payment and refund."],
-  broker: ["Broker portal", "Issue policies, change cover during the year, or cancel it."],
-  admin: ["Admin portal", "See who's buying, and where you lose the rest."],
+  customer: ["Welcome back", "Your cover, bills and claims."],
+  broker: ["Broker portal", "Quote, issue, change, cancel."],
+  admin: ["Admin portal", "The whole business at a glance."],
 };
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ as?: string; error?: string }> }) {
   await ensureSample();
@@ -23,7 +23,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         {as === "admin" ? <form action={signIn} className="stack"><input type="hidden" name="as" value="admin" /><Go>Open the admin portal</Go></form> : <>
           <form action={signIn} className="stack"><input type="hidden" name="as" value={as} /><label>Email<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><Go>Continue with email</Go></form>
           <div className="people"><h2>Or use a sample account</h2>{people.map((p) => <form action={signIn} key={p.email}><input type="hidden" name="as" value={as} /><input type="hidden" name="email" value={p.email} /><button><b>{p.name}</b><span>{p.place}{p.role ? `, ${p.role}` : ""}</span></button></form>)}</div></>}
-        <p className="fine">This is an unofficial demo for the Corgi work trial. The accounts are made up, so there's no password.{as === "customer" && <> New here? <Link href="/get-started">Get a quote</Link></>}</p></div>
+        <p className="fine">Unofficial work trial demo. Made-up accounts, no password.{as === "customer" && <> New here? <Link href="/get-started">Get an instant quote</Link></>}</p></div>
         <img src="/scene.webp" alt="" width="1740" height="810" /></main>
     </div>
   );

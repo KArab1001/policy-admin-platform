@@ -14,16 +14,16 @@ const Loop = ({ a, s, at, wait, hide, children }: { a: string; s: number; at?: s
 const Person = ({ who, at, children }: { who: string; at: string; children: React.ReactNode }) =>
   <g className={`sc-${who}`}><g className="sc-in"><g className="sc-step" style={{ transformOrigin: at }}>{children}</g></g></g>;
 
-/** The van parks, everyone walks on, and then they get to work. It stops when it's off screen, paused, or motion is turned off. */
+/** The van parks, everyone walks on, and then they get to work. It stops when it's off screen, or when motion is turned off. */
 export function Scene() {
-  const ref = useRef<HTMLElement>(null), [stopped, stop] = useState(false), [away, setAway] = useState(false);
+  const ref = useRef<HTMLElement>(null), [away, setAway] = useState(false);
   useEffect(() => {
     const o = new IntersectionObserver(([e]) => setAway(!e.isIntersecting));
     o.observe(ref.current!);
     return () => o.disconnect();
   }, []);
   return (
-    <figure ref={ref} className={stopped || away ? "scene paused" : "scene"}>
+    <figure ref={ref} className={away ? "scene paused" : "scene"}>
       <svg viewBox="0 0 1740 810" role="img" aria-label="A shop owner waves from her counter. A builder hammers a nail and a chef whisks on one side. A courier tosses a parcel beside a delivery van on the other.">
         <g className="sc-set"><Loop a="sway" s={5} at="555px 0px"><Part n="lampL" /></Loop><Loop a="sway" s={5.8} at="1095px 0px" wait={0.6}><Part n="lampR" /></Loop><Part n="shelves" /><Part n="ladder" /><Part n="kerb" /></g>
         <g className="sc-van"><g className="sc-in"><g className="sc-stop" style={{ transformOrigin: "1636px 780px" }}><Loop a="idle" s={0.5}><Part n="van" /></Loop></g>
@@ -35,7 +35,6 @@ export function Scene() {
         <Person who="chef" at="460px 810px"><Part n="chef" /><Loop a="nod" s={2.4} at="474px 590px"><Part n="chefHead" /></Loop><Loop a="whisk" s={0.7}><Part n="whisk" /></Loop><Part n="bowl" /></Person>
         <Person who="courier" at="1320px 810px"><Part n="courier" /><Loop a="watch" s={2.6} at="1321px 515px"><Part n="courierHead" /></Loop><Loop a="toss" s={2.6} at="1320px 666px"><Part n="parcel" /></Loop><Loop a="hands" s={2.6}><Part n="hands" /></Loop></Person>
       </svg>
-      <button type="button" onClick={() => stop(!stopped)}>{stopped ? "Play" : "Pause"}</button>
     </figure>
   );
 }

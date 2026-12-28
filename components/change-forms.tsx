@@ -33,7 +33,7 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
       </>}>
         <form action={changeStart} className="ask">
           <input type="hidden" name="policyId" value={policy.id} />
-          <div><h1>When should it have started?</h1><p className="sub">We have {niceDate(old)}. Pick the right day and we'll work out the difference.</p></div>
+          <div><h1>When should it have started?</h1><p className="sub">We have {niceDate(old)}. Pick the right day.</p></div>
           {error && <p className="note bad" role="alert">{error}</p>}
           {alone.length > 0 ? <fieldset className="opts"><legend>What has the wrong date?</legend>{[...alone.map((c) => [c.id, c.name, c.effective_date]), ["policy", "The whole policy", policy.start]].map(([k, t, d]) => <label key={k} className={target === k ? "on" : ""}><input type="radio" name="target" value={k} checked={target === k} onChange={() => pick(k)} /><span>{t}<small>Started {niceDate(d)}</small></span></label>)}</fieldset> : <input type="hidden" name="target" value="policy" />}
           <fieldset className="cal"><legend>Pick a day</legend><div>{grid.map((d) => { const off = d < min || d >= stop; return <button type="button" key={d} disabled={off} aria-pressed={d === from} className={`${d === from ? "on" : ""} ${d === old ? "old" : ""}`} onClick={() => setFrom(d)}><small>{new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</small>{Number(d.slice(8))}</button>; })}</div></fieldset>
@@ -109,7 +109,7 @@ export function Cancel({ policy, covers, today, back, error }: { policy: Pol; co
     <Flow home={back} links={<Link href={back}>Back</Link>} slip={<><div><p className="soft">{after > 0 ? "Still to pay" : "Back to the card"}</p><p className="huge">{money(Math.abs(after))}</p><p>No cancellation fee</p></div>
         <dl className="lines">{lines.map(({ c, x }) => <div key={c.id}><dt>{c.name}<small>{plural(x.usedDays, "day")} used, costing {money(x.earned)}</small></dt><dd>{money(x.amount)}</dd></div>)}</dl></>}>
         <form action={cancel} className="ask"><input type="hidden" name="policyId" value={policy.id} />
-          <div><h1>When should cover end?</h1><p className="sub">You get back every day you don't use. That day itself isn't covered or charged.</p></div>
+          <div><h1>When should cover end?</h1><p className="sub">Unused days come back to you. That day isn't covered.</p></div>
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>Cover ends on<input name="on" type="date" required min={policy.start} max={addDays(policy.end, -1)} value={on} onChange={(e) => setOn(e.target.value)} /></label>
           <label>Reason<input name="reason" required maxLength={200} placeholder="Closing the business" /></label>

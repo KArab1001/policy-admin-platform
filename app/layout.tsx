@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/geist";
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource/instrument-serif/400-italic.css";
 import "./globals.css";
 export const metadata: Metadata = { title: "Corgi (unofficial trial demo): commercial insurance", description: "A work trial demo for managing commercial insurance policies. Not a Corgi product or real insurance.", robots: { index: false } };
 export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en"><body>{children}</body></html>; }

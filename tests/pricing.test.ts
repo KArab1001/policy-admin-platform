@@ -1,4 +1,3 @@
-import { check } from "../lib/events.ts";
 import { levels } from "../lib/quote.ts";
 import { certCode, readCode, sign } from "../lib/share.ts";
 import { test } from "node:test";
@@ -31,12 +30,6 @@ test("cancelling keeps only the days used", () => {
 test("impossible dates are rejected", () => {
   assert.equal(isDate("2026-02-30"), false);
   assert.equal(isDate("2026-02-28"), true);
-});
-test("am I covered is answered from the policy", () => {
-  const held = [{ product: "auto", name: "Van", value: 4_000_000 }, { product: "auto", name: "Truck", value: 6_000_000 }];
-  assert.match(check("crash", held).text, /\$40,000 for Van, \$60,000 for Truck\. You pay the first \$1,000/);
-  assert.deepEqual([check("hack", held).yes, check("hack", held).add], [false, "cyber"]);
-  assert.deepEqual([check("flood", held).yes, check("flood", held).add], [false, null]);
 });
 test("limits are compared at the price they would really cost", () => {
   const a = { covers: ["liability", "cyber"] as any, liability: 100_000_000, cyber: 25_000_000 };

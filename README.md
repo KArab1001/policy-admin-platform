@@ -24,14 +24,14 @@ All rates are assumptions. One policy can hold any mix of them, and more than on
 
 | Who | How | What they do |
 |---|---|---|
-| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get a price, buy, correct a date, add, change or remove cover, claim, cancel |
+| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get an instant quote, buy, correct a date, add, change or remove cover, claim, cancel |
 | Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission |
 | Admin | **Log in**, then **Admin** | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
 
 The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
 
 Three things to try first:
-- **Am I covered if…** on the homepage and in the customer portal. Pick something that could go wrong and the policy answers, with the amount and what you'd pay first. It's worked out from the cover on the policy, not by a chatbot.
+- **Instant quote** on the homepage. Pick a business and the price appears, worked out by the same code as the full quote, using typical amounts.
 - **The day slider** on a policy. Slide to any day to see what's in force and how much of the money is used by then.
 - **The live link** on a certificate. A landlord can open it without an account, and it shows whether the cover is in force that day.
 

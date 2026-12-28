@@ -1,38 +1,40 @@
 import Link from "next/link";
-import { Covered } from "@/components/covered";
-import { CoverTimeline } from "@/components/cover-timeline";
+import { Icon, type IconName } from "@/components/icons";
+import { InstantQuote } from "@/components/instant-quote";
 import { Scene } from "@/components/scene";
 import { Site } from "@/components/site";
-import { PRODUCTS, addDays, priceCharge, termEnd, usd, type ProductKey } from "@/lib/pricing";
-import { today } from "@/lib/services";
-export const dynamic = "force-dynamic";
+import { PRODUCTS, usd } from "@/lib/pricing";
 
-const KINDS: [ProductKey, string, number, string][] = [
-  ["property", "Your fit-out, equipment and stock, if there's a fire, theft or burst pipe.", 100_000, "for $100,000 of contents"],
-  ["liability", "A customer is hurt, or their property is damaged, and they claim against you.", 1_000_000, "for a $1 million limit"],
-  ["auto", "Vans, trucks and cars, each listed by name.", 40_000, "for a $40,000 van"],
-  ["workers", "Medical bills and lost wages if someone who works for you is hurt on the job.", 100_000, "for $100,000 of payroll"],
-  ["cyber", "Getting back up after a hack or a data leak.", 250_000, "for a $250,000 limit"],
+const KINDS: [IconName, string, number, string][] = [
+  ["property", "Fire, theft, burst pipes.", 100_000, "$100,000 of contents"],
+  ["liability", "A customer gets hurt.", 1_000_000, "$1 million limit"],
+  ["auto", "Vans, trucks and cars.", 40_000, "$40,000 van"],
+  ["workers", "Your team gets hurt.", 100_000, "$100,000 payroll"],
+  ["cyber", "Hacks and data leaks.", 250_000, "$250,000 limit"],
 ];
-/** A made-up policy, priced by the real engine, so the homepage shows the product and not a picture of it. */
-function sample(t: string) {
-  const start = addDays(t, -120), end = termEnd(start), rows: [string, ProductKey, string, number, string][] = [["a", "property", "Commercial property", 12_000_000, start], ["b", "liability", "General liability", 100_000_000, start], ["c", "auto", "Delivery van", 4_000_000, addDays(start, 75)]];
-  const priced = rows.map(([id, product, name, value, from]) => ({ id, product, name, value, from, calc: priceCharge({ insuredValue: value, rateBps: PRODUCTS[product].rateBps, from, termStart: start, termEnd: end }) }));
-  return { policy: { start_date: start, end_date: end, cancelled_on: null, rated_from: null }, covers: priced.map((x) => ({ id: x.id, name: x.name, insured_value: x.value, annual: x.calc.annual, effective_date: x.from, product: x.product, ended_on: null, replaces: null })), ledger: priced.map((x) => ({ id: x.id, coverage_id: x.id, type: "charge", amount: x.calc.amount, calc: x.calc })) as any };
-}
 export default function Home() {
-  const t = today(), s = sample(t);
   return (
     <Site>
-      <section className="hero"><div><h1>Know you're covered before anything goes wrong.</h1><p>Five kinds of business insurance on one policy. Ask it a question, change it any day, and see what every dollar pays for.</p>
-        <div className="acts left"><Link className="btn hot" href="/get-started">Get a price</Link><Link className="btn line" href="/brokers">I'm a broker</Link></div>
-        <Scene /></div>
-        <Covered /></section>
-      <section className="field"><div className="band"><h2>Slide through your year</h2><p className="lede">Orange is time you're covered. Pick any day to see what's in force and how much you've used. This van joined partway through, so it only costs what's left.</p>
-        <div className="sampleyear"><CoverTimeline {...s} today={t} /></div></div></section>
-      <section className="band"><h2>Five kinds, one bill</h2><ul className="kinds">{KINDS.map(([k, text, v, per]) => <li key={k}><Link href={`/insurance#${k}`}><h3>{PRODUCTS[k].label}</h3><p>{text}</p><p className="cost"><b>{usd((v * 100 * PRODUCTS[k].rateBps) / 10_000)}</b> a year {per}</p></Link></li>)}</ul></section>
-      <section className="pine"><div className="band duo"><div><h2>Something happened?</h2><p>Report it online. We check the day against your cover straight away, then you can follow each step until it's decided.</p><Link className="btn hot" href="/claims">Start here</Link></div>
-        <div><h2>Selling insurance?</h2><p>Quote, issue, bill, change and cancel from one client record. Send a certificate link that never goes out of date.</p><Link className="btn line" href="/brokers">See the broker side</Link></div></div></section>
+      <section className="hero"><h1>Business insurance, <em className="mark">instantly.</em></h1><p>3 steps. Your price. You're covered.</p>
+        <div className="acts"><Link className="btn go" href="/get-started">Get an instant quote</Link><Link className="btn soft" href="/brokers">I'm a broker</Link></div></section>
+      <section className="stage"><InstantQuote /><div className="show"><h2>Tap your business. <em>See your price.</em></h2><Scene /></div></section>
+      <dl className="nums"><div><dt>steps to a price</dt><dd>3</dd></div><div><dt>covers, one policy</dt><dd>5</dd></div><div><dt>phone calls</dt><dd>0</dd></div></dl>
+
+      <section className="band"><h2>Pick what you <em>need.</em></h2>
+        <ul className="tilesx">{KINDS.map(([k, text, v, per]) => <li key={k}><Link href={`/insurance#${k}`}><Icon n={k} /><h3>{PRODUCTS[k].label}</h3><p>{text}</p><p className="cost"><b>{usd((v * 100 * PRODUCTS[k].rateBps) / 10_000)}</b> a year<small>{per}</small></p></Link></li>)}
+          <li className="all"><Link href="/get-started"><h3>Mix them. Pay one bill.</h3><span className="btn go">Get an instant quote</span></Link></li></ul></section>
+
+      <section className="night"><div className="band"><h2>Quick. Simple. <em>Done.</em></h2>
+        <ol><li><h3>Tell us what you do</h3></li><li><h3>See your price move</h3></li><li><h3>Pay and you're covered</h3></li></ol></div></section>
+
+      <section className="band"><h2>Change it in <em>seconds.</em></h2>
+        <div className="trio">
+          <article><h3>Wrong start date?</h3><dl><div><dt>7 days earlier</dt><dd>+$28.00</dd></div><div><dt>First bill</dt><dd>Kept</dd></div></dl><p>Fix it. See the cost first.</p></article>
+          <article><h3>Something happened?</h3><ol className="track3"><li className="done">Reported</li><li className="done" aria-current="step">In review</li><li>Decided</li></ol><p><Link href="/claims">Report a claim</Link></p></article>
+          <article><h3>Need proof?</h3><dl><div><dt>Certificate</dt><dd>Ready</dd></div><div><dt>Live link</dt><dd>On</dd></div></dl><p>Send it to your landlord.</p></article>
+        </div></section>
+
+      <section className="finale"><h2>Get covered <em>today.</em></h2><div className="acts"><Link className="btn go" href="/get-started">Get an instant quote</Link></div></section>
     </Site>
   );
 }
