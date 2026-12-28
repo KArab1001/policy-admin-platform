@@ -30,7 +30,7 @@ export async function requireHolder() { const me = await getMe(); return me?.rol
 export async function requireBroker() { const me = await getMe(); return me?.role === "broker" ? me : redirect("/signin?as=broker"); }
 export async function requireAdmin() { const me = await getMe(); return me?.role === "admin" ? me : redirect("/signin?as=admin"); }
 
-export const home = (me: Me) => (me.role === "holder" ? "/cover" : me.role === "broker" ? "/broker" : "/admin");
+export const home = (me: Me) => (me.role === "holder" ? "/cover" : me.role === "broker" ? "/broker" : "/admin/dashboard");
 export const actor = (me: Me) => (me.role === "holder" ? "Customer" : me.role === "broker" ? me.user.name : "Admin");
 /** Customers see themselves. Agents see their own clients. Owners and assistants see the whole brokerage. */
 export const canSee = (me: Me, c: { id: string; broker_id: string | null; agent_id: string | null }) =>

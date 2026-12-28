@@ -26,7 +26,7 @@ All rates are assumptions. One policy can hold any mix of them, and more than on
 |---|---|---|
 | Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get a price, buy, correct a date, add, change or remove cover, claim, cancel |
 | Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission |
-| Admin | **Log in**, then **Admin** | See where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
+| Admin | **Log in**, then **Admin** | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
 
 The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
 
