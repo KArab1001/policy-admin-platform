@@ -108,3 +108,9 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: Insurance is a policy you build, not a page you read.** It was five photos with text beside them. Now you switch covers on, drag the amounts and see the total. What you chose carries on into the quote.
 
 **28 Dec 2026: Three example years, not one.** With only a flower shop, the homepage could look like insurance for florists. The same space now switches between a flower shop, a restaurant and a builder. Each adds a different cover and makes a different claim, and all three are labelled as examples. The sums use the live prices.
+
+**28 Dec 2026: "Could buy today" means exactly that.** The broker headline counted clients who had stopped halfway or were waiting for our underwriter. It now counts only quotes that would go through if the client paid now, and the pipeline uses the same rule.
+
+**28 Dec 2026: Limits and cancelling can be read, not edited.** Staff can now see both on Products. Changing how cancelling works would change refunds on policies people have already bought, so it needs versions and approval, as prices have. I left that out rather than rush it.
+
+**28 Dec 2026: Resetting clears the message log.** The log kept emails about customers who no longer existed. Staff history still can't be deleted.
