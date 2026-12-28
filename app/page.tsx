@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Covered } from "@/components/covered";
 import { CoverTimeline } from "@/components/cover-timeline";
+import { Scene } from "@/components/scene";
 import { Site } from "@/components/site";
 import { PRODUCTS, addDays, priceCharge, termEnd, usd, type ProductKey } from "@/lib/pricing";
 import { today } from "@/lib/services";
@@ -25,7 +26,7 @@ export default function Home() {
     <Site>
       <section className="hero"><div><h1>Know you're covered before anything goes wrong.</h1><p>Five kinds of business insurance on one policy. Ask it a question, change it any day, and see what every dollar pays for.</p>
         <div className="acts left"><Link className="btn hot" href="/get-started">Get a price</Link><Link className="btn line" href="/brokers">I'm a broker</Link></div>
-        <img src="/scene.webp" width="1740" height="810" alt="A shop owner at her counter, with a builder and a chef on one side and a courier with a delivery van on the other" /></div>
+        <Scene /></div>
         <Covered /></section>
       <section className="field"><div className="band"><h2>Slide through your year</h2><p className="lede">Green is time you're covered. Pick any day to see what's in force and how much you've used. This van joined partway through, so it only costs what's left.</p>
         <div className="sampleyear"><CoverTimeline {...s} today={t} /></div></div></section>

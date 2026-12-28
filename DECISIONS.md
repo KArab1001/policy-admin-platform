@@ -48,3 +48,5 @@
 The new look is green for time you're covered and orange for what needs you. A chatbot was the obvious way to answer "am I covered?", but a wrong answer about cover is worse than none, so the answer comes from the policy with fixed rules.
 
 A certificate link is signed, so nobody can edit it to show another policy. It shows no email or street address. Anyone who has the link can open it, and it can't be switched off yet.
+
+**28 Dec 2026: Made the homepage drawing move.** The van parks, everyone walks on, and then each person does their job on a loop. The drawing is cut into parts and moved with CSS, not played as a video, so it stays sharp and can stop at any time. There's a pause button, it stops when it's off screen, and people who ask their device for less motion see it still. To change the drawing, edit `scripts/draw-scene.cjs` and run it.
