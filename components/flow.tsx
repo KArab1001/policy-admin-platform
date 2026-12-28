@@ -5,7 +5,7 @@ export function Flow({ photo = "vendor", links, line, slip, home = "/", tag, cla
   return (
     <div className="flow">
       <header className="top"><Link href={home} className="brand">Poise<small>{tag ?? "trial demo"}</small></Link><nav className="pills" aria-label="Account">{links}</nav></header>
-      <div className="split"><section className="panel" aria-live="polite"><Photo name={photo} w={1200} h={1400} decorative />{line && <p className="skyline">{line}</p>}<div className="slip">{slip}</div></section><main className={`pane ${className}`}>{children}</main></div>
+      <div className="split"><section className="panel" aria-live="polite"><Photo name={photo} w={1300} h={867} decorative />{line && <p className="skyline">{line}</p>}<div className="slip">{slip}</div></section><main className={`pane ${className}`}>{children}</main></div>
     </div>
   );
 }
