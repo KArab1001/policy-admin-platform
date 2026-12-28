@@ -27,7 +27,7 @@ function Panel({ business, a, step, note }: { business: string; a: Answers; step
 export function StartForm({ broker, error, trade = "" }: { broker?: boolean; error?: string; trade?: string }) {
   const [business, setBusiness] = useState("");
   return (
-    <Flow sky={broker ? "Quote for a client" : "Your instant quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
+    <Flow line={broker ? "Quote for a client" : "Your instant quote"} home={broker ? "/broker" : "/"} links={broker ? <Link href="/broker">Back to clients</Link> : <><Link href="/signin?as=broker">For brokers</Link><Link href="/signin">Sign in</Link></>}
       slip={<Panel business={business} a={{}} step={0} note={broker ? "Your client sees this too." : "Fills in as you answer."} />}>
         <form action={start} className="ask">
           {broker && <input type="hidden" name="by" value="broker" />}
@@ -74,7 +74,7 @@ export function StepForm({ q, step, today, error, back }: { q: { id: string; bus
   );
   const Limit = ({ k, label }: { k: "liability" | "cyber"; label: string }) => <label>{label}<select value={a[k]} onChange={(e) => put({ [k]: Number(e.target.value) })}>{LIMITS[k].map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label>;
   return (
-    <Flow home={back} sky="Your instant quote" links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel business={q.business} a={a} step={step} />}>
+    <Flow home={back} line="Your instant quote" links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel business={q.business} a={a} step={step} />}>
         <form action={saveStep} className="ask">
           <input type="hidden" name="quoteId" value={q.id} /><input type="hidden" name="step" value={step} /><input type="hidden" name="answers" value={JSON.stringify(a)} />
           {step === 1 && <>

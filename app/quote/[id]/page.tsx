@@ -35,7 +35,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (pays.has("workers")) yes.push("Staff who are hurt at work"); else no.push("Staff who are hurt at work");
   if (pays.has("cyber")) yes.push("Hacks and data leaks"); else no.push("Hacks and data leaks");
   return (
-    <Flow className="wide" home={exit} sky="Your quote is ready" links={<><Link href={`/quote/${id}?step=3`}>Change my answers</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></>} slip={<>
+    <Flow className="wide" home={exit} line="Your quote is ready" links={<><Link href={`/quote/${id}?step=3`}>Change my answers</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></>} slip={<>
         <div><p className="soft">Quote {q.number} for {q.business}</p><p className="huge" data-total={total}>{usd(total)}</p><p>for a year, about ${(total / 36500).toFixed(2)} a day</p></div>
         <dl className="lines"><div><dt>Starts</dt><dd>{niceDate(a.start!)}</dd></div><div><dt>Ends</dt><dd>{niceDate(termEnd(a.start!))}</dd></div><div><dt>Price held until</dt><dd>{niceDate(q.expires_on!)}</dd></div></dl>
         <div className="end">
