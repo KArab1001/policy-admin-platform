@@ -88,6 +88,12 @@ export async function buy(f: FormData) {
   const { me } = await quoteFor(id);
   await run(`/quote/${id}?step=4`, async () => ({ to: await s.startPayment(await v.buyQuote(id, actor(me)), await origin(), `/quote/${id}?step=4`) }));
 }
+/** A broker or admin puts the policy in force now. The customer gets the bill. */
+export async function issue(f: FormData) {
+  const id = str(f, "quoteId"), { me } = await quoteFor(id, true);
+  if (me.role === "holder") redirect(home(me));
+  await run(`/quote/${id}?step=4`, async () => ({ to: `/policies/${await v.buyQuote(id, actor(me), true)}`, ok: "Policy issued. The customer can see it and pay the premium." }));
+}
 export async function sendQuote(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id, true);
   const back = me.role === "admin" ? `/admin/customers/${x.customer_id}` : `/broker/clients/${x.customer_id}`;
@@ -126,12 +132,24 @@ export async function addCover(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
   await run(`/policies/${id}/add`, async () => {
     await s.addCoverage(id, { product: str(f, "product") as ProductKey, name: str(f, "name"), insuredValue: cents(f, "value"), from: str(f, "from") }, actor(me));
-    return { to: policyHome(me, id), ok: `${str(f, "name")} is covered.` };
+    return { to: policyHome(me, id), ok: "The new cover is on the policy." };
+  });
+}
+export async function changeCover(f: FormData) {
+  const id = str(f, "policyId"), me = await policyFor(id), removing = f.get("mode") === "remove";
+  await run(`/policies/${id}/change`, async () => {
+    await s.changeCover(id, str(f, "coverageId"), { from: str(f, "from"), reason: str(f, "reason"), insuredValue: removing ? undefined : cents(f, "value") }, actor(me));
+    return { to: policyHome(me, id), ok: removing ? "Cover removed." : "Cover amount changed." };
   });
 }
 export async function cancel(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
   await run(`/policies/${id}/cancel`, async () => { await s.cancelPolicy(id, str(f, "on"), str(f, "reason"), actor(me)); return { to: policyHome(me, id), ok: "Policy cancelled." }; });
+}
+export async function sendBill(f: FormData) {
+  const id = str(f, "policyId"), me = await policyFor(id);
+  if (me.role === "holder") redirect(home(me));
+  await run(`/policies/${id}`, async () => { await s.sendBill(id, actor(me), `${await origin()}/signin`); return { to: `/policies/${id}`, ok: "Payment link sent to the customer." }; });
 }
 export async function refund(f: FormData) {
   await requireAdmin();

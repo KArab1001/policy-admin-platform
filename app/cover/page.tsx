@@ -28,8 +28,9 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
       <section><h2>What's covered, and when</h2><Timeline v={v} today={t} /></section>
       {active && <section><h2>Something changed?</h2><ul className="links">
         <Row href={`/policies/${p.id}/start-date`} title="A start date is wrong" text="See the cost before you agree to it" />
-        <Row href={`/policies/${p.id}/add`} title="I bought new equipment" text="Pay only for the days left on your policy" />
-        <Row href="/cover/claims" title="Something was damaged or stolen" text="Tell us what happened" />
+        <Row href={`/policies/${p.id}/add`} title="I need more cover" text="Add a vehicle or another kind of insurance, and pay only for the days left" />
+        <Row href={`/policies/${p.id}/change`} title="An amount should change" text="Raise it, lower it or remove a cover, and see the difference first" />
+        <Row href="/cover/claims" title="Something happened" text="Tell us about damage, theft, an injury or a hack" />
         <Row href={`/policies/${p.id}/cancel`} title="I want to cancel" text="Get back the days you haven't used" /></ul></section>}
     </Portal>
   );

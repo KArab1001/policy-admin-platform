@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { query, tx, type Q, type Row } from "./db.ts";
 import { notify } from "./integrations.ts";
-import { addDays, daysBetween, isDate, money, niceDate, termEnd } from "./pricing.ts";
-import { COVERS, DEFAULTS, STATES, TRADES, allowed, linesFor, suggested, totalFor, type Answers, type CoverKey } from "./quote.ts";
-import { checkValue, closeCheckouts, event, id, insertCoverage, insertPolicy, listPolicies, must, now, resetDemo, seedPaid, today } from "./services.ts";
+import { PRODUCTS, addDays, daysBetween, isDate, money, niceDate, termEnd, type ProductKey } from "./pricing.ts";
+import { DEFAULTS, LIMITS, STATES, TRADES, allowed, linesFor, suggested, totalFor, type Answers, type CoverKey } from "./quote.ts";
+import { activate, checkValue, closeCheckouts, event, id, insertCoverage, insertPolicy, listPolicies, must, now, resetDemo, seedPaid, today } from "./services.ts";
 
 export type Quote = { id: string; number: string; customer_id: string; label: string; step: number; status: "open" | "bought" | "closed"; review: "none" | "needed" | "approved" | "declined"; answers: Answers; started_by: string; policy_id: string | null; expires_on: string | null; created_at: string; updated_at: string; business: string; owner: string; email: string; trade: string; broker_id: string | null; agent_id: string | null };
 export type BrokerUser = { id: string; broker_id: string; name: string; email: string; role: "owner" | "agent" | "assistant"; broker: string; commission_bps: number };
@@ -27,13 +27,13 @@ export async function whoHas(email: string): Promise<{ kind: "customer" | "broke
 }
 
 export async function startQuote(i: { trade: string; business: string; owner: string; email: string }, by?: BrokerUser) {
-  must((TRADES as readonly string[]).includes(i.trade), "Choose what your business does.");
-  must(clean(i.business) && clean(i.owner), "Add the studio's name and the owner's name.");
+  must(TRADES.includes(i.trade), "Choose what your business does.");
+  must(clean(i.business) && clean(i.owner), "Add the business's name and the owner's name.");
   const email = clean(i.email).toLowerCase();
   must(/^\S+@\S+\.\S+$/.test(email), "That email address doesn't look right.");
   const taken = await whoHas(email);
   must(taken?.kind !== "broker", "That email belongs to a broker account. An email can be a customer or a broker, not both.");
-  must(!taken, by ? "That email already has a Poise account." : "You already have an account with that email. Sign in to carry on.");
+  must(!taken, by ? "That email already has an account." : "You already have an account with that email. Sign in to carry on.");
   return tx(async (q) => {
     const customerId = id("cus");
     await q("insert into customers (id,business,owner,email,created_at,trade,broker_id,agent_id) values ($1,$2,$3,$4,$5,$6,$7,$8)", [customerId, clean(i.business), clean(i.owner), email, now(), i.trade, by?.broker_id ?? null, by?.id ?? null]);
@@ -65,24 +65,26 @@ export async function saveStep(quoteId: string, step: number, a: Answers, actor:
     let review = x.review;
     if (step === 1) {
       must(clean(a.street ?? "") && clean(a.city ?? ""), "Add the street and city.");
-      must(a.state && a.state in STATES, "We only cover studios in California, New York and Texas for now.");
+      must(a.state && a.state in STATES, "We only cover businesses in California, New York and Texas for now.");
       must(/^\d{5}$/.test(a.zip ?? ""), "ZIP codes have 5 numbers.");
       must(a.tenure === "rent" || a.tenure === "own", "Tell us if you rent or own the space.");
       Object.assign(next, { street: clean(a.street!), city: clean(a.city!), state: a.state, zip: a.zip, tenure: a.tenure });
       await q("update customers set address=$1 where id=$2", [`${next.street}, ${next.city}, ${next.state} ${next.zip}`, x.customer_id]);
     } else if (step === 2) {
-      const covers = allowed(COVERS.filter((c) => a.covers?.includes(c)) as CoverKey[]);
+      const covers = allowed(a.covers ?? []);
       must(covers.length > 0, "Choose at least one cover.");
       next.covers = covers;
     } else if (step === 3) {
       const has = (c: CoverKey) => next.covers?.includes(c);
-      if (has("studio")) { checkValue(a.property!); next.property = a.property; }
-      if (has("device")) { checkValue(a.equipment!); must(clean(a.equipmentName ?? ""), "Name the equipment, so it's clear on the policy."); next.equipment = a.equipment; next.equipmentName = clean(a.equipmentName!); }
-      if (has("income")) { checkValue(a.income!); next.income = a.income; }
+      if (has("property")) { checkValue(a.property!); next.property = a.property; must(["yes", "no"].includes(a.sprinklers ?? ""), "Tell us if the building has sprinklers."); next.sprinklers = a.sprinklers; }
+      if (has("auto")) { checkValue(a.vehicle!); must(clean(a.vehicleName ?? ""), "Name the vehicle, so it's clear on the policy."); next.vehicle = a.vehicle; next.vehicleName = clean(a.vehicleName!); }
+      if (has("workers")) { checkValue(a.payroll!); next.payroll = a.payroll; }
+      if (has("liability")) { must((LIMITS.liability as readonly number[]).includes(a.liability!), "Choose a general liability limit."); next.liability = a.liability; }
+      if (has("cyber")) { must((LIMITS.cyber as readonly number[]).includes(a.cyber!), "Choose a cyber limit."); next.cyber = a.cyber; }
       must(isDate(a.start), "Choose the day cover should start.");
       must(a.start >= today() && daysBetween(today(), a.start) <= 60, "New cover can start any day from today to 60 days from now.");
-      must(["yes", "no"].includes(a.sprinklers ?? "") && ["yes", "no"].includes(a.claims ?? ""), "Answer both questions.");
-      Object.assign(next, { start: a.start, sprinklers: a.sprinklers, claims: a.claims });
+      must(["yes", "no"].includes(a.claims ?? ""), "Tell us about past claims.");
+      Object.assign(next, { start: a.start, claims: a.claims });
       review = a.claims === "yes" ? (x.review === "approved" && JSON.stringify(next) === JSON.stringify(x.answers) ? "approved" : "needed") : "none";
     } else must(false, "That step doesn't exist.");
     await q("update quotes set answers=$1, step=greatest(step,$2::int), review=$3, expires_on=$4, updated_at=$5 where id=$6", [JSON.stringify(next), step, review, step === 3 ? addDays(today(), 30) : x.expires_on, now(), quoteId]);
@@ -97,28 +99,33 @@ export async function copyQuote(quoteId: string, label: string, actor: string) {
   return tx((q) => insertQuote(q, x.customer_id, actor, x.answers, Math.min(x.step, 2), clean(label)));
 }
 
-/** Prepares the policy for payment. It only becomes active, and the quote only closes, once the money arrives. */
-export async function buyQuote(quoteId: string, actor: string): Promise<string> {
+/** Prepares the policy for payment. It only becomes active, and the quote only closes, once the money arrives.
+ *  When a broker issues it instead, it's active at once and the customer owes the premium. */
+export async function buyQuote(quoteId: string, actor: string, issue = false): Promise<string> {
   const x = await getQuote(quoteId);
   must(x && x.status === "open", "This quote has already been used.");
   must(x.step >= 3, "Finish the quote first.");
   must(x.review === "none" || x.review === "approved", x.review === "declined" ? "We can't offer this cover. Contact us if something has changed." : "Our underwriter is still checking this quote.");
   must(x.expires_on && x.expires_on >= today(), "This price has run out. Open your answers and save them again for a new one.");
   must(x.answers.start! >= today(), "The start date has passed. Choose a new one.");
-  if (x.policy_id) await closeCheckouts(x.policy_id);
-  return tx(async (q) => {
+  // Issuing closes the customer's other quotes too, so none of them can still be paid.
+  for (const o of issue ? await quotesFor(x.customer_id) : [x]) if (o.status === "open" && o.policy_id) await closeCheckouts(o.policy_id);
+  const policyId = await tx(async (q) => {
     const [fresh] = await q<Quote>("select * from quotes where id=$1 for update", [quoteId]);
     must(fresh.status === "open", "This quote has already been paid for.");
     if (fresh.policy_id) await q("update policies set status='void' where id=$1 and status='pending'", [fresh.policy_id]);
     const a = fresh.answers, end = termEnd(a.start!), policyId = id("pol");
     const policy = { id: policyId, start_date: a.start!, end_date: end };
-    await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at,rated_from) values ($1,$2,$3,$4,$5,'pending',$6,$4)", [policyId, "POI-" + randomUUID().slice(0, 6).toUpperCase(), fresh.customer_id, a.start, end, now()]);
+    await q("insert into policies (id,number,customer_id,start_date,end_date,status,created_at,rated_from) values ($1,$2,$3,$4,$5,'pending',$6,$4)", [policyId, "COR-" + randomUUID().slice(0, 6).toUpperCase(), fresh.customer_id, a.start, end, now()]);
     for (const l of linesFor(a)) await insertCoverage(q, policy, l.product, l.name, l.insuredValue, a.start!, actor, undefined, l.rateBps);
     await event(q, policyId, "Quote accepted", `${fresh.number}, ${money(totalFor(a))} for the year.`, actor);
     await q("update quotes set policy_id=$1, updated_at=$2 where id=$3", [policyId, now(), quoteId]);
-    await mark(q, quoteId, "Went to pay", actor);
+    if (issue) await activate(q, { ...policy, customer_id: fresh.customer_id }, actor, "Issued as a policy");
+    else await mark(q, quoteId, "Went to pay", actor);
     return policyId;
   });
+  if (issue) await notify(policyId, `${x.business} is insured`, `Hi ${x.owner}, ${actor} issued your policy. Cover starts ${niceDate(x.answers.start!)} and ${money(totalFor(x.answers))} is due. Sign in to see it and pay.`);
+  return policyId;
 }
 
 export async function reviewQuote(quoteId: string, decision: "approved" | "declined") {
@@ -138,7 +145,7 @@ export async function nudge(quoteId: string, actor: string) {
   const x = await getQuote(quoteId);
   must(x && x.status === "open", "This quote is no longer open.");
   await tx((q) => mark(q, quoteId, "Emailed a link to finish", actor));
-  await notify(quoteId, `Finish insuring ${x.business}`, `Hi ${x.owner}, your answers are saved. Sign in to Poise to carry on where you stopped.`);
+  await notify(quoteId, `Finish insuring ${x.business}`, `Hi ${x.owner}, your answers are saved. Sign in to carry on where you stopped.`);
 }
 
 export async function reportLoss(i: { policyId: string; coverageId: string; on: string; what: string; estimate: number }) {
@@ -147,7 +154,7 @@ export async function reportLoss(i: { policyId: string; coverageId: string; on: 
   must(Number.isInteger(i.estimate) && i.estimate > 0, "Add a rough cost.");
   const [c] = await query("select c.*, p.end_date, p.cancelled_on from coverages c join policies p on p.id=c.policy_id where c.id=$1 and p.id=$2 and p.status in ('active','cancelled')", [i.coverageId, i.policyId]);
   must(c, "Choose which cover this is for.");
-  const stop = c.cancelled_on ?? c.end_date;
+  const stop = [c.ended_on, c.cancelled_on, c.end_date].filter(Boolean).sort()[0];
   must(i.on >= c.effective_date && i.on < stop, `${c.name} was covered from ${niceDate(c.effective_date)} to ${niceDate(stop)}. That day is outside it.`);
   const n = "C-" + randomUUID().slice(0, 5).toUpperCase();
   await tx(async (q) => {
@@ -222,16 +229,17 @@ async function ensureBook() {
     await user(bay, "Priya Nair", "priya@bayside.example", "assistant", 10);
     const omar = await user(harbor, "Omar Haddad", "omar@harbor.example", "owner", 8);
     const place: Answers = { street: "418 Juniper Street", city: "Oakland", state: "CA", zip: "94607", tenure: "rent" };
-    const covered = async (business: string, owner: string, email: string, days: number, value: number, broker: string | null, agent: string | null) => {
-      const { policy, calc } = await insertPolicy(q, { business, owner, email, start: addDays(t0, -days), insuredValue: value }, at(days, 9));
-      await seedPaid(q, policy.id, calc.amount, at(days));
-      const [c] = await q("update customers set broker_id=$1, agent_id=$2, trade='Hair salon', address='22 Alder Avenue, Oakland, CA 94610' where email=$3 returning id", [broker, agent, email]);
+    const more = (...ks: [ProductKey, number, string?][]) => ks.map(([k, value, name]): [ProductKey, string, number] => [k, name ?? PRODUCTS[k].label, value]);
+    const covered = async (business: string, owner: string, email: string, trade: string, days: number, value: number, extra: [ProductKey, string, number][], broker: string | null, agent: string | null) => {
+      const { policy, total } = await insertPolicy(q, { business, owner, email, start: addDays(t0, -days), insuredValue: value, more: extra }, at(days, 9));
+      await seedPaid(q, policy.id, total, at(days));
+      const [c] = await q("update customers set broker_id=$1, agent_id=$2, trade=$4, address='22 Alder Avenue, Oakland, CA 94610' where email=$3 returning id", [broker, agent, email, trade]);
       await insertQuote(q, c.id, owner, {}, 3, "Quote", at(days, 8), "bought", policy.id);
     };
-    await covered("Crown and Comb", "Nia Brooks", "nia@example.com", 319, 8_000_000, bay, leo);
-    await covered("Brow House Oakland", "Sofia Marin", "sofia@example.com", 208, 6_000_000, bay, dana);
-    await covered("Fade Room", "Marcus Hill", "marcus@example.com", 100, 10_000_000, bay, dana);
-    await covered("Velvet Chair", "June Park", "june@example.com", 40, 11_000_000, harbor, omar);
+    await covered("Crown Builders", "Nia Brooks", "nia@example.com", "Contractor", 319, 8_000_000, more(["liability", 200_000_000], ["auto", 5_500_000, "Pickup truck"], ["workers", 30_000_000]), bay, leo);
+    await covered("Harvest House Cafe", "Sofia Marin", "sofia@example.com", "Restaurant", 208, 6_000_000, more(["liability", 100_000_000]), bay, dana);
+    await covered("Hill Street Books", "Marcus Hill", "marcus@example.com", "Retail shop", 100, 10_000_000, more(["cyber", 25_000_000]), bay, dana);
+    await covered("Velvet Chair Furniture", "June Park", "june@example.com", "Retail shop", 40, 11_000_000, more(["auto", 3_000_000, "Box truck"]), harbor, omar);
     const lead = async (business: string, owner: string, email: string, trade: string, days: number, step: number, a: Answers, broker: string | null = null, agent: string | null = null, by = "Customer") => {
       const c = id("cus");
       await q("insert into customers (id,business,owner,email,created_at,trade,broker_id,agent_id,address) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [c, business, owner, email, at(days), trade, broker, agent, step ? "418 Juniper Street, Oakland, CA 94607" : null]);
@@ -239,18 +247,18 @@ async function ensureBook() {
       for (let s = 1; s <= step; s++) await mark(q, quoteId, ["", "Told us about the business", "Chose cover", "Got a price"][s], by, at(days, 10 + s));
       return { c, quoteId };
     };
-    const soon = addDays(t0, 7), priced: Answers = { ...place, covers: ["studio"], property: 9_000_000, start: soon, sprinklers: "yes", claims: "no" };
-    const peach = await lead("Peach and Co", "Rosalind Vega", "rosalind@example.com", "Nail studio", 2, 3, priced, bay, dana, "Dana Ruiz");
-    await q("update quotes set label='Studio only' where id=$1", [peach.quoteId]);
-    await insertQuote(q, peach.c, "Dana Ruiz", { ...priced, covers: ["studio", "device"], equipmentName: "LED machine", equipment: 2_000_000 }, 3, "Studio and LED machine", at(1));
-    await lead("Lacquer Lane", "Mika Sato", "mika@example.com", "Nail studio", 1, 2, { ...place, covers: ["studio", "liability"] }, bay, leo);
-    await lead("Glow Lab", "Ines Cole", "ines@example.com", "Skin and laser studio", 1, 2, { ...place, covers: ["studio", "device"] });
-    await lead("Silk and Stone", "Dee Walsh", "dee@example.com", "Skin and laser studio", 3, 2, { ...place, covers: ["studio", "device"] });
-    await lead("The Lash Edit", "Zara Khan", "zara@example.com", "Lash and brow studio", 4, 2, { ...place, covers: ["studio"] });
-    await lead("Bloom Bar", "Tess Novak", "tess@example.com", "Hair salon", 5, 1, { ...place });
-    await lead("Sharp Corner", "Andre Bell", "andre@example.com", "Barber shop", 6, 0, {});
-    await lead("Halo Skin", "Priti Rao", "priti@example.com", "Skin and laser studio", 2, 3, { ...place, covers: ["studio", "device"], property: DEFAULTS.property, equipmentName: "IPL machine", equipment: DEFAULTS.equipment, start: soon, sprinklers: "no", claims: "no" });
-    const burnt = await lead("Copper Room", "Will Hart", "will@example.com", "Hair salon", 1, 3, { ...place, covers: ["studio"], property: 14_000_000, start: soon, sprinklers: "no", claims: "yes" });
+    const soon = addDays(t0, 7), priced: Answers = { ...place, covers: ["property"], property: 9_000_000, start: soon, sprinklers: "yes", claims: "no" };
+    const peach = await lead("Peach and Co", "Rosalind Vega", "rosalind@example.com", "Retail shop", 2, 3, priced, bay, dana, "Dana Ruiz");
+    await q("update quotes set label='Property only' where id=$1", [peach.quoteId]);
+    await insertQuote(q, peach.c, "Dana Ruiz", { ...priced, covers: ["property", "liability", "cyber"], liability: DEFAULTS.liability, cyber: DEFAULTS.cyber }, 3, "Property, liability and cyber", at(1));
+    await lead("Maple Lane Deli", "Mika Sato", "mika@example.com", "Restaurant", 1, 2, { ...place, covers: ["property", "liability"] }, bay, leo);
+    await lead("Cole Electric", "Ines Cole", "ines@example.com", "Contractor", 1, 2, { ...place, covers: suggested("Contractor") });
+    await lead("Walsh Tile and Stone", "Dee Walsh", "dee@example.com", "Contractor", 3, 2, { ...place, covers: ["property", "auto"] });
+    await lead("Khan and Partners", "Zara Khan", "zara@example.com", "Professional office", 4, 2, { ...place, covers: ["liability", "cyber"] });
+    await lead("Bloom Flowers", "Tess Novak", "tess@example.com", "Retail shop", 5, 1, { ...place });
+    await lead("Corner Couriers", "Andre Bell", "andre@example.com", "Delivery company", 6, 0, {});
+    await lead("Rao Logistics", "Priti Rao", "priti@example.com", "Delivery company", 2, 3, { ...place, covers: ["auto", "workers"], vehicleName: "Cargo van", vehicle: DEFAULTS.vehicle, payroll: DEFAULTS.payroll, start: soon, claims: "no" });
+    const burnt = await lead("Copper Room Grill", "Will Hart", "will@example.com", "Restaurant", 1, 3, { ...place, covers: ["property"], property: 14_000_000, start: soon, sprinklers: "no", claims: "yes" });
     await q("update quotes set review='needed' where id=$1", [burnt.quoteId]);
   });
 }

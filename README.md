@@ -1,27 +1,45 @@
-# Poise
+# Corgi policy administration (unofficial work trial demo)
 
-Insurance for beauty studios, from first quote to final refund. Track 1, Policy administration, for the Corgi work trial.
+A platform for managing commercial insurance policies, from first quote to final refund. Track 1, Policy administration, for the Corgi work trial.
+
+Brokers issue a policy, change its cover during the year and cancel it. Customers see what's covered and understand every charge, payment and refund.
 
 Live demo: https://policy-admin-platform.vercel.app
 
-Everything in it is made up: the studios, brokers, prices and terms. It isn't a Corgi product or real insurance.
+Everything in it is made up: the businesses, brokers, prices and terms. It uses the Corgi name for the trial only. It isn't a Corgi product or real insurance.
+
+## Five kinds of insurance
+
+| Cover | Priced on | Yearly rate |
+|---|---|---|
+| Commercial property | Cost to replace what's inside | 1.20% (1.30% without sprinklers) |
+| General liability | Limit | 0.05% |
+| Commercial auto | Vehicle value | 3.65% |
+| Workers' compensation | Yearly payroll | 1.50% |
+| Cyber | Limit | 0.30% |
+
+All rates are assumptions. One policy can hold any mix of them, and more than one vehicle.
 
 ## Three ways in
 
 | Who | How | What they do |
 |---|---|---|
-| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get a price, buy, correct a date, add equipment, claim, cancel |
-| Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, finish the ones who stopped, see commission |
+| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get a price, buy, correct a date, add, change or remove cover, claim, cancel |
+| Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission |
 | Admin | **Log in**, then **Admin** | See where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
+
+The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
 
 There are no passwords, because every account is fictional. What each account can see is still checked on the server.
 
 ## Try the test scenario
 
-1. Sign in as **Amara Bello**. Her policy and her laser are already paid for.
-2. Choose **A start date is wrong**, then **Laser machine**, and pick a day one week earlier.
+1. Sign in as **Amara Bello**. The policy and the delivery van are already paid for.
+2. Choose **A start date is wrong**, then **Delivery van**, and pick a day one week earlier.
 3. The price changes as you click. Add the reason, confirm there were no losses, and save.
 4. The first charge stays. The correction is a new line under it, with its own receipt. **Billing** shows both.
+
+To see it from the broker's side, log in as **Dana Ruiz**, choose **New quote**, answer the 3 steps and choose **Issue policy**. Then use **Change or remove cover**, **Add cover** and **Cancel** on the policy. **Email a payment link** sends the bill, and **Certificate** can carry a landlord's or lender's name.
 
 You can also buy a new policy, then move the start of the whole policy. Pay with Stripe's test card, 4242 4242 4242 4242.
 
@@ -30,18 +48,18 @@ You can also buy a new policy, then move the start of the whole policy. Pay with
 - Yearly price = insured value × yearly rate.
 - Price for part of a year = yearly price × days covered ÷ days in the term it was sold for, rounded to the cent once.
 - Correction = what the cover should cost − what has been billed for it. Moving a start date never changes the price per day.
+- Changing an amount = a credit for the days the old amount won't run + a charge for the same days at the new one. Removing a cover is the credit alone.
 - Cancelling = cost of the days used − what has been billed. No fee. The last day isn't covered or charged.
 - What a customer owes = the sum of their statement. The database refuses edits to statement lines.
 
-Example: property for $120,000 and a laser for $40,000 cost $1,440 + $1,460 = $2,900. Starting 7 days earlier adds $27.62 + $28.00 = $55.62.
-
-Rates, all assumptions: property 1.20% (1.30% without sprinklers), equipment 3.65%, extra stock 0.80%, lost income 0.40%, general liability 0.05% of $1 million, umbrella 0.03% of $1 million.
+Example: property for $120,000 and a van worth $40,000 cost $1,440 + $1,460 = $2,900. Starting 7 days earlier adds $27.62 + $28.00 = $55.62.
 
 ## Rules worth knowing
 
-- A quote becomes a policy only when it's paid. Other open quotes for that studio then close.
+- A quote becomes a policy when the customer pays, or when a broker issues it and the customer is billed. Other open quotes for that business then close.
+- Broker assistants can prepare quotes, but can't issue, change or cancel.
 - An email is a customer or a broker, never both.
-- Umbrella can only be added on top of general liability.
+- Amounts can change from today onwards, never in the past. The last cover can't be removed, only cancelled.
 - A past claim sends the quote to an underwriter before it can be bought.
 - A policy can start up to 30 days earlier than it was sold for. Moving a date into the past needs a no-loss statement, and admin sees it.
 - A claim must fall inside the dates of that cover.

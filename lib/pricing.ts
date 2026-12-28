@@ -1,15 +1,17 @@
 // All money is integer cents. All dates are YYYY-MM-DD strings. No clocks, no database:
 // the browser preview, the server and the tests all run this same file.
 
+/** The five kinds of commercial insurance. Each price is an amount times a yearly rate; `basis` says what the amount is. */
 export const PRODUCTS = {
-  studio: { label: "Commercial property", rateBps: 120, blurb: "Fit-out, furniture and stock" },
-  device: { label: "Treatment equipment", rateBps: 365, blurb: "Lasers, LED and treatment machines" },
-  stock: { label: "Extra stock", rateBps: 80, blurb: "Retail and backbar products" },
-  income: { label: "Lost income", rateBps: 40, blurb: "Income while the studio is closed for repairs" },
-  liability: { label: "General liability", rateBps: 5, blurb: "If a client is hurt and makes a claim" },
-  umbrella: { label: "Umbrella", rateBps: 3, blurb: "Extra on top of general liability" },
+  property: { label: "Commercial property", rateBps: 120, basis: "Insured for" },
+  liability: { label: "General liability", rateBps: 5, basis: "Limit" },
+  auto: { label: "Commercial auto", rateBps: 365, basis: "Vehicle value" },
+  workers: { label: "Workers' compensation", rateBps: 150, basis: "Yearly payroll" },
+  cyber: { label: "Cyber", rateBps: 30, basis: "Limit" },
 } as const;
 export type ProductKey = keyof typeof PRODUCTS;
+export const isProduct = (k: string): k is ProductKey => Object.hasOwn(PRODUCTS, k);
+export const basisOf = (k: string) => (isProduct(k) ? PRODUCTS[k].basis : "Insured for");
 
 export type Calc =
   | { kind: "charge"; insuredValue: number; rateBps: number; annual: number; termDays: number; from: string; to: string; days: number; amount: number }
@@ -45,19 +47,21 @@ export function priceCharge(i: { insuredValue: number; rateBps: number; from: st
   return { kind: "charge", insuredValue: i.insuredValue, rateBps: i.rateBps, annual, termDays, from: i.from, to: i.termEnd, days, amount: proRata(annual, days, termDays) };
 }
 
-/** The correction is only ever the difference between what was billed and what should have been. */
-export function priceCorrection(i: { annual: number; billed: number; oldFrom: string; newFrom: string; termStart: string; termEnd: string }): Calc & { kind: "correction" } {
+/** `to` is only given for cover that stopped before the policy does.
+ *  The correction is only ever the difference between what was billed and what should have been. */
+export function priceCorrection(i: { annual: number; billed: number; oldFrom: string; newFrom: string; termStart: string; termEnd: string; to?: string }): Calc & { kind: "correction" } {
+  const to = i.to ?? i.termEnd;
   const termDays = daysBetween(i.termStart, i.termEnd);
-  const oldDays = daysBetween(i.oldFrom, i.termEnd);
-  const newDays = daysBetween(i.newFrom, i.termEnd);
+  const oldDays = daysBetween(i.oldFrom, to);
+  const newDays = daysBetween(i.newFrom, to);
   const newAmount = proRata(i.annual, newDays, termDays);
-  return { kind: "correction", annual: i.annual, termDays, to: i.termEnd, oldFrom: i.oldFrom, newFrom: i.newFrom, oldDays, newDays, oldAmount: i.billed, newAmount, amount: newAmount - i.billed };
+  return { kind: "correction", annual: i.annual, termDays, to, oldFrom: i.oldFrom, newFrom: i.newFrom, oldDays, newDays, oldAmount: i.billed, newAmount, amount: newAmount - i.billed };
 }
 
 /** Pro-rata, no fee. Cover stops at the start of the cancellation date, so that day is not charged. */
-export function priceCancel(i: { annual: number; billed: number; from: string; cancelOn: string; termStart: string; termEnd: string }): Calc & { kind: "cancel" } {
+export function priceCancel(i: { annual: number; billed: number; from: string; cancelOn: string; termStart: string; termEnd: string; to?: string }): Calc & { kind: "cancel" } {
   const termDays = daysBetween(i.termStart, i.termEnd);
-  const usedDays = Math.max(0, daysBetween(i.from, i.cancelOn));
+  const usedDays = Math.max(0, daysBetween(i.from, i.to && i.to < i.cancelOn ? i.to : i.cancelOn));
   const earned = proRata(i.annual, usedDays, termDays);
   return { kind: "cancel", annual: i.annual, termDays, from: i.from, cancelOn: i.cancelOn, usedDays, charged: i.billed, earned, amount: earned - i.billed };
 }

@@ -7,7 +7,7 @@ test("a normal term is 365 days, a leap term is 366", () => {
   assert.equal(daysBetween(termStart, end), 365);
   assert.equal(daysBetween("2027-03-01", termEnd("2027-03-01")), 366);
 });
-test("a $40,000 laser costs $1,460 a year, or $4 a day", () => {
+test("a $40,000 van costs $1,460 a year, or $4 a day", () => {
   assert.equal(annualPremium(4_000_000, 365), 146_000);
   assert.equal(proRata(146_000, 1, 365), 400);
 });
