@@ -42,3 +42,13 @@
 **28 Dec 2026: Changing an amount closes one cover and opens another.** The old amount is credited and the new one charged for the days left. Every statement line is still an amount, a rate and some days, so a customer can check it.
 
 **28 Dec 2026: Followed Corgi's public journey, step by step.** I captured every page in Corgi's sitemaps and compared the two journeys. Five steps were missing here: a page that explains each cover, a page for brokers, claims help before sign-in, a payment link the broker can send, and a certificate with the holder's name. All five are now in. I used their page order, layout, type and orange, but not their logo, mascot, pictures or wording.
+
+**28 Dec 2026: Gave it its own look, and built on what large insurers share.** I read what ten insurers say their customers can do online: Travelers, The Hartford, Liberty Mutual, Progressive, Chubb, Nationwide, Zurich, CNA, AIG and biBERK. All ten let customers pay and handle claims online. Many offer documents and certificates. Missing here were claim tracking, vehicle cards and comparing limits, so those are in. Automatic payments are common too, but they need saved cards, so they aren't built.
+
+The new look is green for time you're covered and orange for what needs you. A chatbot was the obvious way to answer "am I covered?", but a wrong answer about cover is worse than none, so the answer comes from the policy with fixed rules.
+
+A certificate link is signed, so nobody can edit it to show another policy. It shows no email or street address. Anyone who has the link can open it, and it can't be switched off yet.
+
+**28 Dec 2026: Made the homepage drawing move.** The van parks, everyone walks on, and then each person does their job on a loop. The drawing is cut into parts and moved with CSS, not played as a video, so it stays sharp and can stop at any time. There's a pause button, it stops when it's off screen, and people who ask their device for less motion see it still. To change the drawing, edit `scripts/draw-scene.cjs` and run it.
+
+**28 Dec 2026: Back to orange, with the menu on the right.** The green look didn't read as Corgi, so it went. Orange now marks time you're covered, buttons and the page you're on. Dark brown marks time added by a correction, stripes mark time not covered, and yellow marks money due. In the portals the menu runs down the right-hand side. On phones there's no room for that, so customers get it along the bottom, and brokers and staff get it along the top.

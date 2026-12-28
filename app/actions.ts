@@ -171,6 +171,10 @@ export async function claim(f: FormData) {
     return { to: "/cover/claims", ok: `We have your claim, ${n}.` };
   });
 }
+export async function moveClaim(f: FormData) {
+  await requireAdmin();
+  await run("/admin/claims", async () => { await v.moveClaim(str(f, "claimId"), str(f, "to")); return { to: "/admin/claims", ok: "Claim updated. The customer has been told." }; });
+}
 /** Only for payments that were created without Stripe. */
 export async function simulate(f: FormData) {
   const [p] = await query("select x.*, l.status as policy_status from payments x join policies l on l.id=x.policy_id where x.id=$1", [str(f, "paymentId")]);

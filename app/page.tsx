@@ -1,44 +1,38 @@
 import Link from "next/link";
-import { Quick, Site } from "@/components/site";
-import { TRADE_PLURALS } from "@/lib/quote";
-import { PRODUCTS, usd } from "@/lib/pricing";
+import { Covered } from "@/components/covered";
+import { CoverTimeline } from "@/components/cover-timeline";
+import { Scene } from "@/components/scene";
+import { Site } from "@/components/site";
+import { PRODUCTS, addDays, priceCharge, termEnd, usd, type ProductKey } from "@/lib/pricing";
+import { today } from "@/lib/services";
+export const dynamic = "force-dynamic";
 
-const yearly = (p: keyof typeof PRODUCTS, value: number) => usd(Math.round((value * 100 * PRODUCTS[p].rateBps) / 10000));
-const SMALL = [
-  ["General liability", "If someone is hurt or their property is damaged, and they make a claim against you.", `${yearly("liability", 1_000_000)} a year for $1 million`],
-  ["Workers' compensation", "Medical bills and lost wages if someone who works for you is hurt on the job.", `${yearly("workers", 100_000)} a year for each $100,000 of payroll`],
-  ["Cyber", "Getting back up after a hack or a data leak, and telling the people affected.", `${yearly("cyber", 250_000)} a year for $250,000`],
+const KINDS: [ProductKey, string, number, string][] = [
+  ["property", "Your fit-out, equipment and stock, if there's a fire, theft or burst pipe.", 100_000, "for $100,000 of contents"],
+  ["liability", "A customer is hurt, or their property is damaged, and they claim against you.", 1_000_000, "for a $1 million limit"],
+  ["auto", "Vans, trucks and cars, each listed by name.", 40_000, "for a $40,000 van"],
+  ["workers", "Medical bills and lost wages if someone who works for you is hurt on the job.", 100_000, "for $100,000 of payroll"],
+  ["cyber", "Getting back up after a hack or a data leak.", 250_000, "for a $250,000 limit"],
 ];
+/** A made-up policy, priced by the real engine, so the homepage shows the product and not a picture of it. */
+function sample(t: string) {
+  const start = addDays(t, -120), end = termEnd(start), rows: [string, ProductKey, string, number, string][] = [["a", "property", "Commercial property", 12_000_000, start], ["b", "liability", "General liability", 100_000_000, start], ["c", "auto", "Delivery van", 4_000_000, addDays(start, 75)]];
+  const priced = rows.map(([id, product, name, value, from]) => ({ id, product, name, value, from, calc: priceCharge({ insuredValue: value, rateBps: PRODUCTS[product].rateBps, from, termStart: start, termEnd: end }) }));
+  return { policy: { start_date: start, end_date: end, cancelled_on: null, rated_from: null }, covers: priced.map((x) => ({ id: x.id, name: x.name, insured_value: x.value, annual: x.calc.annual, effective_date: x.from, product: x.product, ended_on: null, replaces: null })), ledger: priced.map((x) => ({ id: x.id, coverage_id: x.id, type: "charge", amount: x.calc.amount, calc: x.calc })) as any };
+}
 export default function Home() {
+  const t = today(), s = sample(t);
   return (
     <Site>
-        <section className="hero"><h1>Insurance for the business you run.</h1><p>Five kinds of commercial insurance on one policy. Buy it, change it or cancel it online, and see what every change costs before you agree to it.</p>
-          <div className="acts"><Link className="btn" href="/get-started">Get insured</Link><Link className="btn line" href="/signin?as=broker">I'm a broker</Link></div>
-          <img src="/scene.webp" width="1740" height="810" alt="A shop owner at her counter, with a builder and a chef on one side and a courier with a delivery van on the other" /></section>
-        <ul className="strip" aria-label="Who we insure">{TRADE_PLURALS.map((t) => <li key={t}>{t}</li>)}</ul>
-        <Quick />
-
-        <section className="band" id="cover"><h2>Cover what your business runs on</h2>
-          <div className="bento">
-            <article className="tall"><h3>Commercial property</h3><p>Your fit-out, equipment and stock, if there's a fire, theft or burst pipe.</p>
-              <div className="mini"><dl><div><dt>Insured for</dt><dd>$120,000</dd></div><div><dt>Yearly rate</dt><dd>1.20%</dd></div><div className="sum"><dt>Price for the year</dt><dd>{yearly("property", 120_000)}</dd></div></dl></div></article>
-            <article className="tall peach"><h3>Commercial auto</h3><p>Vans, trucks and cars, listed by name. Add one halfway through the year and only pay for the days left.</p>
-              <div className="mini"><p><b>Delivery van</b><span>$40,000</span></p><div className="track"><i className="on" style={{ left: "24%", right: 0 }} /></div><p><span>Added in month 4</span><span>$4 a day</span></p></div></article>
-            {SMALL.map(([t, d, p]) => <article key={t}><h3>{t}</h3><p>{d}</p><b>{p}</b></article>)}
-          </div><p className="fine">Sample prices for this demo. <Link href="/insurance">See what each one pays for</Link></p></section>
-
-        <section className="dark"><div>
-          <article id="changes" className="sky"><h2>Wrong start date? Fix it yourself.</h2><p>Pick the right day and the price updates while you look. Your first bill stays on the statement, with the correction under it.</p>
-            <div className="mini"><dl><div><dt>Paid so far</dt><dd>$2,900.00</dd></div><div><dt>7 days earlier</dt><dd>+$55.62</dd></div><div className="sum"><dt>Extra to pay</dt><dd>$55.62</dd></div></dl></div></article>
-          <article id="brokers"><h2>Manage every client in one place</h2><p>Quote for them, issue the policy, change its cover during the year or cancel it. You earn 10% of what they pay.</p>
-            <div className="mini"><dl><div><dt>Stopped halfway</dt><dd>Maple Lane Deli</dd></div><div><dt>Ready to buy</dt><dd>Peach and Co</dd></div><div><dt>Renewing soon</dt><dd>Crown Builders</dd></div></dl></div>
-            <div className="acts left"><Link className="btn ink" href="/brokers">How it works</Link><Link className="btn line" href="/signin?as=broker">Broker login</Link></div></article>
-        </div></section>
-
-        <section className="band"><h2>Claims, from start to finish</h2><ol className="steps">
-          <li><h3>Get ready</h3><p>See what to do now and what to have to hand.</p></li><li><h3>Report it</h3><p>Pick the cover and the day. We check the date against your policy straight away.</p></li><li><h3>Follow it</h3><p>You get a claim number, and it stays in your account.</p></li></ol>
-          <div className="acts mid"><Link className="btn ink" href="/claims">Claims help</Link></div></section>
-        <section className="close"><h2>Get back to running your business.</h2><div className="acts"><Link className="btn" href="/get-started">Get insured</Link></div></section>
+      <section className="hero"><div><h1>Know you're covered before anything goes wrong.</h1><p>Five kinds of business insurance on one policy. Ask it a question, change it any day, and see what every dollar pays for.</p>
+        <div className="acts left"><Link className="btn hot" href="/get-started">Get a price</Link><Link className="btn line" href="/brokers">I'm a broker</Link></div>
+        <Scene /></div>
+        <Covered /></section>
+      <section className="field"><div className="band"><h2>Slide through your year</h2><p className="lede">Orange is time you're covered. Pick any day to see what's in force and how much you've used. This van joined partway through, so it only costs what's left.</p>
+        <div className="sampleyear"><CoverTimeline {...s} today={t} /></div></div></section>
+      <section className="band"><h2>Five kinds, one bill</h2><ul className="kinds">{KINDS.map(([k, text, v, per]) => <li key={k}><Link href={`/insurance#${k}`}><h3>{PRODUCTS[k].label}</h3><p>{text}</p><p className="cost"><b>{usd((v * 100 * PRODUCTS[k].rateBps) / 10_000)}</b> a year {per}</p></Link></li>)}</ul></section>
+      <section className="pine"><div className="band duo"><div><h2>Something happened?</h2><p>Report it online. We check the day against your cover straight away, then you can follow each step until it's decided.</p><Link className="btn hot" href="/claims">Start here</Link></div>
+        <div><h2>Selling insurance?</h2><p>Quote, issue, bill, change and cancel from one client record. Send a certificate link that never goes out of date.</p><Link className="btn line" href="/brokers">See the broker side</Link></div></div></section>
     </Site>
   );
 }

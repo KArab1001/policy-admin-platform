@@ -38,4 +38,12 @@ export function linesFor(a: Answers): Line[] {
     return { product, name, insuredValue: amount[product], rateBps, annual: annualPremium(amount[product], rateBps) };
   });
 }
+/** Limits are a real choice, so they're priced side by side. Values and payroll are facts, so they stay as they are. */
+export function levels(a: Answers) {
+  const has = (k: CoverKey) => a.covers?.includes(k), most = has("cyber") ? 3 : has("liability") ? 2 : 0;
+  return ["Standard", "More", "Most"].slice(0, most).map((name, i) => {
+    const pick = { liability: LIMITS.liability[Math.min(i, 1)], cyber: LIMITS.cyber[i] };
+    return { name, pick, total: totalFor({ ...a, ...pick }), on: (!has("liability") || a.liability === pick.liability) && (!has("cyber") || a.cyber === pick.cyber) };
+  });
+}
 export const totalFor = (a: Answers) => linesFor(a).reduce((n, l) => n + l.annual, 0);

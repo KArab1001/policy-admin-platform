@@ -127,3 +127,13 @@ test("sample data is added once, and the funnel adds up", async () => {
   assert.equal(f.worst.name, "Values");
   assert.equal(list.filter((c) => c.broker === "Bayside Brokers").length, 5);
 });
+test("a claim moves forward one step at a time", async () => {
+  const [p] = await query("select p.*, c.id as cov from policies p join customers k on k.id=p.customer_id join coverages c on c.policy_id=p.id where k.email='amara@example.com' and c.product='auto'");
+  await v.reportLoss({ policyId: p.id, coverageId: p.cov, on: s.today(), what: "Bumped", estimate: 1000 });
+  const [k] = await v.listClaims(p.id);
+  await assert.rejects(v.moveClaim(k.id, "Approved"), /moved on/);
+  await v.moveClaim(k.id, "Reviewing");
+  await v.moveClaim(k.id, "Approved");
+  await assert.rejects(v.moveClaim(k.id, "Declined"), /moved on/);
+  assert.equal((await v.listClaims(p.id))[0].status, "Approved");
+});
