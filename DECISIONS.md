@@ -50,3 +50,5 @@ The new look is green for time you're covered and orange for what needs you. A c
 A certificate link is signed, so nobody can edit it to show another policy. It shows no email or street address. Anyone who has the link can open it, and it can't be switched off yet.
 
 **28 Dec 2026: Made the homepage drawing move.** The van parks, everyone walks on, and then each person does their job on a loop. The drawing is cut into parts and moved with CSS, not played as a video, so it stays sharp and can stop at any time. There's a pause button, it stops when it's off screen, and people who ask their device for less motion see it still. To change the drawing, edit `scripts/draw-scene.cjs` and run it.
+
+**28 Dec 2026: Back to orange, with the menu on the right.** The green look didn't read as Corgi, so it went. Orange now marks time you're covered, buttons and the page you're on. Dark brown marks time added by a correction, stripes mark time not covered, and yellow marks money due. In the portals the menu runs down the right-hand side. On phones there's no room for that, so customers get it along the bottom, and brokers and staff get it along the top.

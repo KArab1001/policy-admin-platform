@@ -28,7 +28,7 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
   return (
     <Flow home={back} links={<Link href={back}>Back</Link>} slip={<>
         <div><p className="soft">{total < 0 ? "To give back" : "Extra to pay"}</p><p className="huge">{money(Math.abs(total))}</p><p>{days === 0 ? "Pick a new date to see the difference" : `for ${plural(Math.abs(days), "day")} ${days > 0 ? "more" : "less"} cover`}</p></div>
-        {days !== 0 && valid && <div><div className="shiftbar"><i className={days > 0 ? "more" : "less"} style={{ width: `${Math.min(45, 6 + Math.abs(days) * 1.6)}%` }} /></div><div className="ends"><span>{niceDate(days > 0 ? from : old)}</span><span>{niceDate(policy.end)}</span></div><p className="soft small">{days > 0 ? "Orange is the time being added." : "Striped is the time being taken off."} It's drawn larger than real life so you can see it.</p></div>}
+        {days !== 0 && valid && <div><div className="shiftbar"><i className={days > 0 ? "more" : "less"} style={{ width: `${Math.min(45, 6 + Math.abs(days) * 1.6)}%` }} /></div><div className="ends"><span>{niceDate(days > 0 ? from : old)}</span><span>{niceDate(policy.end)}</span></div><p className="soft small">{days > 0 ? "Dark is the time being added." : "Striped is the time being taken off."} It's drawn larger than real life so you can see it.</p></div>}
         <dl className="lines"><div><dt>Paid so far</dt><dd>{money(paid)}</dd></div>{changes.map(({ c, x }) => <div key={c.id}><dt>{c.name}<small>{money(c.annual)} × {x.newDays} ÷ {x.termDays} days, less {money(x.oldAmount)} billed</small></dt><dd>{x.amount > 0 ? "+" : ""}{money(x.amount)}</dd></div>)}</dl>
       </>}>
         <form action={changeStart} className="ask">
