@@ -27,6 +27,12 @@ const PHOTOS = {
   driver: [7843964, "A driver at the wheel of a van", "50% 40%"],
   closing: [6720583, "A florist showing a customer the last of the flowers", "70% 50%"],
   oven: [6605245, "Friends sharing a pizza at a cafe table", "50% 40%"],
+  counter: [6605242, "A chef chatting with customers at the counter", "30% 40%"],
+  cook: [33618536, "A cook in a rainbow headscarf holding up fresh pasta", "45% 30%"],
+  diners: [6605252, "Customers sharing a pizza at a small table", "50% 40%"],
+  pair: [8487391, "Two builders in hard hats, arms folded", "50% 30%"],
+  plans: [8487398, "Two builders checking their notes on site", "50% 30%"],
+  roof: [8487394, "A builder on the phone, looking out from a roof", "50% 40%"],
   vendor: [37803610, "A fruit seller at his stall", "60% 35%"],
 } as const;
 export type PhotoName = keyof typeof PHOTOS;

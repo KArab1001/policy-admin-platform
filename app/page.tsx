@@ -14,7 +14,7 @@ export default async function Home() {
     <Site>
       <Stage rates={rates} />
       <section className="reasons"><h2>Why do you need it?</h2><ul>{REASONS.map(([t, k, d, p]) => <li key={k}><Link href={`/get-started?need=${k}`}><Photo name={p} w={700} h={860} decorative /><span><b>{t}</b><small>{d}</small></span></Link></li>)}</ul></section>
-      <section className="story"><h2>One flower shop, one year</h2><Story rates={rates} /></section>
+      <section className="story"><Story rates={rates} /></section>
       <section className="band rise"><h2>What you can cover</h2><Covers rates={rates} /></section>
       <section className="band flush rise"><div className="billboard"><Photo name="flowers" w={1600} h={1000} decorative />
         <article><h2>See your own year</h2><p>Four questions. You see the price before we ask your name.</p><div className="acts"><Link className="btn" href="/get-started">Get my price</Link></div></article>
