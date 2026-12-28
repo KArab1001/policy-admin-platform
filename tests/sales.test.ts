@@ -9,13 +9,13 @@ const { addDays } = await import("../lib/pricing.ts");
 const { totalFor, linesFor } = await import("../lib/quote.ts");
 
 let n = 0;
-const start = () => v.startQuote({ trade: "Skin and laser studio", business: "Test Skin", owner: "Tee", email: `t${n++}@example.com` });
+const start = () => v.startQuote({ trade: "Contractor", business: "Test Co", owner: "Tee", email: `t${n++}@example.com` });
 const place = { street: "1 Main", city: "Oakland", state: "CA", zip: "94607", tenure: "rent" as const };
-const values = { property: 12_000_000, equipmentName: "Laser machine", equipment: 4_000_000, start: s.today(), sprinklers: "yes" as const, claims: "no" as const };
+const values = { property: 12_000_000, vehicleName: "Delivery van", vehicle: 4_000_000, start: s.today(), sprinklers: "yes" as const, claims: "no" as const };
 async function priced(over = {}) {
   const q = await start();
   await v.saveStep(q.quoteId, 1, place, "Customer");
-  await v.saveStep(q.quoteId, 2, { covers: ["studio", "device"] }, "Customer");
+  await v.saveStep(q.quoteId, 2, { covers: ["property", "auto"] }, "Customer");
   await v.saveStep(q.quoteId, 3, { ...values, ...over }, "Customer");
   return q;
 }
@@ -82,20 +82,38 @@ test("past claims wait for an underwriter", async () => {
   await assert.rejects(v.buyQuote(q.quoteId, "Customer"), /still checking/);
 });
 test("one email is a customer or a broker, never both", async () => {
-  const t = { trade: "Hair salon", business: "X", owner: "Y" };
+  const t = { trade: "Restaurant", business: "X", owner: "Y" };
   await assert.rejects(v.startQuote({ ...t, email: "DANA@bayside.example" }), /broker account/);
   await assert.rejects(v.startQuote({ ...t, email: "amara@example.com" }), /already have an account/);
 });
-test("umbrella needs general liability", async () => {
-  const q = await start();
-  await assert.rejects(v.saveStep(q.quoteId, 2, { covers: ["studio"] }, "Customer"), /earlier steps/);
+test("all five kinds of insurance can be quoted on one policy", async () => {
+  const q = await start(), covers = ["property", "liability", "auto", "workers", "cyber"] as const;
+  await assert.rejects(v.saveStep(q.quoteId, 2, { covers: ["property"] }, "Customer"), /earlier steps/);
   await v.saveStep(q.quoteId, 1, place, "Customer");
-  await v.saveStep(q.quoteId, 2, { covers: ["studio", "umbrella"] }, "Customer");
-  assert.deepEqual((await v.getQuote(q.quoteId))!.answers.covers, ["studio"]);
-  assert.equal(linesFor({ covers: ["liability", "umbrella"] }).length, 2);
+  await v.saveStep(q.quoteId, 2, { covers: [...covers, "umbrella" as any] }, "Customer");
+  assert.deepEqual((await v.getQuote(q.quoteId))!.answers.covers, covers);
+  const all = { ...values, payroll: 20_000_000, liability: 100_000_000, cyber: 25_000_000 };
+  await assert.rejects(v.saveStep(q.quoteId, 3, { ...all, cyber: 1 }, "Customer"), /cyber limit/);
+  await v.saveStep(q.quoteId, 3, all, "Customer");
+  assert.deepEqual(linesFor((await v.getQuote(q.quoteId))!.answers).map((l) => l.annual), [144_000, 50_000, 146_000, 300_000, 75_000]);
+});
+test("a broker can issue a policy, and the customer owes the premium", async () => {
+  const q = await priced(), other = await v.copyQuote(q.quoteId, "Other", "Leo Park");
+  const pid = await v.buyQuote(q.quoteId, "Leo Park", true), p = (await s.getPolicy(pid))!;
+  assert.equal(p.policy.status, "active");
+  assert.equal(p.balance, 290_000);
+  assert.equal((await v.getQuote(q.quoteId))!.status, "bought");
+  assert.equal((await v.getQuote(other))!.status, "closed");
+  await assert.rejects(v.buyQuote(q.quoteId, "Leo Park", true), /already been used/);
+  await payFor(pid);
+  assert.equal((await s.getPolicy(pid))!.balance, 0);
+});
+test("issuing still needs an underwriter after a past claim", async () => {
+  const q = await priced({ claims: "yes" });
+  await assert.rejects(v.buyQuote(q.quoteId, "Leo Park", true), /still checking/);
 });
 test("a loss must fall inside the cover", async () => {
-  const [p] = await query("select p.*, c.id as cov from policies p join customers k on k.id=p.customer_id join coverages c on c.policy_id=p.id where k.email='amara@example.com' and c.product='device'");
+  const [p] = await query("select p.*, c.id as cov from policies p join customers k on k.id=p.customer_id join coverages c on c.policy_id=p.id where k.email='amara@example.com' and c.product='auto'");
   await assert.rejects(v.reportLoss({ policyId: p.id, coverageId: p.cov, on: addDays(s.today(), -40), what: "Fell", estimate: 1000 }), /outside it/);
   assert.match(await v.reportLoss({ policyId: p.id, coverageId: p.cov, on: s.today(), what: "Fell", estimate: 1000 }), /^C-/);
 });

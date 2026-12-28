@@ -1,12 +1,12 @@
 "use client";
 import { useRef, useState } from "react";
-import { money, niceDate, plural, type Calc } from "@/lib/pricing";
+import { basisOf, money, niceDate, plural, type Calc } from "@/lib/pricing";
 import { owed, plain, verb } from "@/lib/explain";
 import type { Entry, Payment } from "@/lib/services";
 
 const signed = (e: Entry) => `${verb(e)} ${money(Math.abs(e.amount))}`;
 
-export function Statement({ ledger, payments, links }: { ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[] }) {
+export function Statement({ ledger, payments, links, products }: { ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<Entry | null>(null);
   const show = (e: Entry) => { setOpen(e); if (!ref.current?.open) ref.current?.showModal(); };
@@ -28,7 +28,7 @@ export function Statement({ ledger, payments, links }: { ledger: Entry[]; paymen
         })}
       </ol>
       <dialog ref={ref} className="receipt" aria-label="Receipt" onClick={(ev) => ev.target === ref.current && ref.current?.close()}>
-        {open && <Receipt e={open} ledger={ledger} payments={payments} links={links} show={show} close={() => ref.current?.close()} />}
+        {open && <Receipt e={open} ledger={ledger} payments={payments} links={links} products={products} show={show} close={() => ref.current?.close()} />}
       </dialog>
     </>
   );
@@ -36,7 +36,7 @@ export function Statement({ ledger, payments, links }: { ledger: Entry[]; paymen
 
 const L = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? "l strong" : "l"}><dt>{a}</dt><dd>{b}</dd></div>;
 
-function Receipt({ e, ledger, payments, links, show, close }: { e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; show: (e: Entry) => void; close: () => void }) {
+function Receipt({ e, ledger, payments, links, products, show, close }: { e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string>; show: (e: Entry) => void; close: () => void }) {
   const c = e.calc as Calc | null;
   const own = payments.find((p) => p.id === e.payment_id);
   const settledBy = payments.filter((p) => p.status === "succeeded" && links.some((l) => l.entry_id === e.id && l.payment_id === p.id));
@@ -47,13 +47,13 @@ function Receipt({ e, ledger, payments, links, show, close }: { e: Entry; ledger
   const Jump = ({ x }: { x: Entry }) => <button className="jump" onClick={() => show(x)}><span>{x.title}</span><span>{signed(x)}</span></button>;
   return (
     <div className="paper">
-      <p className="brand">Poise</p>
+      <p className="brand">Corgi</p>
       <h3>{e.title}</h3>
       <p className="when">Posted {niceDate(e.created_at)} by {e.actor}</p>
       <p className="say">{plain(e)}</p>
       <dl>
         {c?.kind === "charge" && <>
-          <L a="Insured value" b={money(c.insuredValue)} />
+          <L a={basisOf(products[e.coverage_id ?? ""])} b={money(c.insuredValue)} />
           <L a="Yearly rate" b={`${(c.rateBps / 100).toFixed(2)}%`} />
           <L a="Yearly premium" b={money(c.annual)} />
           <L a="Days covered" b={`${c.days} of ${c.termDays}`} />

@@ -23,7 +23,7 @@ export default async function Policy({ params, searchParams }: { params: Promise
       {v.balance < 0 && me.role === "admin" && <form action={refund}><input type="hidden" name="policyId" value={id} /><Go disabled={waiting}>{waiting ? "Refund on its way" : "Send refund"}</Go></form>}</Head>
     <WhyDue v={v} />
     <section><h2>What's covered, and when</h2><Timeline v={v} today={today()} /></section>
-    {active && canChange(me) && <div className="acts left"><Link className="btn" href={`/policies/${id}/start-date`}>Correct a start date</Link><Link className="btn line" href={`/policies/${id}/add`}>Add cover</Link><Link className="btn line" href={`/policies/${id}/cancel`}>Cancel</Link><Link className="btn line" href={`/policies/${id}/certificate`}>Certificate</Link></div>}
-    <section><h2>Statement</h2><p className="sub">Tap any line to see how it was worked out.</p><Statement ledger={v.ledger} payments={v.payments} links={v.links as any} /></section>
+    {active && canChange(me) && <div className="acts left"><Link className="btn" href={`/policies/${id}/start-date`}>Correct a start date</Link><Link className="btn line" href={`/policies/${id}/change`}>Change or remove cover</Link><Link className="btn line" href={`/policies/${id}/add`}>Add cover</Link><Link className="btn line" href={`/policies/${id}/cancel`}>Cancel</Link><Link className="btn line" href={`/policies/${id}/certificate`}>Certificate</Link></div>}
+    <section><h2>Statement</h2><p className="sub">Tap any line to see how it was worked out.</p><Statement ledger={v.ledger} payments={v.payments} links={v.links as any} products={Object.fromEntries(v.coverages.map((c) => [c.id, c.product]))} /></section>
     <div className="two"><section><h2>Payments</h2><Payments list={v.payments} /></section><section><h2>History</h2><History events={v.events} /></section></div></Portal>;
 }

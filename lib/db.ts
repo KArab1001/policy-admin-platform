@@ -22,10 +22,14 @@ alter table customers add column if not exists address text;
 alter table customers add column if not exists broker_id text;
 alter table customers add column if not exists agent_id text;
 alter table policies add column if not exists rated_from text;
+alter table coverages add column if not exists ended_on text;
+alter table coverages add column if not exists replaces text;
+update coverages set product='property' where product='studio';
 create table if not exists brokers (id text primary key, name text not null, commission_bps integer not null, created_at text not null);
 create table if not exists broker_users (id text primary key, broker_id text not null references brokers(id), name text not null, email text not null unique, role text not null check (role in ('owner','agent','assistant')), created_at text not null);
 create table if not exists quotes (id text primary key, number text not null unique, customer_id text not null references customers(id), label text not null, step integer not null, status text not null,
   review text not null default 'none', answers jsonb not null, started_by text not null, policy_id text references policies(id), expires_on text, created_at text not null, updated_at text not null);
+update quotes set answers=replace(answers::text, '"studio"', '"property"')::jsonb where answers->'covers' ? 'studio';
 create table if not exists quote_events (seq bigserial primary key, quote_id text not null references quotes(id), title text not null, actor text not null, created_at text not null);
 create table if not exists claims (id text primary key, number text not null, policy_id text not null references policies(id), coverage_id text not null references coverages(id), happened_on text not null, what text not null, estimate integer not null, status text not null, created_at text not null);
 create table if not exists checked (entry_id text primary key references ledger(id), checked_at text not null);
@@ -71,7 +75,7 @@ async function connect(): Promise<Driver> {
   };
 }
 
-const g = globalThis as unknown as { __poise?: Promise<Driver> };
-const driver = () => (g.__poise ??= connect().catch((e) => { g.__poise = undefined; throw e; }));
+const g = globalThis as unknown as { __corgi?: Promise<Driver> };
+const driver = () => (g.__corgi ??= connect().catch((e) => { g.__corgi = undefined; throw e; }));
 export const query: Q = async (s, p) => (await driver()).query(s, p) as any;
 export const tx = async <T>(fn: (q: Q) => Promise<T>): Promise<T> => (await driver()).tx(fn);

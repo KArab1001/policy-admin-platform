@@ -19,7 +19,7 @@ test("every kind of mismatch is caught", () => {
 });
 test("a refunded policy still matches", async () => {
   await s.resetDemo();
-  const amara = (await s.listPolicies()).find((p) => p.business === "Amara Skin Studio")!;
+  const amara = (await s.listPolicies()).find((p) => p.business === "Amara Foods")!;
   await s.cancelPolicy(amara.id, s.today(), "Closing");
   await s.sendRefund(amara.id);
   assert.ok((await moneyCheck()).every((c) => c.problem === null));

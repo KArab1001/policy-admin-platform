@@ -34,3 +34,9 @@
 **28 Dec 2026: Backdating needs a no-loss statement.** Without it, someone could have a fire, then move the start date to before it.
 
 **28 Dec 2026: Moved the screens closer to Corgi's.** My first redesign had its own colours for each portal, so it felt like three products. I followed Corgi's patterns instead: a homepage before sign-up, a sky beside the form, and white cards in the portals. The name, artwork and wording are Poise's own, because I don't have permission to use Corgi's brand.
+
+**28 Dec 2026: Commercial insurance in general, under the Corgi name.** The trial asks for a platform to manage commercial policies, so beauty studios were too narrow. It now sells five covers that most businesses know: property, general liability, commercial auto, workers' compensation and cyber. The Corgi name is for the trial only. Every screen group says it's an unofficial demo, search engines are asked not to list it, and the artwork is still original.
+
+**28 Dec 2026: Brokers can issue without waiting for payment.** The brief says brokers issue policies. Before this, only a customer's payment could start one. Issuing starts cover at once and leaves a bill the customer can see. A past claim still needs an underwriter first.
+
+**28 Dec 2026: Changing an amount closes one cover and opens another.** The old amount is credited and the new one charged for the days left. Every statement line is still an amount, a rate and some days, so a customer can check it.

@@ -4,5 +4,5 @@ import { today } from "@/lib/services";
 export const dynamic = "force-dynamic";
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const d = await changePage((await params).id);
-  return <AddCover policy={d.policy} today={today()} back={d.back} error={(await searchParams).error}  />;
+  return <AddCover policy={d.policy} today={today()} back={d.back} error={(await searchParams).error} covers={d.covers} />;
 }

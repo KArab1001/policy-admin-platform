@@ -8,5 +8,5 @@ export async function changePage(id: string) {
   const back = me.role === "holder" ? "/cover" : `/policies/${id}`;
   if (v.policy.status !== "active") redirect(back);
   const p = v.policy;
-  return { me, v, back, policy: { id, start: p.start_date, rated: rated(p), end: p.end_date, balance: v.balance }, covers: v.coverages.map((c) => ({ id: c.id, name: c.name, product: c.product, annual: c.annual, billed: c.billed, effective_date: c.effective_date })), paid: -v.ledger.filter((l) => l.payment_id).reduce((n, l) => n + l.amount, 0) };
+  return { me, v, back, policy: { id, start: p.start_date, rated: rated(p), end: p.end_date, balance: v.balance }, covers: v.coverages.map((c) => ({ id: c.id, name: c.name, product: c.product, annual: c.annual, billed: c.billed, effective_date: c.effective_date, ended_on: c.ended_on, replaces: c.replaces, insured_value: c.insured_value, rate_bps: c.rate_bps })), paid: -v.ledger.filter((l) => l.payment_id).reduce((n, l) => n + l.amount, 0) };
 }

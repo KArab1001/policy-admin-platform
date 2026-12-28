@@ -6,7 +6,7 @@ import { getBrokerUser, type BrokerUser } from "./sales";
 
 type Stored = { role: "holder"; id: string } | { role: "broker"; id: string } | { role: "admin" };
 export type Me = { role: "holder"; customer: Row } | { role: "broker"; user: BrokerUser } | { role: "admin" };
-const COOKIE = "poise_session";
+const COOKIE = "corgi_session";
 const secret = () => {
   const s = process.env.APP_SECRET || process.env.DATABASE_URL;
   if (!s && process.env.VERCEL) throw new Error("Set APP_SECRET.");

@@ -1,32 +1,41 @@
-// What a customer tells us, and what it costs. Runs in the browser and on the server, so the price beside the form is the price she pays.
+// What a customer tells us, and what it costs. Runs in the browser and on the server, so the price beside the form is the price they pay.
 import { PRODUCTS, annualPremium, type ProductKey } from "./pricing.ts";
 
-export const TRADES = ["Skin and laser studio", "Hair salon", "Nail studio", "Lash and brow studio", "Barber shop"] as const;
+export const COVERS = ["property", "liability", "auto", "workers", "cyber"] as const;
+export type CoverKey = (typeof COVERS)[number];
+/** Each trade, its plural, and the cover it usually needs, so nobody starts from an empty list. */
+const TRADE_INFO: Record<string, [string, CoverKey[]]> = {
+  "Contractor": ["Contractors", ["liability", "auto", "workers"]],
+  "Restaurant": ["Restaurants", ["property", "liability", "workers"]],
+  "Retail shop": ["Retail shops", ["property", "liability"]],
+  "Professional office": ["Professional offices", ["liability", "cyber"]],
+  "Delivery company": ["Delivery companies", ["liability", "auto", "workers"]],
+};
+export const TRADES = Object.keys(TRADE_INFO);
+export const TRADE_PLURALS = Object.values(TRADE_INFO).map(([many]) => many);
+export const suggested = (trade: string): CoverKey[] => TRADE_INFO[trade]?.[1] ?? ["property", "liability"];
 export const STATES = { CA: "California", NY: "New York", TX: "Texas" } as const;
 export const STEPS = ["Started", "Business", "Cover", "Values"] as const;
-export const COVERS = ["studio", "device", "income", "liability", "umbrella"] as const;
-export type CoverKey = (typeof COVERS)[number];
 export type Answers = {
   street?: string; city?: string; state?: string; zip?: string; tenure?: "rent" | "own";
-  covers?: CoverKey[]; property?: number; equipmentName?: string; equipment?: number; income?: number;
+  covers?: CoverKey[]; property?: number; liability?: number; vehicleName?: string; vehicle?: number; payroll?: number; cyber?: number;
   start?: string; sprinklers?: "yes" | "no"; claims?: "yes" | "no";
 };
 export type Line = { product: ProductKey; name: string; insuredValue: number; rateBps: number; annual: number };
 
-export const DEFAULTS = { property: 12_000_000, equipment: 4_000_000, income: 6_000_000 };
-/** What fits each trade, so nobody starts from an empty list. */
-export const suggested = (trade: string): CoverKey[] => (trade === "Skin and laser studio" ? ["studio", "device"] : ["studio", "liability"]);
+export const LIMITS = { liability: [100_000_000, 200_000_000], cyber: [25_000_000, 50_000_000, 100_000_000] } as const;
+export const DEFAULTS = { property: 12_000_000, vehicle: 4_000_000, payroll: 20_000_000, liability: 100_000_000, cyber: 25_000_000 };
 /** No sprinklers means a bigger fire, so the building's contents cost more to insure. */
-export const propertyRate = (a: Answers) => PRODUCTS.studio.rateBps + (a.sprinklers === "no" ? 10 : 0);
-export const allowed = (covers: CoverKey[]) => (covers.includes("liability") ? covers : covers.filter((c) => c !== "umbrella"));
+export const propertyRate = (a: Answers) => PRODUCTS.property.rateBps + (a.sprinklers === "no" ? 10 : 0);
+/** Always in the same order, and only covers we sell. */
+export const allowed = (covers: readonly string[]): CoverKey[] => COVERS.filter((c) => covers.includes(c));
 
 export function linesFor(a: Answers): Line[] {
-  const line = (product: ProductKey, name: string, insuredValue: number, rateBps: number = PRODUCTS[product].rateBps): Line => ({ product, name, insuredValue, rateBps, annual: annualPremium(insuredValue, rateBps) });
-  return allowed(a.covers ?? []).map((c) =>
-    c === "studio" ? line("studio", "Commercial property", a.property ?? 0, propertyRate(a))
-    : c === "device" ? line("device", a.equipmentName?.trim() || "Treatment equipment", a.equipment ?? 0)
-    : c === "income" ? line("income", "Lost income", a.income ?? 0)
-    : c === "liability" ? line("liability", "General liability", 100_000_000)
-    : line("umbrella", "Umbrella", 100_000_000));
+  const amount: Record<CoverKey, number> = { property: a.property ?? 0, liability: a.liability ?? DEFAULTS.liability, auto: a.vehicle ?? 0, workers: a.payroll ?? 0, cyber: a.cyber ?? DEFAULTS.cyber };
+  return allowed(a.covers ?? []).map((product) => {
+    const rateBps = product === "property" ? propertyRate(a) : PRODUCTS[product].rateBps;
+    const name = (product === "auto" && a.vehicleName?.trim()) || PRODUCTS[product].label;
+    return { product, name, insuredValue: amount[product], rateBps, annual: annualPremium(amount[product], rateBps) };
+  });
 }
 export const totalFor = (a: Answers) => linesFor(a).reduce((n, l) => n + l.annual, 0);
