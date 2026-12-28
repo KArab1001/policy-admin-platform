@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PRODUCTS, usd } from "@/lib/pricing";
 import { COVERS, DEFAULTS, TRADES, TRADE_PLURALS, linesFor, suggested, type CoverKey } from "@/lib/quote";
 import { Count } from "./count";
+import { Film } from "./film";
 import { Icon } from "./icons";
 import { Photo, photoFor } from "./photo";
 
@@ -24,7 +25,7 @@ export function Stage() {
       <p>Pick your business. See your price. Be covered today.</p>
       <div className="tabs" role="group" aria-label="Your business">{TRADES.map((t) => <button type="button" key={t} aria-pressed={t === trade} onClick={() => pick(t)}>{t}</button>)}</div>
       <div className="stage">
-        <div className="frames">{TRADES.map((t) => <Photo key={t} name={photoFor(t)} w={1500} h={1000} className={t === trade ? "on" : ""} decorative={t !== trade} />)}</div>
+        <div className="frames">{TRADES.map((t) => <Photo key={t} name={photoFor(t)} w={1500} h={1000} className={t === trade ? "on" : ""} decorative={t !== trade} />)}<Film key={trade} trade={trade} /></div>
         <section className="instant" aria-label="Instant quote">
           <ul>{COVERS.map((c) => { const l = lines.find((x) => x.product === c); return <li key={c}><button type="button" aria-pressed={!!l} onClick={() => flip(c)}><Icon n={c} /><span>{PRODUCTS[c].label}</span><b>{l ? usd(l.annual) : "Add"}</b></button></li>; })}</ul>
           {knob ? (() => { const [label, field, min, max, step] = KNOBS[knob]; return <label className="knob"><span>{label}<b>{usd(amounts[field])}</b></span><input type="range" className="slide" min={min * 100} max={max * 100} step={step * 100} value={amounts[field]} onChange={(e) => setAmounts({ ...amounts, [field]: Number(e.target.value) })} /></label>; })() : <p className="fine">{covers.length ? "Standard limits. You can raise them next." : "Add a cover to see a price."}</p>}
