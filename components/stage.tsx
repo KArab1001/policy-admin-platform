@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PRODUCTS, usd } from "@/lib/pricing";
-import { COVERS, DEFAULTS, TRADES, TRADE_PLURALS, linesFor, suggested, type CoverKey } from "@/lib/quote";
+import { COVERS, DEFAULTS, TRADES, TRADE_PLURALS, linesFor, suggested, tradeFrom, type CoverKey } from "@/lib/quote";
 import { Count } from "./count";
 import { Film } from "./film";
 import { Icon } from "./icons";
@@ -13,17 +13,19 @@ const KNOBS = { workers: ["Yearly payroll", "payroll", 50_000, 500_000, 10_000],
 
 /** Pick a business and the headline, photo and price all follow. Same pricing code as the full quote. */
 export function Stage() {
-  const [trade, setTrade] = useState(TRADES[0]), [touched, setTouched] = useState(false);
+  const [trade, setTrade] = useState(TRADES[0]), [touched, setTouched] = useState(false), [told, setTold] = useState("");
   const [covers, setCovers] = useState<CoverKey[]>(suggested(TRADES[0])), [amounts, setAmounts] = useState(DEFAULTS);
   const lines = linesFor({ covers, ...amounts }), total = lines.reduce((n, l) => n + l.annual, 0);
   const flip = (c: CoverKey) => setCovers((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]));
   const knob = (["workers", "property", "auto"] as const).find((k) => covers.includes(k));
   const pick = (t: string) => { setTrade(t); setCovers(suggested(t)); setAmounts(DEFAULTS); setTouched(true); };
+  const tell = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); const text = String(new FormData(e.currentTarget).get("work")), t = tradeFrom(text); if (t) pick(t); setTold(t ? `Here's a typical price for a ${t.toLowerCase()}.` : "Pick the closest one above."); };
   return (
     <section className="hero">
       <h1>Instant insurance for <span key={touched ? trade : ""}>{touched ? TRADE_PLURALS[TRADES.indexOf(trade)].toLowerCase() : "every business"}</span></h1>
       <p>Pick your business. See your price. Be covered today.</p>
       <div className="tabs" role="group" aria-label="Your business">{TRADES.map((t) => <button type="button" key={t} aria-pressed={t === trade} onClick={() => pick(t)}>{t}</button>)}</div>
+      <form className="tell" onSubmit={tell}><input name="work" required maxLength={80} aria-label="Tell us what you do" placeholder="Or tell us: I'm a plumber" /><button className="btn line">Show my price</button><p role="status">{told}</p></form>
       <div className="stage">
         <div className="frames">{TRADES.map((t) => <Photo key={t} name={photoFor(t)} w={1500} h={1000} className={t === trade ? "on" : ""} decorative={t !== trade} />)}<Film key={trade} trade={trade} /></div>
         <section className="instant" aria-label="Instant quote">

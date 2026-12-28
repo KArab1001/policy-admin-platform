@@ -70,3 +70,15 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: Real photos instead of the 3D set.** The 3D pictures were tidy but looked artificial, and everything was orange. The photos are now of real people at work, chosen for colour, from Pexels (free licence, IDs in `components/photo.tsx`). The interface stays orange, cream and sand, so the photos bring the colour. The people in them aren't customers and nothing says they are.
 
 **28 Dec 2026: The homepage is the product, not a brochure.** Pick a business and the headline, photo and price change. Drag the payroll and the price follows. Drag a start date and see the $28 difference, with the first bill kept. These use the same pricing code as the real quote and the real correction, so a visitor can't see one number here and another at checkout. Nothing plays by itself, everything works by keyboard and touch, and people who ask for less motion get none.
+
+**28 Dec 2026: One place to see who changed what.** Policies and quotes already kept their own history, so Activity reads those instead of keeping a second copy that could disagree. State rules, licenses, AI keys and stopped sales had no history, so they now have one. The database refuses edits to all of it.
+
+**28 Dec 2026: The sale stops where it isn't allowed.** US insurance is approved state by state, and each broker needs their own license. The check runs on the server when a customer picks a state or a cover, and again when a quote is sent, bought or issued, or cover is added. Admin can change the rules, and each stopped sale is recorded. The rules are samples.
+
+**28 Dec 2026: A customer's AI can read and draft, never act.** An assistant can misread a policy or be tricked by something it reads, so a person always sends the claim. The key works for one customer and is shown once.
+
+**28 Dec 2026: "Tell us what you do" instead of a chat box.** A chat on the homepage would compete with the instant quote. One text box does the useful part: type "I'm a plumber" and see a typical price. It matches words, not meaning, and asks people to pick when it isn't sure. The price is a real one for typical amounts, not a low one to draw people in.
+
+**28 Dec 2026: The Corgi name again, with clearer labels.** This is a trial for Corgi, so it carries Corgi's name and orange. The risk I noted before still stands: it could be mistaken for the real site. So "unofficial trial demo" now sits beside the name, the banner stays on every public page, search engines are asked not to list it, and it doesn't use Corgi's logo, mascot or pictures.
+
+**28 Dec 2026: Real photos and things to try on every public page.** Brokers, Insurance and Claims were still grids of white boxes, which looked generated next to the homepage. Each now opens on a real photo, or a clip that freezes, and explains itself through something you can move: a price, a commission, one client's year, a checklist. The numbers follow the same rates as the product.

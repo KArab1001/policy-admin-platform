@@ -2,6 +2,13 @@ export type Row = Record<string, any>;
 export type Q = <T = Row>(sql: string, params?: unknown[]) => Promise<T[]>;
 type Driver = { query: Q; tx: <T>(fn: (q: Q) => Promise<T>) => Promise<T> };
 
+/** Sample rules, made up for the demo. Admin can change them. */
+export const RULES_SQL = `insert into state_rules select s, p, case when s='FL' then 'no' when s='NY' and p='cyber' then 'review' else 'yes' end
+  from unnest(array['CA','NY','TX','FL']) s, unnest(array['property','liability','auto','workers','cyber']) p on conflict do nothing`;
+/** Sample licenses for the sample brokers, added once. */
+export const LICENSES_SQL = `insert into licenses select 'lic_' || u.id || v.state, u.id, v.state, to_char(current_date + v.days, 'YYYY-MM-DD'), to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+  from broker_users u join (values ('dana@bayside.example','CA',276),('dana@bayside.example','TX',276),('dana@bayside.example','NY',-28),('leo@bayside.example','CA',200),('omar@harbor.example','CA',150),('omar@harbor.example','TX',150)) v(email,state,days) on v.email=u.email
+  where not exists (select 1 from licenses)`;
 const SCHEMA = `
 create table if not exists customers (id text primary key, business text not null, owner text not null, email text not null, created_at text not null);
 create table if not exists policies (id text primary key, number text not null unique, customer_id text not null references customers(id),
@@ -36,6 +43,20 @@ create table if not exists checked (entry_id text primary key references ledger(
 create or replace function ledger_is_append_only() returns trigger as $$ begin raise exception 'ledger entries cannot be edited'; end $$ language plpgsql;
 drop trigger if exists ledger_no_update on ledger;
 create trigger ledger_no_update before update on ledger for each row execute function ledger_is_append_only();
+create table if not exists state_rules (state text not null, product text not null, status text not null check (status in ('yes','review','no')), primary key (state, product));
+create table if not exists licenses (id text primary key, user_id text not null references broker_users(id), state text not null, expires_on text not null, created_at text not null, unique (user_id, state));
+create table if not exists audit (seq bigserial primary key, business text, title text not null, detail text not null, actor text not null, created_at text not null);
+create table if not exists ai_keys (id text primary key, customer_id text not null references customers(id), name text not null, hash text not null unique, tail text not null, can_claim boolean not null, created_at text not null, last_used_at text, revoked_at text);
+create table if not exists claim_drafts (id text primary key, customer_id text not null references customers(id), policy_id text not null references policies(id), coverage_id text not null references coverages(id), happened_on text not null, what text not null, estimate integer not null, key_name text not null, status text not null, created_at text not null);
+create or replace function history_is_append_only() returns trigger as $$ begin raise exception 'history cannot be edited'; end $$ language plpgsql;
+drop trigger if exists events_no_update on events;
+create trigger events_no_update before update on events for each row execute function history_is_append_only();
+drop trigger if exists quote_events_no_update on quote_events;
+create trigger quote_events_no_update before update on quote_events for each row execute function history_is_append_only();
+drop trigger if exists audit_no_change on audit;
+create trigger audit_no_change before update or delete on audit for each row execute function history_is_append_only();
+${RULES_SQL};
+${LICENSES_SQL};
 `;
 
 async function connect(): Promise<Driver> {

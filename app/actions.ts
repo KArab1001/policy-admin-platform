@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import * as s from "@/lib/services";
 import * as v from "@/lib/sales";
+import * as ai from "@/lib/ai";
+import { setLicense, setRule } from "@/lib/market";
 import { query } from "@/lib/db";
 import { actor, canChange, canSee, clearSession, getMe, home, requireAdmin, requireBroker, requireHolder, requireMe, setSession, type Me } from "@/lib/session";
 import type { ProductKey } from "@/lib/pricing";
@@ -41,6 +43,8 @@ async function quoteFor(id: string, change = false) {
   if (!x || !canSee(me, { id: x.customer_id, broker_id: x.broker_id, agent_id: x.agent_id }) || (change && !canChange(me))) redirect(home(me));
   return { me, x };
 }
+/** A broker needs their own license. Customers and staff don't. */
+const seller = (me: Me) => (me.role === "broker" ? me.user : undefined);
 const policyHome = (me: Me, id: string) => (me.role === "holder" ? "/cover" : `/policies/${id}`);
 
 /** Demo sign-in: no password, because every account here is fictional. */
@@ -92,12 +96,12 @@ export async function buy(f: FormData) {
 export async function issue(f: FormData) {
   const id = str(f, "quoteId"), { me } = await quoteFor(id, true);
   if (me.role === "holder") redirect(home(me));
-  await run(`/quote/${id}?step=4`, async () => ({ to: `/policies/${await v.buyQuote(id, actor(me), true)}`, ok: "Policy issued. The customer can see it and pay the premium." }));
+  await run(`/quote/${id}?step=4`, async () => ({ to: `/policies/${await v.buyQuote(id, actor(me), true, seller(me))}`, ok: "Policy issued. The customer can see it and pay the premium." }));
 }
 export async function sendQuote(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id, true);
   const back = me.role === "admin" ? `/admin/customers/${x.customer_id}` : `/broker/clients/${x.customer_id}`;
-  await run(back, async () => { await v.sendQuote(id, actor(me)); return { to: back, ok: `Quote ${x.number} sent to ${x.owner}.` }; });
+  await run(back, async () => { await v.sendQuote(id, actor(me), seller(me)); return { to: back, ok: `Quote ${x.number} sent to ${x.owner}.` }; });
 }
 export async function nudge(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id, true);
@@ -131,7 +135,7 @@ export async function changeStart(f: FormData) {
 export async function addCover(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
   await run(`/policies/${id}/add`, async () => {
-    await s.addCoverage(id, { product: str(f, "product") as ProductKey, name: str(f, "name"), insuredValue: cents(f, "value"), from: str(f, "from") }, actor(me));
+    await s.addCoverage(id, { product: str(f, "product") as ProductKey, name: str(f, "name"), insuredValue: cents(f, "value"), from: str(f, "from") }, actor(me), seller(me));
     return { to: policyHome(me, id), ok: "The new cover is on the policy." };
   });
 }
@@ -206,4 +210,35 @@ export async function brokerQuoteDone(f: FormData) {
   await requireBroker();
   const { x } = await quoteFor(str(f, "quoteId"));
   redirect(`/broker/clients/${x.customer_id}`);
+}
+export async function saveRule(f: FormData) {
+  await requireAdmin();
+  await run("/admin/compliance", async () => { await setRule(str(f, "state"), str(f, "product"), str(f, "status")); return { to: "/admin/compliance", ok: "Rule saved." }; });
+}
+export async function saveLicense(f: FormData) {
+  await requireAdmin();
+  await run("/admin/compliance", async () => { await setLicense(str(f, "userId"), str(f, "state"), str(f, "expires")); return { to: "/admin/compliance", ok: "License saved." }; });
+}
+export async function makeKey(_: { key?: string; error?: string }, f: FormData): Promise<{ key?: string; error?: string }> {
+  const me = await requireHolder();
+  try {
+    const key = await ai.makeKey(me.customer, str(f, "name"), f.get("claims") === "on");
+    revalidatePath("/cover/ai");
+    return { key };
+  } catch (e) {
+    if (!(e instanceof s.UserError)) console.error(e);
+    return { error: e instanceof s.UserError ? e.message : "Something went wrong. Please try again." };
+  }
+}
+export async function dropKey(f: FormData) {
+  const me = await requireHolder();
+  await run("/cover/ai", async () => { await ai.dropKey(me.customer, str(f, "keyId")); return { to: "/cover/ai", ok: "Switched off. It stops working now." }; });
+}
+export async function sendDraft(f: FormData) {
+  const me = await requireHolder(), id = str(f, "draftId");
+  await run("/cover/claims", async () => {
+    if (f.get("do") === "remove") { await ai.dropDraft(me.customer.id, id); return { to: "/cover/claims", ok: "Draft removed. Nothing was sent." }; }
+    s.must(f.get("checked") === "on", "Read it, then tick the box to say it's right.");
+    return { to: "/cover/claims", ok: `We have your claim, ${await ai.sendDraft(me.customer.id, id, { coverageId: str(f, "coverageId"), on: str(f, "on"), what: str(f, "what"), estimate: cents(f, "estimate") })}.` };
+  });
 }

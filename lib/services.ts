@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { query, tx, type Q, type Row } from "./db.ts";
+import { mustBeAllowed, stateOf, type Seller } from "./market.ts";
 import { log, notify, stripe } from "./integrations.ts";
 import { PRODUCTS, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, termEnd, type Calc, type ProductKey } from "./pricing.ts";
 
@@ -75,11 +76,13 @@ export async function issuePolicy(i: { business: string; owner: string; email: s
   return policy.id;
 }
 
-export async function addCoverage(policyId: string, i: { product: ProductKey; name: string; insuredValue: number; from: string }, actor = "Broker") {
+export async function addCoverage(policyId: string, i: { product: ProductKey; name: string; insuredValue: number; from: string }, actor = "Broker", seller?: Seller) {
   must(isProduct(i.product), "Choose one of the five kinds of cover.");
   must(i.product !== "auto" || i.name.trim(), "Name the vehicle, so it's clear on the policy.");
   i = { ...i, name: i.product === "auto" ? i.name : PRODUCTS[i.product].label };
   checkValue(i.insuredValue);
+  const [who] = await query("select c.business, c.address from customers c join policies p on p.customer_id=c.id where p.id=$1", [policyId]);
+  await mustBeAllowed(stateOf(who?.address), [i.product], { business: who?.business, actor, seller });
   const calc = await tx(async (q) => {
     const p = await lockPolicy(q, policyId);
     must(p.status === "active", "This policy is cancelled, so cover can't be added.");
@@ -236,7 +239,7 @@ export async function settle(paymentId: string, status: "succeeded" | "failed" |
       await post(q, { policyId: p.policy_id, type: p.direction, amount: out ? p.amount : -p.amount, title: out ? "Refund sent" : "Payment received", paymentId, actor: p.provider === "stripe" ? "Stripe" : "Simulated" });
       await event(q, p.policy_id, out ? "Refund sent" : "Payment received", money(p.amount), p.provider === "stripe" ? "Stripe" : "Simulated");
       if (!out && policy.status === "pending") {
-        await activate(q, policy, "Poise", "Paid, now a policy");
+        await activate(q, policy, "Corgi", "Paid, now a policy");
       }
     } else if (status === "failed") {
       await event(q, p.policy_id, out ? "Refund failed" : "Payment failed", `${money(p.amount)}. Nothing was ${out ? "sent" : "taken"}.`, p.provider === "stripe" ? "Stripe" : "Simulated");
@@ -301,7 +304,7 @@ export async function startPayment(policyId: string, origin: string, cancelPath 
   try {
     const session = await s.checkout.sessions.create({
       mode: "payment",
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: pay.amount, product_data: { name: `Poise trial demo policy ${pay.number}` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: pay.amount, product_data: { name: `Corgi trial demo policy ${pay.number}` } } }],
       metadata: { payment_id: pay.pid },
       payment_intent_data: { metadata: { payment_id: pay.pid } },
       success_url: `${origin}/pay/return?p=${pay.pid}`,
@@ -409,7 +412,7 @@ export async function resetDemo(onlyIfEmpty = false) {
   await tx(async (q) => {
     if (process.env.DATABASE_URL) await q("select pg_advisory_xact_lock(727402)");
     if (onlyIfEmpty && (await q("select 1 from customers limit 1")).length) return;
-    for (const t of ["checked", "claims", "quote_events", "quotes", "payment_entries", "ledger", "payments", "events", "coverages", "policies", "customers", "broker_users", "brokers"]) await q(`delete from ${t}`);
+    for (const t of ["licenses", "claim_drafts", "ai_keys", "checked", "claims", "quote_events", "quotes", "payment_entries", "ledger", "payments", "events", "coverages", "policies", "customers", "broker_users", "brokers"]) await q(`delete from ${t}`);
     const t0 = today(), at = (n: number, h = 10) => `${addDays(t0, -n)}T${String(h).padStart(2, "0")}:00:00.000Z`;
     const paid = (policyId: string, amount: number, when: string) => seedPaid(q, policyId, amount, when);
     const amara = await insertPolicy(q, { business: "Amara Foods", owner: "Amara Bello", email: "amara@example.com", start: addDays(t0, -60), insuredValue: 12_000_000 }, at(60, 9));

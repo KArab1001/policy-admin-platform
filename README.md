@@ -1,4 +1,4 @@
-# Poise: policy administration
+# Corgi: policy administration (unofficial work trial demo)
 
 A platform for managing commercial insurance policies, from first quote to final refund. Track 1, Policy administration, for the Corgi work trial.
 
@@ -24,9 +24,9 @@ All rates are assumptions. One policy can hold any mix of them, and more than on
 
 | Who | How | What they do |
 |---|---|---|
-| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get an instant quote, buy, correct a date, add, change or remove cover, claim, cancel |
-| Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission |
-| Admin | **Log in**, then **Admin** | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
+| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get an instant quote, buy, correct a date, add, change or remove cover, claim, cancel, connect their own AI |
+| Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission, check if they can sell in a state |
+| Admin | **Log in**, then **Admin** | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe, see who changed what, set where you can sell |
 
 The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
 
@@ -68,6 +68,12 @@ Example: property for $120,000 and a van worth $40,000 cost $1,440 + $1,460 = $2
 - A past claim sends the quote to an underwriter before it can be bought.
 - A policy can start up to 30 days earlier than it was sold for. Moving a date into the past needs a no-loss statement, and admin sees it.
 - A claim must fall inside the dates of that cover.
+- A sale stops if the state hasn't approved the insurer or the cover, or if the broker has no valid license there. The state rules are made up.
+- Policy, quote and admin history can't be edited. The database refuses it.
+
+## A customer's own AI
+
+**Your AI** in the customer portal makes a key for an assistant that supports MCP, at `/api/mcp`. It can read that customer's policy, bill and claims. If they allow it, it can also draft a claim, which waits on their **Claims** page until they check it and send it. It can't send, pay, change or cancel. We keep only a fingerprint of the key, and switching it off works at once.
 
 ## Integrations
 
@@ -81,7 +87,7 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 ## Left out on purpose
 
 - Passwords, renewing online, paying claims, inviting broker staff, and paying out commission.
-- Taxes, state-by-state rules and the standard ACORD certificate.
+- Taxes, real state rules and the standard ACORD certificate.
 - Stripe webhooks are built but not switched on. Payments are confirmed when the customer returns or opens their account.
 - If Stripe reverses a refund after it succeeded, someone needs to check it by hand.
 

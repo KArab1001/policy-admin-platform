@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { Icon } from "@/components/icons";
-import { Lead, Site } from "@/components/site";
-import { PRODUCTS, usd } from "@/lib/pricing";
+import { Finale, Lead, Site } from "@/components/site";
+import { CoverRow } from "@/components/try";
+import { PRODUCTS } from "@/lib/pricing";
 import { COVERS, TRADES, suggested, type CoverKey } from "@/lib/quote";
-export const metadata = { title: "Business insurance: Poise (trial demo)" };
+export const metadata = { title: "Business insurance: Corgi (unofficial trial demo)" };
 
-const ABOUT: Record<CoverKey, { pays: string; not: string; unit: number; per: string }> = {
-  property: { pays: "Fire, smoke, theft, burst pipes.", not: "Floods and earthquakes.", unit: 100_000, per: "to replace what's inside" },
-  liability: { pays: "Someone's hurt, or their property is damaged.", not: "Injuries to your own staff.", unit: 1_000_000, per: "of limit" },
-  auto: { pays: "Crashes, theft and damage.", not: "Vehicles you haven't listed.", unit: 40_000, per: "of vehicle value" },
-  workers: { pays: "Medical bills and lost wages.", not: "Injuries outside work.", unit: 100_000, per: "of yearly payroll" },
-  cyber: { pays: "Recovery after a hack or data leak.", not: "Worn-out computers.", unit: 250_000, per: "of limit" },
+const ABOUT: Record<CoverKey, { pays: string; not: string; start: number; min: number; max: number; step: number }> = {
+  property: { pays: "fire, smoke, theft and burst pipes.", not: "floods and earthquakes.", start: 100_000, min: 20_000, max: 500_000, step: 10_000 },
+  liability: { pays: "a customer getting hurt, or damage to their things.", not: "injuries to your own staff.", start: 1_000_000, min: 1_000_000, max: 5_000_000, step: 1_000_000 },
+  auto: { pays: "crashes, theft and damage.", not: "vehicles you haven't listed.", start: 40_000, min: 5_000, max: 150_000, step: 5_000 },
+  workers: { pays: "medical bills and lost wages.", not: "injuries outside work.", start: 100_000, min: 20_000, max: 1_000_000, step: 20_000 },
+  cyber: { pays: "getting back on your feet after a hack or data leak.", not: "worn-out computers.", start: 250_000, min: 250_000, max: 1_000_000, step: 250_000 },
 };
 const FAQ = [
   ["Which cover do I need?", "Tell us what you do. We tick the usual ones, and you can change them."],
@@ -21,12 +21,10 @@ const FAQ = [
 ];
 export default function Insurance() {
   return <Site>
-    <Lead title="Five kinds of cover" more="on one policy"><div className="acts"><Link className="btn" href="/get-started">Get an instant quote</Link><Link className="btn line" href="/brokers">I'm a broker</Link></div></Lead>
-    <section className="band flush"><ul className="catalog">{COVERS.map((k) => { const x = ABOUT[k]; return <li key={k} id={k}><Icon n={k} /><h2>{PRODUCTS[k].label}</h2>
-      <dl><div><dt>Pays for</dt><dd>{x.pays}</dd></div><div><dt>Doesn't pay for</dt><dd>{x.not}</dd></div></dl>
-      <p><b>{usd((x.unit * 100 * PRODUCTS[k].rateBps) / 10_000)} a year</b><small>for {usd(x.unit * 100)} {x.per}</small></p></li>; })}</ul></section>
-    <section className="tan"><div className="band"><h2>What each business usually picks</h2><ul className="trades">{TRADES.map((t) => <li key={t}><b>{t}</b>{suggested(t).map((k) => <span key={k}>{PRODUCTS[k].label}</span>)}</li>)}</ul></div></section>
+    <Lead title="Five kinds of cover on one policy" photo="Retail shop" film><div className="acts"><Link className="btn" href="/get-started">Get an instant quote</Link><Link className="btn line" href="/brokers">I'm a broker</Link></div></Lead>
+    <section className="band"><ul className="coverrows">{COVERS.map((k) => <CoverRow key={k} k={k} {...ABOUT[k]} />)}</ul></section>
+    <section className="tan"><div className="band"><h2>What each business usually picks</h2><ul className="trades">{TRADES.map((t) => <li key={t}><Link href={`/get-started?trade=${encodeURIComponent(t)}`}><b>{t}</b><span>{suggested(t).map((k) => PRODUCTS[k].label).join(", ")}</span></Link></li>)}</ul></div></section>
     <section className="band"><h2>Common questions</h2><div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
-    <section className="finale"><h2>Get a price for your business</h2><div className="acts"><Link className="btn" href="/get-started">Get an instant quote</Link></div></section>
+    <Finale title="Get a price for your business" text="3 steps. No card until you buy." photo="vendor"><Link className="btn" href="/get-started">Get an instant quote</Link></Finale>
   </Site>;
 }
