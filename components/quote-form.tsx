@@ -31,13 +31,14 @@ export function StartForm({ broker, error }: { broker?: boolean; error?: string 
       slip={<Panel business={business} a={{}} step={0} note={broker ? "Your client sees the same thing you do." : "It fills in here as you answer, so you always know what you're buying."} />}>
         <form action={start} className="ask">
           {broker && <input type="hidden" name="by" value="broker" />}
-          <div><h1>{broker ? "Who is it for?" : "Let's insure your business"}</h1><p className="sub">{broker ? "We'll link them to you, so the commission is yours." : "3 short steps, then your price. No call, and no card until you decide to buy."}</p></div>
+          <div><h1>{broker ? "Who is it for?" : "Let's insure your business"}</h1><p className="sub">{broker ? "We'll link them to you, so the commission is yours." : "3 short steps, about 3 minutes. No call, and no card until you decide to buy."}</p></div>
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>What does {broker ? "their" : "your"} business mainly do?<select name="trade" required defaultValue=""><option value="" disabled>Choose one</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label>
           <label>Business name<input name="business" required maxLength={80} autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} /></label>
           <label>{broker ? "Owner's name" : "Your name"}<input name="owner" required maxLength={80} autoComplete="name" /></label>
           <label>{broker ? "Owner's email" : "Work email"}<input name="email" type="email" required maxLength={120} autoComplete="email" /><small>{broker ? "They'll use this to sign in and pay." : "We save your answers to this email, so you can stop and come back."}</small></label>
           <Go>{broker ? "Start their quote" : "Start my quote"}</Go>
+          {!broker && <p className="sub">Already have an account? <Link href="/signin">Sign in</Link></p>}
           {!broker && <p className="fine">Built for the Corgi work trial. An unofficial demo, not a Corgi product or real insurance. Use a made-up email like you@example.com.</p>}
         </form>
     </Flow>

@@ -28,6 +28,8 @@ All rates are assumptions. One policy can hold any mix of them, and more than on
 | Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission |
 | Admin | **Log in**, then **Admin** | See where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe |
 
+The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
+
 There are no passwords, because every account is fictional. What each account can see is still checked on the server.
 
 ## Try the test scenario
@@ -37,7 +39,7 @@ There are no passwords, because every account is fictional. What each account ca
 3. The price changes as you click. Add the reason, confirm there were no losses, and save.
 4. The first charge stays. The correction is a new line under it, with its own receipt. **Billing** shows both.
 
-To see it from the broker's side, log in as **Dana Ruiz**, choose **New quote**, answer the 3 steps and choose **Issue policy**. Then use **Change or remove cover**, **Add cover** and **Cancel** on the policy.
+To see it from the broker's side, log in as **Dana Ruiz**, choose **New quote**, answer the 3 steps and choose **Issue policy**. Then use **Change or remove cover**, **Add cover** and **Cancel** on the policy. **Email a payment link** sends the bill, and **Certificate** can carry a landlord's or lender's name.
 
 You can also buy a new policy, then move the start of the whole policy. Pay with Stripe's test card, 4242 4242 4242 4242.
 

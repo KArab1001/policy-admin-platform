@@ -146,6 +146,11 @@ export async function cancel(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
   await run(`/policies/${id}/cancel`, async () => { await s.cancelPolicy(id, str(f, "on"), str(f, "reason"), actor(me)); return { to: policyHome(me, id), ok: "Policy cancelled." }; });
 }
+export async function sendBill(f: FormData) {
+  const id = str(f, "policyId"), me = await policyFor(id);
+  if (me.role === "holder") redirect(home(me));
+  await run(`/policies/${id}`, async () => { await s.sendBill(id, actor(me), `${await origin()}/signin`); return { to: `/policies/${id}`, ok: "Payment link sent to the customer." }; });
+}
 export async function refund(f: FormData) {
   await requireAdmin();
   const id = str(f, "policyId");

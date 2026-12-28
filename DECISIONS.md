@@ -40,3 +40,5 @@
 **28 Dec 2026: Brokers can issue without waiting for payment.** The brief says brokers issue policies. Before this, only a customer's payment could start one. Issuing starts cover at once and leaves a bill the customer can see. A past claim still needs an underwriter first.
 
 **28 Dec 2026: Changing an amount closes one cover and opens another.** The old amount is credited and the new one charged for the days left. Every statement line is still an amount, a rate and some days, so a customer can check it.
+
+**28 Dec 2026: Followed Corgi's public journey, step by step.** I captured every page in Corgi's sitemaps and compared the two journeys. Five steps were missing here: a page that explains each cover, a page for brokers, claims help before sign-in, a payment link the broker can send, and a certificate with the holder's name. All five are now in. I used their page order, layout, type and orange, but not their logo, mascot, pictures or wording.

@@ -105,3 +105,10 @@ test("cover can be added and removed, but never the last one", async () => {
   await assert.rejects(s.changeCover(pid, (await live())[0].id, { from: t, reason: "x" }), /cancel the policy instead/);
   await assert.rejects(s.changeCover(pid, (await live())[0].id, { from: addDays(t, -1), insuredValue: 1_000_000, reason: "x" }), /can start between/);
 });
+test("a payment link can only be sent while something is owed", async () => {
+  const pid = await amara();
+  await assert.rejects(s.sendBill(pid, "Dana Ruiz", "/signin"), /nothing to pay/);
+  await s.addCoverage(pid, { product: "cyber", name: "", insuredValue: 25_000_000, from: s.today() });
+  await s.sendBill(pid, "Dana Ruiz", "/signin");
+  assert.equal((await s.getPolicy(pid))!.events[0].title, "Payment link sent");
+});

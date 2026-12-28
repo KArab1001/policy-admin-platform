@@ -317,6 +317,14 @@ export async function startPayment(policyId: string, origin: string, cancelPath 
   }
 }
 
+/** Emails the customer what they owe and why, with a link to pay it. */
+export async function sendBill(policyId: string, actor: string, link: string) {
+  const v = await getPolicy(policyId);
+  must(v && v.balance > 0, "There's nothing to pay on this policy.");
+  await tx((q) => event(q, policyId, "Payment link sent", `${money(v.balance)}, to ${v.policy.owner}.`, actor));
+  await notify(policyId, `${money(v.balance)} is due for ${v.policy.business}`, `Hi ${v.policy.owner}, ${money(v.balance)} is due on policy ${v.policy.number}. See what it's for and pay it here: ${link}`);
+}
+
 export async function sendRefund(policyId: string) {
   const refunds = await tx(async (q) => {
     await lockPolicy(q, policyId);
@@ -366,7 +374,7 @@ export async function getPolicy(policyId: string) {
   const [policy] = await query("select p.*, c.business, c.owner, c.email, c.address, c.broker_id, c.agent_id from policies p join customers c on c.id=p.customer_id where p.id=$1", [policyId]);
   if (!policy) return null;
   const [coverages, ledger, payments, links, events] = await Promise.all([
-    query("select * from coverages where policy_id=$1 order by (product<>'property'), created_at, id", [policyId]),
+    query("select * from coverages where policy_id=$1 order by array_position(array['property','liability','auto','workers','cyber'], product), created_at, id", [policyId]),
     query<Entry>("select * from ledger where policy_id=$1 order by seq", [policyId]),
     query<Payment>("select * from payments where policy_id=$1 order by created_at", [policyId]),
     query("select pe.* from payment_entries pe join payments p on p.id=pe.payment_id where p.policy_id=$1", [policyId]),

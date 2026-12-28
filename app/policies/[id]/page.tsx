@@ -4,7 +4,7 @@ import { Head, Portal } from "@/components/portal";
 import { Due, History, Payments, Timeline, WhyDue } from "@/components/policy-parts";
 import { Statement } from "@/components/statement";
 import { Go } from "@/components/ui";
-import { refund } from "@/app/actions";
+import { refund, sendBill } from "@/app/actions";
 import { canChange, canSee, home, requireMe } from "@/lib/session";
 import { getPolicy, syncPending, today } from "@/lib/services";
 import { niceDate } from "@/lib/pricing";
@@ -20,6 +20,7 @@ export default async function Policy({ params, searchParams }: { params: Promise
   return <Portal me={me} at={home(me)} notice={await searchParams}>
     <Link className="up" href={me.role === "broker" ? `/broker/clients/${p.customer_id}` : `/admin/customers/${p.customer_id}`}>{p.business}</Link>
     <Head title={`Policy ${p.number}`} sub={`${p.owner}, ${active ? `${niceDate(p.start_date)} to ${niceDate(p.end_date)}` : `ended ${niceDate(p.cancelled_on ?? p.end_date)}`}`}><Due cents={v.balance} />
+      {v.balance > 0 && canChange(me) && <form action={sendBill}><input type="hidden" name="policyId" value={id} /><Go>Email a payment link</Go></form>}
       {v.balance < 0 && me.role === "admin" && <form action={refund}><input type="hidden" name="policyId" value={id} /><Go disabled={waiting}>{waiting ? "Refund on its way" : "Send refund"}</Go></form>}</Head>
     <WhyDue v={v} />
     <section><h2>What's covered, and when</h2><Timeline v={v} today={today()} /></section>

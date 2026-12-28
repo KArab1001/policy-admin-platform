@@ -5,7 +5,7 @@ import { ensureSample } from "@/lib/sales";
 import { query } from "@/lib/db";
 export const dynamic = "force-dynamic";
 const TEXT = {
-  customer: ["Sign in", "See your cover, and understand every charge, payment and refund."],
+  customer: ["Welcome back", "See your cover, and understand every charge, payment and refund."],
   broker: ["Broker portal", "Issue policies, change cover during the year, or cancel it."],
   admin: ["Admin portal", "See who's buying, and where you lose the rest."],
 };
@@ -18,7 +18,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   return (
     <div className="gate">
       <header className="top"><Link href="/" className="brand">Corgi</Link><nav className="pills" aria-label="Account">{as !== "customer" && <Link href="/signin">Customers</Link>}{!broker && <Link href="/signin?as=broker">For brokers</Link>}{as !== "admin" && <Link href="/signin?as=admin">Admin</Link>}</nav></header>
-      <main><div className="door"><div><h1>{TEXT[as][0]}</h1><p className="sub">{TEXT[as][1]}</p></div>
+      <main><div className="door"><div><h1>{TEXT[as][0]}</h1><p className="sub">{TEXT[as][1]}</p>{as === "customer" && <p className="sub">Are you a broker? <Link href="/signin?as=broker">Yes, I'm a broker</Link></p>}{broker && <p className="sub">Not a broker here yet? <Link href="/brokers">See how it works</Link></p>}</div>
         {error && <p className="note bad" role="alert">{error}</p>}
         {as === "admin" ? <form action={signIn} className="stack"><input type="hidden" name="as" value="admin" /><Go>Open the admin portal</Go></form> : <>
           <form action={signIn} className="stack"><input type="hidden" name="as" value={as} /><label>Email<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><Go>Continue with email</Go></form>
