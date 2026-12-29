@@ -34,6 +34,7 @@ export const GUIDES: Record<string, Guide> = {
     ["Vehicles", "Auto ID cards are proof of insurance to keep in each covered vehicle. They appear when the policy includes commercial auto."]], go: ["Documents", "/cover/documents"] },
   "quote-for-a-client": { title: "Quote and issue", for: "brokers", intro: "Start from a client.", steps: [
     ["Start with the client", "Open an existing client and select Quote, or select Add to enter a new client."],
+    ["Or invite the client", "Select Invite and the client completes the quote from a link. They stay on your client list."],
     ["Complete the quote", "Coverage, limits and term. The premium and commission show at the end."],
     ["Send or issue", "Email the quote for the client to buy, or issue it once they accept the terms."],
     ["Assistants", "Can prepare quotes. An agent or owner has to issue them."]], go: ["Clients", "/broker"], more: ["change-for-a-client", "stopped-sale"] },

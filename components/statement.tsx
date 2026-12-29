@@ -14,6 +14,7 @@ export function Statement({ open: due = [], ledger, payments, links, products, p
   let run = 0;
   return (
     <>
+      <div className="cols4" aria-hidden="true"><span>Date</span><span>Description</span><span>Amount</span><span>Balance</span></div>
       <ol className="statement">
         {ledger.map((e) => {
           run += e.amount;
@@ -22,7 +23,7 @@ export function Statement({ open: due = [], ledger, payments, links, products, p
               <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. ${look(e)}`}>
                 <time>{niceDate(e.created_at)}</time>
                 <span className="what"><b>{e.title}{due.includes(e.id) && <i className="tag pending">Unpaid</i>}</b><small>{plain(e)}</small><u>{look(e)}</u></span>
-                <span className={`amt ${e.amount < 0 ? "minus" : ""}`}><small>{verb(e)}</small>{money(Math.abs(e.amount))}<small>{owed(run)}</small></span>
+                <span className="amt">{money(Math.abs(e.amount))}<small>{verb(e)}</small></span><span className="bal">{run < 0 ? owed(run) : <><span className="word">Balance </span>{money(run)}</>}</span>
               </button>
             </li>
           );

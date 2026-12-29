@@ -18,7 +18,7 @@ export default async function Broker({ searchParams }: { searchParams: Promise<a
   };
   const kind = Object.hasOwn(KINDS, sp.show) ? (sp.show as string) : "all", shown = list.filter(KINDS[kind][1]).filter((c) => !find || `${c.business} ${c.owner} ${c.email}`.toLowerCase().includes(find.toLowerCase()));
   return <Portal me={me} at="/broker" notice={sp}>
-    <Head title="Clients" sub={own ? `${u.broker}, assigned to you` : u.broker}><Link className="btn" href="/broker/new">Add</Link></Head>
+    <Head title="Clients" sub={own ? `${u.broker}, assigned to you` : u.broker}><Link className="btn line" href="/broker/invite">Invite</Link><Link className="btn" href="/broker/new">Add</Link></Head>
     <section><div className="bar"><Pick name="show" label="Status" value={kind} options={Object.entries(KINDS).map(([k, [label, test]]) => [k, `${label} (${list.filter(test).length})`])} keep={{ find }} />
       <form className="find" role="search"><input type="hidden" name="show" value={kind} /><input name="find" defaultValue={find} maxLength={80} aria-label="Find a client" placeholder="Name or email" /><button className="btn line">Find</button></form></div>
       <Table empty={find ? "No clients match." : "No clients here."} cols={[["Client"], ["Contact"], ...(own ? [] : [["Agent"] as [string]]), ["Status"], ["Renewal"], ["Annual premium", "r"]]} rows={shown.map((c) => {

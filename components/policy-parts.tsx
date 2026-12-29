@@ -23,11 +23,11 @@ export function Coverages({ v }: { v: Full }) {
 }
 
 const STATUS: Record<string, string> = { pending: "Pending", succeeded: "Successful", failed: "Failed", expired: "Not completed" };
-export const Payments = ({ list }: { list: Payment[] }) => list.length === 0 ? <p className="sub">No payments yet.</p> : (
-  <ul className="rows">{list.map((x) => <li key={x.id}><span><b>{x.direction === "refund" ? "Refund" : "Payment"} {money(x.amount)}</b><small>{niceDate(x.created_at)}, {x.provider === "stripe" ? "Stripe test mode" : "simulated"}</small></span><span className={`tag ${x.status}`}>{STATUS[x.status]}</span></li>)}</ul>);
+export const Payments = ({ list }: { list: Payment[] }) => list.length === 0 ? <p className="empty">No payments yet.</p> : (
+  <Table empty="" cols={[["Type"], ["Date"], ["Processor"], ["Amount", "r"], ["Status"]]} rows={list.map((x) => [x.direction === "refund" ? "Refund" : "Payment", niceDate(x.created_at), x.provider === "stripe" ? "Stripe test mode" : "Simulated", money(x.amount), <span key="s" className={`tag ${x.status}`}>{STATUS[x.status]}</span>])} />);
 /** What changed on the policy. Payments and refunds are in the statement, so they aren't listed twice. */
 const CASH = ["Payment received", "Refund sent"];
-export const History = ({ events }: { events: Full["events"] }) => <ul className="rows">{events.filter((x) => !CASH.includes(x.title)).map((x) => <li key={x.seq}><span><b>{x.title}</b><small>{x.detail}</small></span><small className="when">{niceDate(x.created_at)}<br />{x.actor}</small></li>)}</ul>;
+export const History = ({ events }: { events: Full["events"] }) => <Table empty="No changes yet." cols={[["Change"], ["Detail", "detail"], ["User"], ["Date"]]} rows={events.filter((x) => !CASH.includes(x.title)).map((x) => [x.title, x.detail, x.actor, niceDate(x.created_at)])} />;
 export function Due({ cents }: { cents: number }) {
   return <p className={`due ${cents > 0 ? "owes" : cents < 0 ? "back" : ""}`}><small>{cents > 0 ? "Balance due" : cents < 0 ? "Refund due" : "No balance due"}</small>{cents !== 0 && <b>{money(Math.abs(cents))}</b>}</p>;
 }
