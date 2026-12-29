@@ -240,3 +240,10 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - `/api/find` returns only what the person asking can already open.
 - Billing opens with the whole statement as one sum. Documents are shown as plain sheets with the customer's details on them. A claim starts by picking a picture of what was affected, and nothing is picked in advance.
 - The horizon picture is taken from the last frame of the homepage film.
+
+**29 Dec 2026: A new opening, in the same film as the rest.** The handwritten headline looked drawn next to the calculated sky further down the page, as if two different people had made them.
+- The opening now uses the same 3D rocket, smoke, clouds and calculated air as "Coverage for every stage", in full daylight. Lower down the page it is dawn, then orbit, so the page is one flight.
+- The headline is set in the site's own typeface. It lights in Corgi orange as the rocket goes by and cools to white. Solid 3D letters were tried and looked like WordArt.
+- The rocket no longer loops. It flies in once, turns to show "insurance", and holds.
+- It is mounted in a white border, and the pages behind it went from cream to near white.
+- The sky above the application is the same daylight.
