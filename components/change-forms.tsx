@@ -111,7 +111,7 @@ export function Cancel({ policy, covers, today, back, error }: { policy: Pol; co
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>Cancellation date<input name="on" type="date" required min={policy.start} max={addDays(policy.end, -1)} value={on} onChange={(e) => setOn(e.target.value)} /></label>
           <label>Reason<input name="reason" required maxLength={200} placeholder="Business closed" /></label>
-          <div><h2 className="small">After cancellation</h2><dl className="after"><div><dt>Coverage</dt><dd>Ends {ok ? niceDate(on) : "on the cancellation date"}. Later losses aren't covered.</dd></div><div><dt>Refund</dt><dd>{after < 0 ? `${money(-after)} is returned to the original payment method.` : "No refund is due."}</dd></div><div><dt>Certificates</dt><dd>Certificates already issued show the policy as canceled.</dd></div><div><dt>Reinstatement</dt><dd>Not available. Coverage requires a new policy.</dd></div></dl></div>
+          <div><h2 className="small">After cancellation</h2><dl className="after"><div><dt>Coverage</dt><dd>Ends {ok ? niceDate(on) : "on the cancellation date"}. Later losses aren't covered.</dd></div><div><dt>Refund</dt><dd>{after < 0 ? "Returned to the original payment method after review." : "No refund is due."}</dd></div><div><dt>Certificates</dt><dd>Certificates already issued show the policy as canceled.</dd></div><div><dt>Reinstatement</dt><dd>Not available. Coverage requires a new policy.</dd></div></dl></div>
           <Go disabled={!ok}>Confirm</Go></form>
     </Flow>
   );

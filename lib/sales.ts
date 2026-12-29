@@ -303,11 +303,20 @@ async function ensureBook() {
       await seedPaid(q, policy.id, total, at(days));
       const [c] = await q("update customers set broker_id=$1, agent_id=$2, trade=$4, address='22 Alder Avenue, Oakland, CA 94610' where email=$3 returning id", [broker, agent, email, trade]);
       await insertQuote(q, c.id, owner, {}, 3, "Quote", at(days, 8), "bought", policy.id);
+      return policy.id as string;
     };
-    await covered("Crown Builders", "Nia Brooks", "nia@example.com", "Contractor", 319, 8_000_000, more(["liability", 200_000_000], ["auto", 5_500_000, "Pickup truck"], ["workers", 30_000_000]), bay, leo, "Leo Park");
-    await covered("Harvest House Cafe", "Sofia Marin", "sofia@example.com", "Restaurant", 208, 6_000_000, more(["liability", 100_000_000]), bay, dana, "Dana Ruiz");
+    const claimed = async (policyId: string, product: ProductKey, ago: number, what: string, estimate: number, status: string) => {
+      const [c] = await q("select id, name from coverages where policy_id=$1 and product=$2", [policyId, product]), n = number().replace("Q-", "C-"), on = addDays(t0, -ago);
+      await q("insert into claims (id,number,policy_id,coverage_id,happened_on,what,estimate,status,created_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [id("clm"), n, policyId, c.id, on, what, estimate, status, at(ago - 1)]);
+      await event(q, policyId, "Loss reported", `${n}: ${c.name}, ${niceDate(on)}.`, "Customer", at(ago - 1));
+      if (status === "Approved") await event(q, policyId, "Claim approved", `${n}.`, "Admin", at(ago - 4));
+    };
+    const crown = await covered("Crown Builders", "Nia Brooks", "nia@example.com", "Contractor", 319, 8_000_000, more(["liability", 200_000_000], ["auto", 5_500_000, "Pickup truck"], ["workers", 30_000_000]), bay, leo, "Leo Park");
+    const harvest = await covered("Harvest House Cafe", "Sofia Marin", "sofia@example.com", "Restaurant", 208, 6_000_000, more(["liability", 100_000_000]), bay, dana, "Dana Ruiz");
     await covered("Hill Street Books", "Marcus Hill", "marcus@example.com", "Retail shop", 100, 10_000_000, more(["cyber", 25_000_000]), bay, dana, "Dana Ruiz");
     await covered("Velvet Chair Furniture", "June Park", "june@example.com", "Retail shop", 40, 11_000_000, more(["auto", 3_000_000, "Box truck"]), harbor, omar, "Omar Haddad");
+    await claimed(crown, "auto", 74, "Rear bumper and tailgate damaged in a parking lot collision.", 340_000, "Approved");
+    await claimed(harvest, "property", 6, "Burst pipe damaged flour stock and a prep table.", 285_000, "New");
     const lead = async (business: string, owner: string, email: string, trade: string, days: number, step: number, a: Answers, broker: string | null = null, agent: string | null = null, by = "Customer") => {
       const c = id("cus");
       await q("insert into customers (id,business,owner,email,created_at,trade,broker_id,agent_id,address) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [c, business, owner, email, at(days), trade, broker, agent, step ? "418 Juniper Street, Oakland, CA 94607" : null]);

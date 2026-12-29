@@ -13,7 +13,7 @@ export function Site({ children }: { children: React.ReactNode }) {
   return (
     <div className="home">
       <p className="banner">Unofficial trial demo. Not real insurance.</p>
-      <header className="bar1"><Brand href="/" />
+      <header className="bar1"><Brand href="/" tag="" />
         <nav aria-label="Main"><Menu title="Coverage">{covers}</Menu><Link href="/brokers">Brokers</Link><Link href="/claims">Claims</Link><Link href="/help">Help</Link></nav>
         <div className="acts"><div className="onphone"><Menu title="Menu" className="btn line"><Link href="/insurance">Coverage</Link><Link href="/brokers">Brokers</Link><Link href="/claims">Claims</Link><Link href="/help">Help</Link><Link href="/signin">Customer login</Link><Link href="/signin?as=broker">Broker login</Link></Menu></div><div className="notphone"><Menu title="Login" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link></Menu></div><Link className="btn" href="/get-started">Quote</Link></div></header>
       <main>{children}</main><Seen />

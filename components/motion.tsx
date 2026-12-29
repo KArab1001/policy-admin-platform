@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 let moving: boolean | null = null; const heard = new Set<() => void>();
 const now = () => (moving ??= !matchMedia("(prefers-reduced-motion: reduce)").matches);
 const listen = (f: () => void) => { heard.add(f); return () => { heard.delete(f); }; };
-const useMoving = () => useSyncExternalStore(listen, now, () => false);
+export const useMoving = () => useSyncExternalStore(listen, now, () => false);
 function useInView<T extends Element>(share: number) {
   const ref = useRef<T>(null), [seen, setSeen] = useState(false);
   useEffect(() => { const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting && e.intersectionRatio >= share), { threshold: [0, share] }); o.observe(ref.current!); return () => o.disconnect(); }, [share]);

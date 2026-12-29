@@ -515,7 +515,7 @@ div > .btn + .fine { margin-top: .5rem; }
 .home { overflow-x: clip; }
 .home h1 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.12; letter-spacing: -.028em; }
 .home :is(.doc, .helpdesk, .coverages) h1 { font-size: clamp(1.625rem, 2.6vw, 2rem); }
-.home .band h2 { font-size: 1.25rem; letter-spacing: -.018em; }
+.home :is(.band, .opening) h2 { font-size: 1.25rem; letter-spacing: -.018em; }
 .banner { background: var(--rail); color: var(--soft); text-align: center; font-size: .8125rem; padding: .3125rem 1rem; }
 .bar1 { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 1.75rem; min-height: 60px; padding: 0 var(--gut); }
 .bar1 .brand img { height: 25px; }
@@ -536,6 +536,20 @@ div > .btn + .fine { margin-top: .5rem; }
 .onphone { display: none; }
 
 .art { display: block; width: 100%; height: auto; object-fit: contain; }
+/* The rocket. The word painted on it is the second word of the headline, so the text is placed around it by share of the picture. */
+.launch { padding: .75rem .75rem 1.25rem; }
+.sky { position: relative; container-type: inline-size; max-width: 1320px; margin: 0 auto; aspect-ratio: 2; overflow: hidden; border-radius: var(--r2); background: #101b3c; }
+.sky :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sky video { opacity: 0; }
+.launch:is(.fly, .land) video { opacity: 1; }
+.home .sky h1 { position: static; margin: 0; max-width: none; color: #fff; font-size: 6.4cqw; line-height: 1; letter-spacing: -.035em; text-align: center; }
+.sky h1 span { position: absolute; inset-inline: 0; top: 7.5%; animation: arrive .5s ease-out 6s both; }
+.sky h1 span:last-child { top: 70.5%; }
+.sky h1 .painted { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.launch:is(.land, .still) h1 span { animation-delay: 0s; }
+.sky .acts { position: absolute; inset-inline: 0; bottom: 6%; justify-content: center; }
+@keyframes appear { from { opacity: 0; visibility: hidden; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 .opening { display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: 2rem; padding: 2rem var(--gut) 1.5rem; }
 .opening.beside2 { grid-template-columns: 1fr 1fr; padding-bottom: 0; border-bottom: 1px solid var(--line); }
 .beside2 .art { max-height: 320px; align-self: end; }
@@ -557,13 +571,12 @@ div > .btn + .fine { margin-top: .5rem; }
 .tiles a:hover h3 { text-decoration: underline; text-decoration-color: var(--brand); text-underline-offset: 3px; }
 .tiles p { color: var(--soft); font-size: .875rem; margin-top: .125rem; }
 .trades { padding-top: 0; }
-.trades > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
-.trades figure { margin: 0; }
-.trades figcaption { margin-top: .5rem; font-weight: 500; font-size: .9375rem; }
+.trades .tiles { grid-template-columns: repeat(3, 1fr); }
 .clip { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r); background: var(--rail); }
 .clip :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .clip video { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; }
 .clip video.on { opacity: 1; }
+.tiles .clip { order: -1; margin-bottom: .625rem; }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; padding-block: 0; }
 .pairs article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 1rem; justify-items: start; padding-block: 1.25rem; }
 .pairs article + article { border-left: 1px solid var(--line); padding-left: 2.5rem; }
@@ -636,7 +649,7 @@ div > .btn + .fine { margin-top: .5rem; }
   .facts, .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   :is(.facts, .kpis) > div { padding: 0; border: 0; }
   .who2 > :last-child { grid-column: 1 / -1; }
-  .todo, .work, .work.wide, .helpdesk, .doc, .opening, .opening.beside2, .beside, .trades > div, .pairs { grid-template-columns: minmax(0, 1fr); }
+  .todo, .work, .work.wide, .helpdesk, .doc, .opening, .opening.beside2, .beside, .pairs { grid-template-columns: minmax(0, 1fr); }
   .slip { position: static; order: -1; }
   .find, .find input, .pick { width: 100%; }
   .bar > :is(.pick, .find) { flex: 1 1 100%; }
@@ -683,7 +696,8 @@ div > .btn + .fine { margin-top: .5rem; }
   .tiles a { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 1rem; align-content: center; padding: .75rem 0; border-top: 1px solid var(--line); }
   .tiles .art { grid-row: 1 / 3; margin: 0; padding: .375rem; }
   .tiles h3 { align-self: end; }
-  .trades > div { gap: 1rem; }
+  .trades .tiles { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .trades .tiles a { display: flex; padding: 0; border: 0; }
   .pairs { gap: 0; }
   .pairs article + article { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
   .beside { gap: .75rem; }
@@ -698,6 +712,23 @@ div > .btn + .fine { margin-top: .5rem; }
   .doc > nav a { padding: .625rem; }
   .rate { grid-template-columns: minmax(0, 1fr) 104px; }
   .rate > small { grid-column: 2; text-align: right; }
+}
+@media (max-width: 960px) {
+  .sky h1 span { top: 6%; }
+  .sky h1 span:last-child { top: 67%; }
+  .sky .acts { bottom: 3.5%; }
+}
+/* Matches the picture swap in components/launch.tsx. */
+@media (max-width: 640px) {
+  /* The rocket takes off where the buttons sit, so on phones they arrive with the words. */
+  .sky .acts { animation: appear .5s ease-out 6s both; }
+  .launch:is(.land, .still) .acts { animation-delay: 0s; }
+  .launch { padding: .5rem .5rem 1rem; }
+  .sky { aspect-ratio: 39 / 56; }
+  .home .sky h1 { font-size: 12.2cqw; }
+  .sky h1 span { top: 8%; }
+  .sky h1 span:last-child { top: 53%; }
+  .sky .acts { bottom: auto; top: 65%; }
 }
 @media (max-width: 520px) {
   .two2, .types { grid-template-columns: minmax(0, 1fr); }

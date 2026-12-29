@@ -69,13 +69,14 @@ test("an AI drafts, the customer sends, and only once", async () => {
   assert.match(text(await call(k, "draft_claim", { ...loss, on: "2020-01-01" })), /outside that period/);
   assert.match(text(await call(k, "draft_claim", { ...loss, estimate: "lots" })), /estimated loss/);
   assert.equal(JSON.parse(text(await call(k, "draft_claim", loss))).sent, false);
-  assert.equal((await v.listClaims()).length, 0);
+  const own = async () => (await v.listClaims()).filter((c) => c.customer_id === amara.id);
+  assert.equal((await own()).length, 0);
   const [d] = await ai.draftsFor(amara.id), mine = { coverageId: d.coverage_id, on, what: "Burst pipe in the kitchen", estimate: 300_000 };
   await assert.rejects(ai.sendDraft(rosa.id, d.id, mine), /already been submitted/);
   await assert.rejects(ai.sendDraft(amara.id, d.id, { ...mine, what: " " }), /description of the loss/);
   const both = await Promise.allSettled([ai.sendDraft(amara.id, d.id, mine), ai.sendDraft(amara.id, d.id, mine)]);
   assert.equal(both.filter((x) => x.status === "fulfilled").length, 1);
-  assert.deepEqual((await v.listClaims()).map((c) => [c.what, c.estimate]), [["Burst pipe in the kitchen", 300_000]]);
+  assert.deepEqual((await own()).map((c) => [c.what, c.estimate]), [["Burst pipe in the kitchen", 300_000]]);
   for (let i = 0; i < 5; i++) await call(k, "draft_claim", loss);
   assert.match(text(await call(k, "draft_claim", loss)), /already 5 drafts/);
   assert.equal((await activity({ who: "ai" }))[0].who, "AI: Drafter");
