@@ -589,7 +589,7 @@ div > .btn + .fine { margin-top: .5rem; }
 .maps a { color: var(--soft); text-decoration: none; padding: .1875rem 0; justify-self: start; }
 .maps a:hover { color: var(--ink); text-decoration: underline; }
 .base { display: flex; align-items: center; gap: .5rem 1.5rem; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; color: var(--soft); font-size: .8125rem; }
-.wordmark { margin: 2.5rem calc(-1 * var(--gut)) -1.25rem; padding: 0 1rem; aspect-ratio: 5.6; overflow: hidden; }
+.wordmark { margin: 2.5rem calc(-1 * var(--gut)) -1.25rem; padding: 0 1rem; aspect-ratio: 4.3; overflow: hidden; }
 .wordmark img { display: block; width: 100%; height: auto; }
 .motion { margin-left: auto; min-height: 32px; border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 

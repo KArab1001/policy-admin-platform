@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMoving } from "./motion";
 
 const STAGES = [
@@ -16,6 +16,8 @@ const height = (p: number) => 5 * 66 ** (p ** 1.15);
 /** The rocket climbs as the page scrolls, and each height is a stage of the business. When motion is off the section doesn't pin, and the tabs switch between stills. */
 export function Climb() {
   const box = useRef<HTMLElement>(null), video = useRef<HTMLVideoElement>(null), dial = useRef<HTMLElement>(null), bar = useRef<HTMLElement>(null), on = useMoving(), [stage, setStage] = useState(0), [ready, setReady] = useState(false);
+  // The server can't know the motion setting, so it sends the tall version and the page keeps its height when it loads.
+  const known = useSyncExternalStore(() => () => {}, () => true, () => false);
   useEffect(() => {
     if (!on) return;
     const el = box.current!, v = video.current!; let at = -1, id = 0, near = false;
@@ -36,7 +38,7 @@ export function Climb() {
     const el = box.current!; scrollTo({ top: el.getBoundingClientRect().top + scrollY + ((i + .5) / STAGES.length) * (el.offsetHeight - innerHeight), behavior: "smooth" });
   };
   const s = STAGES[stage];
-  return <section ref={box} className={`climb ${on ? "" : "flat"}`} aria-labelledby="climb"><div className="pin">
+  return <section ref={box} className={`climb ${on || !known ? "" : "flat"}`} aria-labelledby="climb"><div className="pin">
     {STAGES.map((x, i) => <img key={x.name} className={i === stage ? "on" : ""} src={`/film/climb-${i}.webp`} width={1600} height={900} alt="" loading="lazy" />)}
     <video ref={video} className={ready && on ? "on" : ""} src="/film/climb.mp4" aria-hidden="true" muted playsInline preload="none" disablePictureInPicture tabIndex={-1} onLoadedData={() => setReady(true)} onError={() => setReady(false)} />
     <div className="deck"><h2 id="climb">Coverage for every stage</h2>

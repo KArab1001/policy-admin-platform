@@ -18,10 +18,10 @@ function Days() {
     <dl><div><dt>Days earned</dt><dd>{day}</dd></div><div><dt>Days refunded</dt><dd>{365 - day}</dd></div><div><dt>Cancellation fee</dt><dd>None</dd></div></dl></>;
 }
 const PARTS: { name: string; say: string; show: React.ReactNode }[] = [
-  { name: "Rated by the day", say: "Every charge and refund is the annual premium for the exact days in force.", show: <Days /> },
-  { name: "Live certificates", say: "A holder checks coverage from a link. It shows the policy as it stands today, not the day it was issued.", show: <div className="check"><p>Certificate holder<b>Alder Property Management</b></p><p>General liability<b>$2,000,000 per occurrence</b></p><p>Policy status<b className="live">Active today</b></p></div> },
-  { name: "One record", say: "Customers, brokers and staff read the same history. Entries can’t be edited or deleted.", show: <ol className="log">{RECORD.map(([a, b, c]) => <li key={a}><b>{a}</b><span>{b}</span><small>{c}</small></li>)}</ol> },
-  { name: "Bring your own AI", say: "Connect an assistant to read the policy and draft a claim. Nothing is filed until the customer sends it.", show: <div className="chat"><p>Is the new van covered?</p><p>Yes. The cargo van is scheduled under commercial auto.</p><p>Draft a claim for the bumper.</p><p>Drafted. Review and send it from Claims.</p></div> },
+  { name: "Rating", say: "Every charge and refund is the annual premium for the exact days in force.", show: <Days /> },
+  { name: "Certificates", say: "A holder checks coverage from a link. It shows the policy as it stands today, not the day it was issued.", show: <div className="check"><p>Certificate holder<b>Alder Property Management</b></p><p>General liability<b>$2,000,000 per occurrence</b></p><p>Policy status<b className="live">Active today</b></p></div> },
+  { name: "Records", say: "Customers, brokers and staff read the same history. Entries can’t be edited or deleted.", show: <ol className="log">{RECORD.map(([a, b, c]) => <li key={a}><b>{a}</b><span>{b}</span><small>{c}</small></li>)}</ol> },
+  { name: "Assistants", say: "Customers can connect their own AI assistant to read the policy and draft a claim. Nothing is filed until the customer sends it.", show: <div className="chat"><p>Is the new van covered?</p><p>Yes. The cargo van is scheduled under commercial auto.</p><p>Draft a claim for the bumper.</p><p>Drafted. Review and send it from Claims.</p></div> },
 ];
 export function Advantage() {
   const [at, setAt] = useState(0);
