@@ -162,6 +162,7 @@ tbody tr:hover > :last-child { box-shadow: .5rem 0 var(--hover); }
 tbody th a { text-decoration: none; }
 tbody tr:hover th a, tbody th a:focus-visible { text-decoration: underline; text-decoration-color: var(--brand); }
 .r { text-align: right; }
+.keep { white-space: nowrap; }
 td .under, th .under { font-size: .75rem; }
 /* A button that repeats down a list is never the main action of the page. */
 :is(td, .rows) .btn { min-height: 30px; padding: 0 .75rem; background: var(--panel); border-color: var(--edge); color: var(--ink); font-size: .8125rem; font-weight: 500; letter-spacing: 0; }

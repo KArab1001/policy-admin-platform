@@ -40,6 +40,8 @@ test("the dashboard agrees with the policies behind it", async () => {
   assert.equal(d.todo.owing.amount, ps.reduce((n, p) => n + Math.max(0, p.balance), 0));
   await s.cancelPolicy(ps[0].id, addDays(s.today(), 1), "Closing");
   assert.equal((await dashboard("12m")).premium, d.premium);
+  assert.equal(v.insured(await v.customers()), ps.length);
   await s.cancelPolicy(ps[1].id, s.today(), "Closing");
   assert.equal((await dashboard("12m")).businesses, ps.length - 1);
+  assert.equal(v.insured(await v.customers()), ps.length - 1);
 });
