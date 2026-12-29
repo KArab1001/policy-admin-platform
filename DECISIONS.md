@@ -195,9 +195,11 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **29 Dec 2026: The homepage is one climb.** The short version read as too basic, with nothing that stood out. It is long again, and every section has its own layout and something to do, on one theme: a rocket going up.
 - As the page scrolls, a rocket rises from the cloud tops to orbit, and each height is a stage of a business with the coverage it adds. The section pins only when motion is allowed. Otherwise its tabs switch between stills.
 - The sky, the clouds and the curve of the Earth are calculated (light scattering in air, and cloud volume), not photographed. City lights follow NASA's night map. The objects are our own 3D models, lit to match.
-- The sliding names are the fictional businesses in the sample data, and the page says so. Using real customers' names would claim an endorsement this demo doesn't have.
+- The sliding names are the fictional businesses in the sample data, and the page says so. Using real customers' names would claim an endorsement this demo doesn't have. Later replaced by sample reviews, below.
 - The large quotation is a line from our own policy terms, not a made-up testimonial.
 - The sheets of paper show how a premium is worked out rather than a price, because nothing has been quoted yet.
 - A stage can start a quote with several coverages selected, so `/get-started?need=` accepts a list.
 
 **29 Dec 2026: The opening is a framed picture, not a full screen.** The rocket film took up the whole first screen. It is now about half that size, and the headline is printed over it in orange, running past the edges of the frame. The headline shows from the start instead of waiting for the rocket. Phones use the same film, so the separate tall one is gone.
+
+**29 Dec 2026: The sliding strip shows sample reviews.** It replaces the sliding business names, which copied corgi.com too closely. The reviews are written for the demo, and the strip is headed "Sample reviews" so nobody takes them for real customers. Each speaker is a policyholder in the sample data. The portraits are drawn, not photos of real people.

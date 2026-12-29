@@ -3,14 +3,24 @@
 .home :is(.climb, .last, .agency, .claimflow) .btn { min-height: 44px; padding-inline: 1.25rem; }
 .home :is(.filing, .work3, .claimflow, .agency, .intro) { padding: clamp(3.5rem, 7vw, 6rem) var(--gut); }
 
-/* Sliding names. The list is printed twice, so moving by half its width joins up. */
-.marks { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2rem; padding: .75rem var(--gut) 2rem; }
-.marks > p { color: var(--soft); font-size: .8125rem; max-width: 7rem; line-height: 1.35; }
-.belt { display: flex; overflow: hidden; mask-image: linear-gradient(90deg, #0000, #000 6%, #000 94%, #0000); }
-.belt ul { display: flex; flex: none; align-items: center; gap: 3.5rem; padding-right: 3.5rem; animation: slide 48s linear infinite; }
-.belt:hover ul { animation-play-state: paused; }
-.belt img { display: block; max-width: none; height: 26px; width: auto; }
-.home:has(.motion[data-on=false]) .belt ul { animation-play-state: paused; }
+/* Sliding reviews. The list is printed twice, so moving by its own width joins up. */
+.reviews { padding: .5rem 0 2.5rem; }
+.home .reviews h2 { padding: 0 var(--gut); margin-bottom: .75rem; color: var(--soft); font-size: .875rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; }
+.belt { display: flex; overflow: hidden; }
+.belt ul { display: flex; flex: none; gap: 1.25rem; padding-right: 1.25rem; animation: slide 70s linear infinite; }
+.belt:is(:hover, :focus-visible) ul { animation-play-state: paused; }
+.belt:focus-visible { outline-offset: -3px; }
+.belt li { flex: 0 0 min(350px, 82vw); }
+.belt figure { height: 100%; margin: 0; display: flex; flex-direction: column; }
+.belt blockquote { position: relative; flex: 1; margin: 0 0 1.125rem; padding: 1.125rem 1.25rem; background: #ffe9dc; border-radius: 14px; font-size: 1.0625rem; font-weight: 500; line-height: 1.4; letter-spacing: -.012em; color: var(--head); }
+.belt blockquote::after { content: ""; position: absolute; left: 1.75rem; bottom: -13px; width: 20px; height: 14px; background: inherit; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.belt figcaption { display: flex; align-items: center; gap: .75rem; padding-left: 1rem; font-size: .875rem; color: var(--soft); }
+.belt figcaption b { display: block; color: var(--ink); font-size: .9375rem; font-weight: 600; }
+.belt svg { flex: none; }
+.home:has(.motion[data-on=false]) .belt { overflow-x: auto; }
+.home:has(.motion[data-on=false]) .belt ul { animation: none; }
+.home:has(.motion[data-on=false]) .belt ul + ul { display: none; }
+@media (prefers-reduced-motion: reduce) { .belt { overflow-x: auto; } .belt ul + ul { display: none; } }
 @keyframes slide { to { transform: translateX(-100%); } }
 
 /* Introduction */
@@ -210,9 +220,6 @@
 .last select { min-width: 15rem; min-height: 44px; border-color: #0000; background-color: #0000; font-size: 1rem; }
 
 @media (max-width: 860px) {
-  .marks { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-bottom: 1.25rem; }
-  .marks > p { max-width: none; }
-  .belt ul { gap: 2.5rem; padding-right: 2.5rem; }
   .intro, .home .agency { grid-template-columns: minmax(0, 1fr); }
   .agency .words { padding: 3rem var(--gut) 2rem; }
   .deskview { min-height: 600px; padding: 0 1rem 1.5rem; }
