@@ -8,6 +8,26 @@ Live demo: https://policy-admin-platform.vercel.app
 
 Everything in it is made up: the businesses, brokers, prices and terms. It isn't a Corgi product or real insurance.
 
+## Submission
+
+| | |
+|---|---|
+| Track | Track 1, Policy administration |
+| Live app | https://policy-admin-platform.vercel.app |
+| Video | https://policy-admin-platform.vercel.app/demo.mp4 |
+| Decision log | [DECISIONS.md](DECISIONS.md) |
+| Sandbox evidence | [docs/EVIDENCE.md](docs/EVIDENCE.md) |
+
+**Demo logins.** These are sample accounts, so none of them needs a password.
+
+| Role | Open | Choose |
+|---|---|---|
+| Broker | [/signin?as=broker](https://policy-admin-platform.vercel.app/signin?as=broker) | Dana Ruiz |
+| Customer | [/signin](https://policy-admin-platform.vercel.app/signin) | Amara Bello |
+| Staff, read-only | [/signin?as=admin](https://policy-admin-platform.vercel.app/signin?as=admin) | Visitor |
+
+Stripe test card: 4242 4242 4242 4242, any future date and any CVC.
+
 ## Five kinds of insurance
 
 | Coverage | Basis | Starting annual rate |
