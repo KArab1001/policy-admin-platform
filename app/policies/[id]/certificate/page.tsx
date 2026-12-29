@@ -18,7 +18,7 @@ export default async function Certificate({ params, searchParams }: { params: Pr
   if (!v || !canSee(me, { id: v.policy.customer_id, broker_id: v.policy.broker_id, agent_id: v.policy.agent_id }) || !["active", "cancelled"].includes(v.policy.status)) redirect(home(me));
   const p = v.policy, here = `/policies/${p.id}/certificate`, unpaid = !v.payments.some((x) => x.direction === "payment" && x.status === "succeeded");
   const issued = v.events.filter((e) => e.title === ISSUED), one = typeof sp.holder === "string" ? issued.find((e) => e.detail === sp.holder) : undefined;
-  if (!one || unpaid) return <Portal me={me} at={book(me)} notice={sp}>
+  if (!one || unpaid) return <Portal me={me} at={me.role === "holder" ? "/cover/documents" : book(me)} notice={sp}>
     <Link className="up" href={me.role === "holder" ? "/cover" : `/policies/${p.id}`}>Policy</Link>
     <Head title="Certificates of insurance" sub={`Proof of coverage under policy ${p.number}, issued to a third party such as a landlord, lender or client.`} />
     {unpaid ? <p className="note plain">Certificates are available once the first payment clears.</p> : p.status === "active" && canChange(me) &&
@@ -26,7 +26,7 @@ export default async function Certificate({ params, searchParams }: { params: Pr
     {!unpaid && <section><h2>Issued certificates</h2><Table empty="No certificates issued." cols={[["Certificate holder"], ["Issued"], ["Issued by"]]} rows={issued.map((e) => [<Link key="h" href={`${here}?holder=${encodeURIComponent(e.detail)}`}>{e.detail}</Link>, niceDate(e.created_at), e.actor])} /></section>}</Portal>;
   const agent = p.agent_id ? await getBrokerUser(p.agent_id) : null, stop = p.cancelled_on ?? p.end_date;
   const h = await headers(), url = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}/verify/${certCode(p.id, one.detail)}`;
-  return <Portal me={me} at={book(me)}><Link className="up" href={here}>Certificates</Link>
+  return <Portal me={me} at={me.role === "holder" ? "/cover/documents" : book(me)}><Link className="up" href={here}>Certificates</Link>
     <Head title="Certificate" sub={`Issued to ${one.detail}.`}><Print /></Head>
     <section className="noprint"><Copy url={url} label="Link for the certificate holder" /><p className="fine">The link always shows current coverage. Anyone with it can view this certificate.</p></section>
     <article className="cert"><header><h2>Certificate of insurance</h2><span>Issued {niceDate(one.created_at)}</span></header>

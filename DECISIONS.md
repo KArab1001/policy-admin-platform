@@ -215,3 +215,28 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - The step number and the list of answers stay. The rocket adds to them, so nobody has to read a picture to know where they are.
 - It has a Pause button, and stays still on a device that asks for less motion.
 - The application screens have larger type, larger fields, one main button and a short slide between steps.
+
+**29 Dec 2026: More in the customer menu, and a new homepage order.**
+- The customer menu went from four pages to ten, in three groups: the policy, the account and support. A phone keeps five along the bottom and lists the rest under Policy.
+- Contact and the certificate keep the customer inside their account, with the right menu item marked.
+- After a payment, the policy page lists what to do next: certificate, auto ID cards, statement.
+- The homepage now goes: what is covered, who it is for, what you receive, reviews, choosing coverage, pricing, how it works, claims, brokers, quote.
+- Pricing has its own section. It shows what each premium is worked out from and still no amounts, because a price only appears at the end of a quote. It replaces the formula quotation and the slider under Our advantage.
+- The altitude readout is gone, and refunds and claim steps are each explained once.
+
+**29 Dec 2026: Renewing online, claim photos, and what to do first.**
+- A renewal is a policy of its own that starts the day the old term ends. The old statement closes as it stands, and every charge, refund and correction keeps working by the same rules.
+- Renewal opens 60 days before the end. It uses the rates of that day, and each amount can be updated before paying. It counts only once payment clears, or once a broker or staff member renews it and the client is billed.
+- Canceling the current term cancels a paid renewal too and credits it in full. Changes to the current term don't carry over, and the renewal page says so.
+- A prior claim doesn't send a renewal to underwriting. A real insurer would look at it.
+- A claim can have up to 4 photos. They are made smaller in the browser, which also removes the location saved in a phone photo. The server checks what each file really is. The customer, their broker and staff can open them, and a visitor can't.
+- The broker's list and the staff dashboard now start with what needs doing. Each item opens the matching list or policy.
+- The loss ratio says how much of it is still undecided.
+
+**29 Dec 2026: The portals were rebuilt around time.** The homepage played like a film and the pages behind the login looked like a spreadsheet.
+- A policy is money used up day by day, so the customer's page opens on the policy year. The rocket sits on today. Dragging it to any day shows the premium used and the refund on that day, with the same sums as the cancel page. The cancel page uses it to pick the date.
+- One big moment, and only where it says something. A first version also put the sky on the broker's list, the staff chart, the documents and the claims page, and the rocket on the login. That made it a theme instead of an idea, so those are plain now.
+- Search opens from every portal page with Ctrl K. It finds pages, clients, policies and changes by everyday words. A customer can type "refund on Mar 3" and read the amount. It is plain matching, not AI, so it never guesses a number.
+- `/api/find` returns only what the person asking can already open.
+- Billing opens with the whole statement as one sum. Documents are shown as plain sheets with the customer's details on them. A claim starts by picking a picture of what was affected, and nothing is picked in advance.
+- The horizon picture is taken from the last frame of the homepage film.

@@ -19,9 +19,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   if (to && !asked && (await getMe())?.role === "holder") redirect(place(to));
   const as = asked === "broker" || asked === "admin" ? asked : "customer", broker = as === "broker";
   const people = as === "admin" ? [] : broker ? await query("select u.email, u.name, u.role, b.name as place from broker_users u join brokers b on b.id=u.broker_id order by u.created_at, u.id")
-    : await query("select email, owner as name, business as place from customers where email in ('amara@example.com','rosalind@example.com','ines@example.com') order by created_at");
+    : await query("select email, owner as name, business as place from customers where email in ('amara@example.com','nia@example.com','rosalind@example.com','ines@example.com') order by created_at");
   return (
-    <div className="login">
+    <div className={`login beside2 ${as}`}>
       <header className="top"><Brand href="/" /></header>
       <main><div className="entry"><div><h1>{TEXT[as][0]}</h1><p className="sub">{TEXT[as][1]}</p></div>
         {error && <p className="note bad" role="alert">{error}</p>}
@@ -30,6 +30,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           <form action={signIn} className="stack"><input type="hidden" name="as" value={as} />{!broker && to && <input type="hidden" name="to" value={to} />}<label>Email<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><Go>Continue</Go></form>
           <div className="people"><h2>{broker ? "Sample broker accounts" : "Sample customer accounts"}</h2>{people.map((p) => <form action={signIn} key={p.email}><input type="hidden" name="as" value={as} />{!broker && to && <input type="hidden" name="to" value={to} />}<input type="hidden" name="email" value={p.email} /><button><b>{p.name}</b><span>{p.place}{p.role ? `, ${p.role}` : ""}</span></button></form>)}</div></>}
         <p className="fine">{as === "customer" ? <Link href="/signin?as=broker">Broker login</Link> : <Link href="/signin">Customer login</Link>}{as === "customer" && <Link href="/get-started">Get a quote</Link>}</p></div><Legal /></main>
+      <div className="scene" aria-hidden="true" />
     </div>
   );
 }

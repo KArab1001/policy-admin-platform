@@ -62,6 +62,9 @@ create trigger quote_events_no_update before update on quote_events for each row
 drop trigger if exists audit_no_change on audit;
 create trigger audit_no_change before update or delete on audit for each row execute function history_is_append_only();
 alter table quotes add column if not exists rates jsonb;
+alter table policies add column if not exists renews text references policies(id);
+create table if not exists claim_photos (id text primary key, claim_id text not null references claims(id), type text not null, data text not null, created_at text not null);
+create index if not exists claim_photos_claim on claim_photos (claim_id);
 create table if not exists price_lists (id text primary key, version integer not null unique, rates jsonb not null, status text not null check (status in ('draft','approved','dropped')), reason text not null,
   made_by text not null, updated_at text not null, approved_by text, live_from text);
 insert into price_lists select 'prl_first', 1, '${JSON.stringify(BASE)}'::jsonb, 'approved', 'Initial rates.', 'Automatic', to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'Automatic', to_char(now() at time zone 'utc', 'YYYY-MM-DD') on conflict do nothing;

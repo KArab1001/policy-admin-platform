@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { Head, Portal } from "@/components/portal";
 import { needPolicy } from "@/lib/load";
+import { money, niceDate, usd } from "@/lib/pricing";
+import { verb } from "@/lib/explain";
 export const dynamic = "force-dynamic";
+/** Each document shown as a sheet with the customer's own details already on it. */
+const Doc = ({ to, name, say, rows }: { to: string; name: string; say: string; rows: [string, string][] }) => <li><Link href={to}>
+  <span className="sheet3" aria-hidden="true"><b>{name}</b>{rows.map(([a, b], i) => <span key={i}><i>{a}</i>{b}</span>)}</span><b>{name}</b><small>{say}</small></Link></li>;
 export default async function Documents() {
-  const { me, v } = await needPolicy();
-  return <Portal me={me} at="/cover/documents"><Head title="Documents" sub={`Policy ${v.policy.number}`} /><section><ul className="links">
-    <li><Link href={`/policies/${v.policy.id}/certificate`}><span><b>Certificate of insurance</b><small>Issue to a landlord, lender or client</small></span><span aria-hidden="true">→</span></Link></li>
-    {v.policy.status === "active" && v.coverages.some((c) => c.product === "auto" && !c.ended_on) && <li><Link href={`/policies/${v.policy.id}/cards`}><span><b>Auto ID cards</b><small>Proof of insurance to keep in each covered vehicle</small></span><span aria-hidden="true">→</span></Link></li>}
-    <li><Link href="/cover/billing"><span><b>Statement</b><small>Every charge, credit, payment and refund</small></span><span aria-hidden="true">→</span></Link></li></ul></section></Portal>;
+  const { me, v } = await needPolicy(), p = v.policy, live = v.coverages.filter((c) => !c.ended_on), cars = live.filter((c) => c.product === "auto");
+  return <Portal me={me} at="/cover/documents"><Head title="Documents" sub={`Policy ${p.number}`} /><ul className="papers">
+    <Doc to={`/policies/${p.id}/certificate`} name="Certificate of insurance" say="Issue to a landlord, lender or client" rows={[["Insured", me.customer.business], ["Expires", niceDate(p.cancelled_on ?? p.end_date)], ...live.slice(0, 4).map((c): [string, string] => [c.name, usd(c.insured_value)])]} />
+    {p.status === "active" && cars.length > 0 && <Doc to={`/policies/${p.id}/cards`} name="Auto ID cards" say="Proof of insurance to keep in each covered vehicle" rows={[["Policy", p.number], ...cars.slice(0, 4).map((c): [string, string] => ["Vehicle", c.name]), ["Effective", niceDate(cars[0].effective_date)], ["Expires", niceDate(p.end_date)]]} />}
+    <Doc to="/cover/billing" name="Statement" say="Every charge, credit, payment and refund" rows={[...v.ledger.slice(-4).map((e): [string, string] => [`${verb(e)} ${niceDate(e.created_at).split(",")[0]}`, money(Math.abs(e.amount))]), [v.balance < 0 ? "Refund due" : "Balance due", money(Math.abs(v.balance))]]} /></ul></Portal>;
 }

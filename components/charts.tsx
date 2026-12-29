@@ -25,13 +25,13 @@ export function Line({ points, name }: { points: { day: string; value: number }[
   const x = (i: number) => (i / n) * 100, y = (v: number) => 100 - (v / top) * 100, on = at ?? n, p = points[on];
   const path = points.map((q, i) => (i ? `H${x(i)}V${y(q.value)}` : `M0 ${y(q.value)}`)).join("");
   const marks = [0, 1, 2, 3].map((i) => Math.round((i / 3) * n)), rows = points.filter((_, i) => (n - i) % (n > 100 ? 30 : 7) === 0);
-  return <><div className="plot" tabIndex={0} role="slider" aria-label={`${name}. Use the arrow keys to move through the days.`} aria-valuemin={0} aria-valuemax={n} aria-valuenow={on} aria-valuetext={`${usd(p.value)} on ${day(p.day, true)}`}
+  return <><div className="readout" aria-hidden="true"><div className="lead"><p>{name}</p><b>{usd(p.value)}</b><small>{at === null ? `Today, from ${usd(points[0].value)} on ${day(points[0].day, true)}` : day(p.day, true)}</small></div></div>
+  <div className="plot" tabIndex={0} role="slider" aria-label={`${name}. Use the arrow keys to move through the days.`} aria-valuemin={0} aria-valuemax={n} aria-valuenow={on} aria-valuetext={`${usd(p.value)} on ${day(p.day, true)}`}
     onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) / r.width) * n)))); }} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
     onKeyDown={(e) => { const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7, Home: -n, End: n }[e.key]; if (by) { e.preventDefault(); setAt(Math.max(0, Math.min(n, on + by))); } }}>
     <Grid ticks={ticks} top={top} />
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={`${path}L100 100L0 100Z`} className="wash" /><path d={path} className="stroke" vectorEffect="non-scaling-stroke" /></svg>
     {at !== null && <i className="hair" style={{ left: `${x(at)}%` }} />}<i className="dot" style={{ left: `${x(on)}%`, top: `${y(p.value)}%` }} />
-    {at !== null && <span className={`tip ${x(at) > 70 ? "l" : x(at) < 30 ? "s" : ""}`} style={{ left: `${x(at)}%` }}><b>{usd(p.value)}</b>{day(p.day, true)}</span>}
   </div><div className="xlabels" aria-hidden="true">{marks.map((i) => <span key={i}>{i === n ? "Today" : day(points[i].day)}</span>)}</div>
   <Numbers head={["Day", name]} rows={rows.map((q) => [day(q.day, true), q.value])} /></>;
 }

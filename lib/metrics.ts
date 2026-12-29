@@ -39,7 +39,7 @@ export function measure(b: Books, day: string, period: Period) {
   const span = (a: string, z: string) => {
     const cash = within(b.cash, a, z), policies = new Set(within(b.sold, a, z).map((s) => s.policy));
     const claims = sum(within(b.losses, a, z).filter((l) => l.status !== "Declined").map((l) => l.estimate)), premium = earned(b.covers, a, z);
-    return { kept: sum(cash.map((c) => c.amount)), refunds: -sum(cash.filter((c) => c.amount < 0).map((c) => c.amount)), policies: policies.size, claims, earned: premium, claimShare: premium ? claims / premium : null };
+    return { kept: sum(cash.map((c) => c.amount)), refunds: -sum(cash.filter((c) => c.amount < 0).map((c) => c.amount)), policies: policies.size, claims, open: sum(within(b.losses, a, z).filter((l) => l.status === "New" || l.status === "Reviewing").map((l) => l.estimate)), earned: premium, claimShare: premium ? claims / premium : null };
   };
   const now = running(b.covers, day), leads = b.leads.filter((l) => l.started >= from && l.started < to);
   const rate = (ls: Lead[]) => ({ started: ls.length, bought: ls.filter((l) => l.bought).length });
@@ -66,11 +66,12 @@ export async function books(all: Row[]): Promise<Books> {
     cash: cash.map((c) => ({ on: c.created_at.slice(0, 10), amount: -c.amount })),
     losses: losses.map((l) => ({ on: l.created_at.slice(0, 10), estimate: l.estimate, status: l.status })),
     leads: all.filter((c) => c.quotes.length).map((c) => ({ started: c.quotes[0].created_at.slice(0, 10), bought: c.quotes.some((q: Row) => q.status === "bought"), source: c.broker ?? "Direct" })),
-    sold: all.flatMap((c) => c.policies.map((p: Row) => ({ policy: p.id, on: p.created_at.slice(0, 10) }))),
+    sold: all.flatMap((c) => c.policies.filter((p: Row) => !p.renews).map((p: Row) => ({ policy: p.id, on: p.created_at.slice(0, 10) }))),
   };
 }
 
 export const RENEW_SOON = 60;
+export const endingSoon = (p: Row, day = today()) => p.status === "active" && !p.renewed && p.end_date > day && p.end_date <= addDays(day, RENEW_SOON);
 export async function dashboard(period: Period) {
   const day = today(), all = await customers();
   const [b, changes, reviews, claims] = await Promise.all([books(all), changesToCheck(), quotesToReview(), query("select count(*)::int as n from claims where status in ('New','Reviewing')")]);
@@ -79,7 +80,7 @@ export async function dashboard(period: Period) {
     ...measure(b, day, period),
     todo: { checks: changes.length + reviews.length, claims: claims[0].n as number,
       owing: { n: owing.length, amount: sum(owing.map((p) => p.balance)) }, refunds: { n: refunds.length, amount: -sum(refunds.map((p) => p.balance)) },
-      ending: policies.filter((p) => p.status === "active" && p.end_date > day && p.end_date <= addDays(day, RENEW_SOON)).length,
+      ending: policies.filter((p) => endingSoon(p, day)).length,
       quotes: { n: all.filter((c) => c.waiting).length, amount: sum(all.map((c) => c.waiting)) } },
   };
 }

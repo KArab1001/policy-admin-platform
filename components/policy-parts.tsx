@@ -18,7 +18,7 @@ export function Coverages({ v }: { v: Full }) {
     const mine = v.ledger.filter((l) => l.coverage_id === c.id), stop = least(c.ended_on ?? p.end_date, last), first = mine.find((l) => l.type === "charge")?.calc, replaced = v.coverages.some((x) => x.replaces === c.id);
     const from = first?.kind === "charge" ? first.from : c.effective_date;
     const note = c.ended_on && c.ended_on <= last ? (replaced ? `Limit changed ${niceDate(c.ended_on)}` : `Removed ${niceDate(c.ended_on)}`) : p.cancelled_on ? "Canceled" : t < c.effective_date ? "Not yet effective" : t >= stop ? "Expired" : "Active";
-    return [<span key="n">{c.name}<small className="under">{note}{from !== c.effective_date && `. Effective date corrected from ${niceDate(from)}`}</small></span>, <span key="v">{usd(c.insured_value)}<small className="under">{basisOf(c.product)}</small></span>, niceDate(c.effective_date), niceDate(stop > c.effective_date ? stop : c.effective_date), usd(c.annual), money(mine.reduce((n, l) => n + l.amount, 0))];
+    return [<span key="n" className="named"><img src={`/sky/${c.product}.webp`} width={44} height={44} alt="" /><span>{c.name}<small className="under">{note}{from !== c.effective_date && `. Effective date corrected from ${niceDate(from)}`}</small></span></span>, <span key="v">{usd(c.insured_value)}<small className="under">{basisOf(c.product)}</small></span>, niceDate(c.effective_date), niceDate(stop > c.effective_date ? stop : c.effective_date), usd(c.annual), money(mine.reduce((n, l) => n + l.amount, 0))];
   })} />;
 }
 

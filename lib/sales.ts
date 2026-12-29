@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { note } from "./audit.ts";
 import { LICENSES_SQL, RULES_SQL, query, tx, type Q, type Row } from "./db.ts";
+import { savePhotos, type Photo } from "./photos.ts";
 import { mustBeAllowed, type Seller } from "./market.ts";
 import { liveRates, resetPrices } from "./prices.ts";
 import { notify } from "./integrations.ts";
-import { PRODUCTS, addDays, daysBetween, isDate, money, niceDate, termEnd, type ProductKey, type Rates } from "./pricing.ts";
+import { PRODUCTS, addDays, daysBetween, isDate, money, niceDate, plural, termEnd, type ProductKey, type Rates } from "./pricing.ts";
 import { DEFAULTS, LIMITS, STATES, TRADES, allowed, quoteLines, quoteTotal, suggested, type Answers, type CoverKey } from "./quote.ts";
 import { activate, checkValue, closeCheckouts, event, id, insertCoverage, insertPolicy, listPolicies, must, now, resetDemo, seedPaid, today } from "./services.ts";
 
@@ -47,7 +48,7 @@ export async function startQuote(i: { trade: string; business: string; owner: st
 export async function quoteClient(customerId: string, by: BrokerUser) {
   const [c] = await query("select * from customers where id=$1 and broker_id=$2", [customerId, by.broker_id]);
   must(c && (by.role !== "agent" || c.agent_id === by.id), "That client isn't assigned to your agency.");
-  const [has] = await query("select 1 from policies where customer_id=$1 and status='active' limit 1", [customerId]);
+  const [has] = await query("select 1 from policies where customer_id=$1 and status='active' and end_date>$2 limit 1", [customerId, today()]);
   must(!has, "This client already has a policy. Open it to make a change.");
   return tx(async (q) => ({ customerId, quoteId: await insertQuote(q, customerId, by.name, {}, 0) }));
 }
@@ -55,7 +56,7 @@ export async function quoteClient(customerId: string, by: BrokerUser) {
 export async function requote(customerId: string, by: string) {
   const all = await quotesFor(customerId), last = all[all.length - 1];
   must(last, "That client no longer exists.");
-  const [has] = await query("select 1 from policies where customer_id=$1 and status='active' limit 1", [customerId]);
+  const [has] = await query("select 1 from policies where customer_id=$1 and status='active' and end_date>$2 limit 1", [customerId, today()]);
   must(!has, "This client already has a policy. Open it to make a change.");
   const open = all.find((x) => x.status === "open");
   if (open) return open.id;
@@ -194,12 +195,13 @@ export async function checkLoss(i: Loss) {
   must(i.on >= c.effective_date && i.on < stop, `${c.name} was in force from ${niceDate(c.effective_date)} to ${niceDate(stop)}. The date of loss is outside that period.`);
   return c;
 }
-export async function reportLoss(i: Loss) {
+export async function reportLoss(i: Loss, photos: Photo[] = []) {
   const c = await checkLoss(i);
-  const n = "C-" + randomUUID().slice(0, 5).toUpperCase();
+  const n = "C-" + randomUUID().slice(0, 5).toUpperCase(), claimId = id("clm");
   await tx(async (q) => {
-    await q("insert into claims (id,number,policy_id,coverage_id,happened_on,what,estimate,status,created_at) values ($1,$2,$3,$4,$5,$6,$7,'New',$8)", [id("clm"), n, i.policyId, i.coverageId, i.on, i.what.trim().slice(0, 600), i.estimate, now()]);
-    await event(q, i.policyId, "Loss reported", `${n}: ${c.name}, ${niceDate(i.on)}.`, "Customer");
+    await q("insert into claims (id,number,policy_id,coverage_id,happened_on,what,estimate,status,created_at) values ($1,$2,$3,$4,$5,$6,$7,'New',$8)", [claimId, n, i.policyId, i.coverageId, i.on, i.what.trim().slice(0, 600), i.estimate, now()]);
+    await savePhotos(q, claimId, photos);
+    await event(q, i.policyId, "Loss reported", `${n}: ${c.name}, ${niceDate(i.on)}.${photos.length ? ` ${plural(photos.length, "photo")}.` : ""}`, "Customer");
   });
   return n;
 }
@@ -216,7 +218,7 @@ export async function moveClaim(claimId: string, to: string, actor = "Admin") {
   await notify(k.policy_id, `Claim ${k.number}: status update`, to === "Reviewing" ? "Your claim is in review with an adjuster." : `Your claim was ${to.toLowerCase()}. Log in to view the decision.`);
 }
 export const listClaims = (policyId?: string, customerId?: string) =>
-  query(`select k.*, v.name as cover, v.insured_value, c.business, c.id as customer_id from claims k join coverages v on v.id=k.coverage_id join policies p on p.id=k.policy_id join customers c on c.id=p.customer_id ${policyId ? "where k.policy_id=$1" : customerId ? "where p.customer_id=$1" : ""} order by k.created_at desc`, policyId ? [policyId] : customerId ? [customerId] : []);
+  query(`select k.*, v.name as cover, v.insured_value, c.business, c.id as customer_id, array(select f.id from claim_photos f where f.claim_id=k.id order by f.created_at, f.id) as photos from claims k join coverages v on v.id=k.coverage_id join policies p on p.id=k.policy_id join customers c on c.id=p.customer_id ${policyId ? "where k.policy_id=$1" : customerId ? "where p.customer_id=$1" : ""} order by k.created_at desc`, policyId ? [policyId] : customerId ? [customerId] : []);
 
 /** Start dates moved into the past. Someone should look at the evidence. */
 export const changesToCheck = () =>
@@ -237,8 +239,8 @@ export const quotesToReview = () => query<Quote>(`${SELECT} where q.review='need
 
 export type Stage = { label: string; urgent: boolean };
 export function stageOf(quotes: Quote[], policies: Row[]): Stage {
-  const p = policies[0];
-  if (p && (p.status !== "cancelled" || !quotes.some((q) => q.status === "open"))) return p.status === "cancelled" ? { label: "Canceled", urgent: false } : p.balance > 0 ? { label: `Balance due ${money(p.balance)}`, urgent: true } : { label: "Active", urgent: false };
+  const p = policies[0], owed = policies.reduce((n, x) => n + (x.status === "active" ? Math.max(0, x.balance) : 0), 0);
+  if (p && (p.status !== "cancelled" || !quotes.some((q) => q.status === "open"))) return p.status === "cancelled" ? { label: "Canceled", urgent: false } : owed > 0 ? { label: `Balance due ${money(owed)}`, urgent: true } : { label: "Active", urgent: false };
   const open = quotes.filter((q) => q.status === "open"), last = open[open.length - 1];
   if (!last) return { label: "No open quote", urgent: false };
   if (last.review === "needed") return { label: "In underwriting", urgent: true };
@@ -260,11 +262,25 @@ export async function customers(filter: { brokerId?: string; agentId?: string } 
   return cs.filter((c) => (!filter.brokerId || c.broker_id === filter.brokerId) && (!filter.agentId || c.agent_id === filter.agentId)).map((c) => {
     const quotes = qs.filter((q) => q.customer_id === c.id), policies = ps.filter((p) => p.customer_id === c.id);
     const open = quotes.filter((q) => q.status === "open" && q.step >= 3 && q.review !== "declined");
-    const active = policies.filter((p) => p.status === "active");
+    const t = today(), active = policies.filter((p) => p.status === "active" && !p.upcoming && !(p.renewed && p.end_date <= t));
     return { ...c, quotes, policies, stage: stageOf(quotes, policies), waiting: active.length ? 0 : Math.max(0, ...open.map((q) => quoteTotal(q))),
       ready: active.length ? 0 : Math.max(0, ...open.filter((q) => buyable(q)).map((q) => quoteTotal(q))),
       active, collected: policies.reduce((n, p) => n + p.collected, 0) } as Row;
   });
+}
+
+export type Todo = { what: string; why: string; to: string; rank: number };
+/** What a broker should act on, most pressing first: money owed, then policies about to end, then quotes to close. */
+export function brokerTodo(list: Row[], t = today(), change = true): Todo[] {
+  return list.flatMap((c): Todo[] => {
+    const owed = c.policies.filter((p: Row) => p.status === "active" && p.balance > 0).map((p: Row) => ({ what: `${c.business}: collect ${money(p.balance)}`, why: `Balance due on ${p.number}`, to: `/policies/${p.id}`, rank: 0 }));
+    const ending = c.active.filter((p: Row) => !p.renewed && p.end_date > t && daysBetween(t, p.end_date) <= 60).map((p: Row) => ({ what: `${c.business}: renew`, why: `Expires ${niceDate(p.end_date)}, in ${plural(daysBetween(t, p.end_date), "day")}`, to: change ? `/policies/${p.id}/renew` : `/policies/${p.id}`, rank: 1 + daysBetween(t, p.end_date) / 1000 }));
+    if (c.active.length) return [...owed, ...ending];
+    const open = c.quotes.filter((q: Quote) => q.status === "open"), last = open[open.length - 1], to = `/broker/clients/${c.id}`;
+    if (!last || last.review === "needed") return owed;
+    if (c.ready) return [...owed, { what: `${c.business}: close the quote`, why: `Quoted, up to ${money(c.ready)}`, to, rank: 2 }];
+    return last.step < 3 ? [...owed, { what: `${c.business}: finish the quote`, why: stageOf(c.quotes, c.policies).label, to, rank: 3 }] : owed;
+  }).sort((a, b) => a.rank - b.rank);
 }
 
 /** Customers with a policy in force on a day, the same count the dashboard shows. A canceled policy counts until its last day. */
