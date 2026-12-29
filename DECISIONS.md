@@ -159,3 +159,5 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - Policy history lists changes to the policy. Payments and refunds are only in the statement.
 
 **29 Dec 2026: No black text.** The review said orange and black don't go well together, and black text still stood out once the pages turned sand and peach. All text, icons and drawings now use a warm brown, with a softer brown for secondary text. Both browns measure at least 5 to 1 on every page background.
+
+**29 Dec 2026: Text colors from corgi.com.** This replaces the brown above. Side by side, the brown looked rusty and headings lost weight. Text now uses the colors measured on corgi.com: #191919 for headings, #272625 for text and controls, and #63615f for secondary text. Corgi also uses a lighter grey, #716f6d, which is left out because it is hard to read on peach.

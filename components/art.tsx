@@ -2,13 +2,13 @@ import type { CoverKey } from "@/lib/quote";
 
 /** Drawn insurance paperwork: folders, forms and cards. Every sheet is a document this platform handles, so the pictures say what the page is about. */
 export type ArtName = CoverKey | "broker" | "claim" | "desk";
-const INK = "#7a3a18", GREY = "#a07a66", LINE = "#e3ddd6", ORANGE = "#ff5c00", PEACH = "#ffd9bd";
+const INK = "#272625", GREY = "#8d857d", LINE = "#e3ddd6", ORANGE = "#ff5c00", PEACH = "#ffd9bd";
 
 const Text = ({ x, y, children, size = 11, bold, fill = INK, end }: { x: number; y: number; children: string; size?: number; bold?: boolean; fill?: string; end?: boolean }) => <text x={x} y={y} fontSize={size} fontWeight={bold ? 600 : 400} fill={fill} textAnchor={end ? "end" : undefined}>{children}</text>;
 const Bar = ({ x, y, w, h = 7, fill = LINE }: { x: number; y: number; w: number; h?: number; fill?: string }) => <rect x={x} y={y} width={w} height={h} rx={h / 2} fill={fill} />;
 const Tick = ({ x, y }: { x: number; y: number }) => <g><rect x={x} y={y} width="13" height="13" rx="3" fill={ORANGE} /><path d={`M${x + 3.2} ${y + 6.8}l2.4 2.5 4.4-5`} fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></g>;
 const Sheet = ({ w, h, children }: { w: number; h: number; children: React.ReactNode }) => <g><rect x="2" y="5" width={w} height={h} rx="5" fill="#5b4636" opacity=".13" /><rect width={w} height={h} rx="5" fill="#fff" stroke="#e9e3dc" />{children}</g>;
-const Clip = ({ x, y, r = 0 }: { x: number; y: number; r?: number }) => <path transform={`translate(${x} ${y}) rotate(${r})`} d="M0 14V38a9 9 0 0 0 18 0V9a6.5 6.5 0 0 0-13 0v27a3.5 3.5 0 0 0 7 0V14" fill="none" stroke="#c2a593" strokeWidth="2.2" strokeLinecap="round" />;
+const Clip = ({ x, y, r = 0 }: { x: number; y: number; r?: number }) => <path transform={`translate(${x} ${y}) rotate(${r})`} d="M0 14V38a9 9 0 0 0 18 0V9a6.5 6.5 0 0 0-13 0v27a3.5 3.5 0 0 0 7 0V14" fill="none" stroke="#a39a90" strokeWidth="2.2" strokeLinecap="round" />;
 /** The pocket of a folder, drawn over the sheets so they look tucked in. */
 const Pocket = ({ w, h, fill = ORANGE, label }: { w: number; h: number; fill?: string; label?: string }) => <g><path d={`M0 14a10 10 0 0 1 10-10H${w * 0.34}a12 12 0 0 1 9 4l8 9a12 12 0 0 0 9 4H${w - 10}a10 10 0 0 1 10 10V${h}H0Z`} fill={fill} /><path d={`M10 4.500H${w * 0.34}a12 12 0 0 1 9 4l8 9a12 12 0 0 0 9 4H${w - 10}`} fill="none" stroke="#fff" opacity=".45" />
   {label && <g><rect x="22" y="44" width={label.length * 7.6 + 24} height="28" rx="3" fill="#fff" /><Text x={34} y={63} size={13} bold>{label}</Text></g>}</g>;

@@ -121,7 +121,7 @@
 .after { margin-top: .5rem; }
 .after div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: .65rem 0; border-top: 1px solid var(--line); }
 .after dt { color: var(--soft); }
-.receipt::backdrop { background: #7a3a1880; }
+.receipt::backdrop { background: #27262580; }
 
 .head .due { text-align: right; }
 @media (max-width: 1000px) { .inside .asksplit { grid-template-columns: minmax(0, 1fr); } }
@@ -185,24 +185,26 @@
 /* Colour balance: white is for cards and fields, never for whole pages. */
 :root { --blush: #ffe5d3; --page: #f7f0ea; --rail: #eee4da; }
 .opening, .opening.beside2 { background: var(--blush); }
-.opening .words p { color: #765341; }
+.opening .words p { color: #63615f; }
 .direct { border-color: transparent; box-shadow: 0 10px 30px #6e25000f; }
 .tiles li:is(:nth-child(1), :nth-child(3), :nth-child(4)) a { background: var(--blush); }
 .tiles li:is(:nth-child(1), :nth-child(3), :nth-child(4)) a:hover { background: #ffdcc4; }
-.tiles li:is(:nth-child(1), :nth-child(3), :nth-child(4)) p { color: #765341; }
+.tiles li:is(:nth-child(1), :nth-child(3), :nth-child(4)) p { color: #63615f; }
 .home .sand:has(> .pairs) { background: var(--act); }
 .coverages li:is(:nth-child(1), :nth-child(3), :nth-child(4)) .art { background: var(--blush); }
 .sitefoot { background: var(--sand); border-top: 1px solid #ddd2c7; }
 .askpage .covers { background: #fff; }
 .portal { background: linear-gradient(var(--rail), var(--rail)) left / 236px 100% no-repeat var(--page); }
 .portal main :is(.facts, .kpis) > div { background: var(--blush); border-color: #f6d3bb; }
-.portal main :is(.facts, .kpis) :is(dt, small) { color: #765341; }
+.portal main :is(.facts, .kpis) :is(dt, small) { color: #63615f; }
 .askpage:not(.inside) { background: var(--page); }
 .askpage:not(.inside) .grow { background: var(--blush); }
-.askpage:not(.inside) .grow :is(li, span, p, small) { color: #765341; }
+.askpage:not(.inside) .grow :is(li, span, p, small) { color: #63615f; }
 @media (max-width: 860px) { .portal { background: var(--page); } }
 .pick { width: auto; min-width: 200px; min-height: 48px; }
 .bar:has(> .pick) { align-items: center; gap: .75rem 1rem; }
 @media (max-width: 860px) { .bar > .pick { width: 100%; } }
 /* Browsers draw form controls in black unless told otherwise. */
 :is(button, input, select, textarea, option, summary) { color: inherit; }
+/* Text colors as measured on corgi.com: near-black headings, charcoal text, warm grey for the rest. */
+:is(h1, h2, h3) { color: #191919; }
