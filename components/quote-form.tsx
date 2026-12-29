@@ -3,9 +3,8 @@ import { useState } from "react";
 import { saveStep } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
-import { Range } from "./range";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd, type Rates } from "@/lib/pricing";
-import { COVERS, DEFAULTS, LIMITS, PAYS, STATES, allowed, levels, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
+import { COVERS, DEFAULTS, LIMITS, PAYS, STATES, allowed, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
 
 function Panel({ business, a, step, note, rates }: { rates: Rates; business: string; a: Answers; step: number; note?: string }) {
   const lines = linesFor(a, rates), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3, complete = priced && Boolean(a.claims) && (!a.covers?.includes("property") || Boolean(a.sprinklers));
@@ -24,19 +23,17 @@ function Panel({ business, a, step, note, rates }: { rates: Rates; business: str
   );
 }
 
-export function Money({ label, value, set, min, max, step }: { label: string; value: number; set: (n: number) => void; min: number; max: number; step: number }) {
+export function Money({ label, value, set }: { label: string; value: number; set: (n: number) => void }) {
   const [text, setText] = useState((value / 100).toLocaleString("en-US"));
   const type = (t: string) => { setText(t); const n = Math.round(Number(t.replace(/[$,\s]/g, "")) * 100); if (Number.isFinite(n)) set(n); };
   return (
     <div className="money"><label>{label}<span className="cash"><span aria-hidden="true">$</span><input inputMode="numeric" value={text} onChange={(e) => type(e.target.value)} /></span></label>
-      <Range aria-label={`${label}, slider`} min={min * 100} max={max * 100} step={step * 100} value={Math.min(Math.max(value, min * 100), max * 100)} onChange={(e) => type((Number(e.target.value) / 100).toLocaleString("en-US"))} />
     </div>
   );
 }
 
 export function StepForm({ q, step, today, error, back, rates, blocked = [], client }: { client?: boolean; rates: Rates; blocked?: CoverKey[]; q: { id: string; business: string; trade: string; answers: Answers }; step: number; today: string; error?: string; back: string }) {
   const [a, setA] = useState<Answers>(() => ({ state: "CA", property: DEFAULTS.property, liability: DEFAULTS.liability, vehicle: DEFAULTS.vehicle, vehicleName: "", payroll: DEFAULTS.payroll, cyber: DEFAULTS.cyber, start: today, ...q.answers, covers: allowed(q.answers.covers ?? suggested(q.trade)).filter((c) => !blocked.includes(c)) }));
-  const [key, setKey] = useState(0);
   const put = (x: Partial<Answers>) => setA((p) => ({ ...p, ...x }));
   const covers = a.covers!, has = (c: CoverKey) => covers.includes(c);
   const flip = (c: CoverKey) => put({ covers: allowed(has(c) ? covers.filter((x) => x !== c) : [...covers, c]) });
@@ -67,12 +64,10 @@ export function StepForm({ q, step, today, error, back, rates, blocked = [], cli
           {step === 3 && <>
             <p className="sub">Estimates are accepted. These can be changed mid-term.</p>
             {error && <p className="note bad" role="alert">{error}</p>}
-            {levels(a, rates).length > 0 && <fieldset className="levels"><legend>Compare limits</legend><div>{levels(a, rates).map((l) => <button type="button" key={l.name} aria-pressed={l.on} onClick={() => put(l.pick)}><b>{l.name}</b><small>{has("liability") && <>{usd(l.pick.liability)} liability</>}{has("liability") && has("cyber") && <br />}{has("cyber") && <>{usd(l.pick.cyber)} cyber</>}</small></button>)}</div></fieldset>}
-            {has("property") && <div className="group"><Money key={key} label="Replacement cost of contents" value={a.property!} set={(n) => put({ property: n })} min={20000} max={500000} step={5000} />
-              <div className="chips"><span>Typical</span>{([["Small office", 6_000_000], ["Retail or restaurant", 12_000_000], ["Large premises", 25_000_000]] as const).map(([t, n]) => <button type="button" key={t} onClick={() => { put({ property: n }); setKey(key + 1); }}>{t}</button>)}</div></div>}
+            {has("property") && <div className="group"><Money label="Replacement cost of contents" value={a.property!} set={(n) => put({ property: n })} /></div>}
             {has("liability") && <Limit k="liability" label="General liability, per-occurrence limit" />}
-            {has("auto") && <div className="group"><label>Vehicle<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="2023 Ford Transit" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="Vehicle value" value={a.vehicle!} set={(n) => put({ vehicle: n })} min={5000} max={150000} step={1000} /></div>}
-            {has("workers") && <Money label="Annual payroll" value={a.payroll!} set={(n) => put({ payroll: n })} min={20000} max={1000000} step={10000} />}
+            {has("auto") && <div className="group"><label>Vehicle<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="2023 Ford Transit" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="Vehicle value" value={a.vehicle!} set={(n) => put({ vehicle: n })} /></div>}
+            {has("workers") && <Money label="Annual payroll" value={a.payroll!} set={(n) => put({ payroll: n })} />}
             {has("cyber") && <Limit k="cyber" label="Cyber, per-claim limit" />}
             <label>Effective date<input type="date" required min={today} max={addDays(today, 60)} value={a.start} onChange={(e) => put({ start: e.target.value })} /><small>12-month term, starting up to 60 days from today.</small></label>
             {has("property") && <Pick k="sprinklers" label="Automatic sprinkler system" />}<Pick k="claims" label="Claims in the last 3 years" />

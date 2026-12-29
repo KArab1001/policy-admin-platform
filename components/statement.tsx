@@ -36,7 +36,7 @@ export function Statement({ open: due = [], ledger, payments, links, products, p
 }
 
 /** A payment or refund has no calculation behind it, only its details. */
-const look = (e: Entry) => (e.calc ? "View calculation" : "View details");
+const look = (e: Entry) => (e.calc ? "Calculation" : "Details");
 const L = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? "l strong" : "l"}><dt>{a}</dt><dd>{b}</dd></div>;
 
 function Receipt({ e, ledger, payments, links, products, policy, show, close }: { policy: { start: string; end: string }; e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string>; show: (e: Entry) => void; close: () => void }) {

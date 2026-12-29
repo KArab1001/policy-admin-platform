@@ -1,4 +1,3 @@
-import { levels } from "../lib/quote.ts";
 import { certCode, readCode, sign } from "../lib/share.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -30,11 +29,6 @@ test("cancelling keeps only the days used", () => {
 test("impossible dates are rejected", () => {
   assert.equal(isDate("2026-02-30"), false);
   assert.equal(isDate("2026-02-28"), true);
-});
-test("limits are compared at the price they would really cost", () => {
-  const a = { covers: ["liability", "cyber"] as any, liability: 100_000_000, cyber: 25_000_000 };
-  assert.deepEqual(levels(a, BASE).map((l) => [l.total, l.on]), [[125_000, true], [250_000, false], [400_000, false]]);
-  assert.equal(levels({ covers: ["property"], property: 1 }, BASE).length, 0);
 });
 test("a certificate link can't be edited, or used as a sign-in", () => {
   const code = certCode("pol_1", "Harbor Properties"), [v, sig] = code.split(".");

@@ -23,7 +23,7 @@ export function Portal({ me, at, notice, children }: { me: Me; at: string; notic
         <Brand tag={me.role === "holder" ? "" : me.role === "broker" ? "Broker" : "Admin"} />
         <nav aria-label="Main">{NAV[me.role].filter(([, h]) => h !== "/broker/commission" || (me.role === "broker" && me.user.role !== "assistant")).map(([t, h]) => <Link key={h} href={h} aria-current={h === here ? "page" : undefined}>{t}</Link>)}</nav>
         <div className="who">{me.role === "holder" ? <span>{me.customer.business}</span> : me.role === "broker" ? <span title={me.user.broker}>{me.user.name}, {me.user.role}</span> : <span>{me.staff.name}{me.staff.name !== ROLES[me.staff.role].label && `, ${ROLES[me.staff.role].label.toLowerCase()}`}</span>}
-          <small className="demo">Unofficial trial demo</small><form action={signOut}><button className="link">Log out</button></form></div>
+          <small className="demo">Unofficial trial demo</small><form action={signOut}><button className="link">Logout</button></form></div>
       </header>
       <main>{visiting(me) && <p className="note ok">Read-only access. Changes are disabled. <Link href="/signin?as=admin">Log in as staff</Link></p>}<Notices n={notice} /><LookOnly on={visiting(me)}>{children}</LookOnly><Legal /></main>
     </div>

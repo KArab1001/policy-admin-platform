@@ -12,7 +12,7 @@ export const GUIDES: Record<string, Guide> = {
     ["Buy", "Accept the terms and pay by card. The policy is issued once payment clears."]], go: ["Quote", "/get-started"], more: ["read-my-bill", "prove-i-am-covered"] },
   "read-my-bill": { title: "Read your statement", for: "customers", intro: "Each charge, credit, payment and refund has its own line.", steps: [
     ["Open Billing", "The balance or refund due is at the top."],
-    ["Select a line", "View calculation shows the annual premium, the days in force and the result."],
+    ["Select a line", "Calculation shows the annual premium, the days in force and the result."],
     ["Check adjustments", "A change posts as a new line linked to the original charge. Posted lines are never edited."]], go: ["Billing", "/cover/billing"], more: ["change-cover", "cancel-and-refunds"] },
   "change-cover": { title: "Change a policy", for: "customers", intro: "The premium change is shown before you confirm.", steps: [
     ["Open Policy", "Go to Change policy."],

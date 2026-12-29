@@ -23,7 +23,6 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
   const moving = whole ? ran.filter((c) => c.effective_date === policy.start || c.effective_date < from) : [one!];
   const changes = valid ? moving.map((c) => ({ c, x: priceCorrection({ annual: c.annual, billed: c.billed, oldFrom: c.effective_date, newFrom: from, termStart: policy.rated, termEnd: policy.end, to: c.ended_on ?? undefined }) })) : [];
   const total = changes.reduce((n, k) => n + k.x.amount, 0), days = valid ? daysBetween(from, old) : 0, past = from < old && from < today;
-  const week = addDays(old, -14), grid = Array.from({ length: 21 }, (_, i) => addDays(week, i));
   return (
     <Flow back={{ href: back, label: "Policy" }} title="Correct effective date" sub={`Currently ${niceDate(old)}.`} slip={<>
         <div><p className="soft">{total < 0 ? "Return premium" : "Additional premium"}</p><p className="huge">{money(Math.abs(total))}</p><p>{days === 0 ? "Select a new date" : `for ${plural(Math.abs(days), "day")} ${days > 0 ? "more" : "less"} coverage`}</p></div>
@@ -33,8 +32,7 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
           <input type="hidden" name="policyId" value={policy.id} />
           {error && <p className="note bad" role="alert">{error}</p>}
           {alone.length > 0 ? <fieldset className="opts"><legend>Applies to</legend>{[...alone.map((c) => [c.id, c.name, c.effective_date]), ["policy", "Entire policy", policy.start]].map(([k, t, d]) => <label key={k} className={target === k ? "on" : ""}><input type="radio" name="target" value={k} checked={target === k} onChange={() => pick(k)} /><span>{t}<small>Effective {niceDate(d)}</small></span></label>)}</fieldset> : <input type="hidden" name="target" value="policy" />}
-          <fieldset className="cal"><legend>New effective date</legend><div>{grid.map((d) => { const off = d < min || d >= stop; return <button type="button" key={d} disabled={off} aria-pressed={d === from} className={`${d === from ? "on" : ""} ${d === old ? "old" : ""}`} onClick={() => setFrom(d)}><small>{new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</small>{Number(d.slice(8))}</button>; })}</div></fieldset>
-          <label>Or enter a date<input name="from" type="date" required min={min} max={addDays(stop, -1)} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label>New effective date<input name="from" type="date" required min={min} max={addDays(stop, -1)} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <label>Supporting document<input name="reason" required maxLength={200} placeholder="Vehicle bill of sale" /></label>
           {past && <label className="tick"><input type="checkbox" name="noLosses" required /><span><b>No known losses</b>I confirm there were no losses or claims between the new date and today.</span></label>}
           <div><Go disabled={!valid || days === 0}>Confirm</Go><p className="fine">The original charge stays on the statement. This posts as a separate line.</p></div>
