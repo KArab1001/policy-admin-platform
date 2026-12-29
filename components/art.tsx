@@ -8,6 +8,6 @@ const SIZE: Record<ArtName, [number, number]> = { desk: [1440, 608], broker: [96
 const LOOPS: ArtName[] = ["desk", "auto", "workers", "cyber", "broker", "claim"];
 export function Art({ name, className = "" }: { name: ArtName; className?: string }) {
   const [w, h] = SIZE[name];
-  const img = { className: `art ${name === "desk" ? "desk " : ""}${className}`.trim(), width: w, height: h, loading: name === "desk" ? "eager" : "lazy" } as const, still = `/art/${name}.webp`;
+  const img = { className: `art ${name === "desk" ? "desk " : ""}${className}`.trim(), width: w, height: h, loading: "lazy" } as const, still = `/art/${name}.webp`;
   return LOOPS.includes(name) ? <Loop {...img} still={still} loop={`/art/${name}-loop.webp`} /> : <img {...img} src={still} alt="" />;
 }

@@ -177,3 +177,10 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - Two layered stylesheets are now one, ordered by purpose, with one scale for spacing, type and corners.
 
 **29 Dec 2026: Brokers can invite a client.** A broker could finish a quote and email it, but couldn't hand the questions to the client, and the email had no link. Clients now has Invite. The link is signed, names one quote and stops working once that quote is bought or closed. Every quote email and reminder carries the same link. The client page shows it too, because demo emails only reach a test inbox.
+
+**29 Dec 2026: The homepage opens with a rocket.** A rocket leaves Earth, comes towards the visitor and stops, and the word painted on its side completes the headline: Commercial, insurance, for your business.
+- It plays once, in 4.4 seconds, and holds its last frame. The buttons work the whole time.
+- The headline is ordinary text, so search engines and screen readers get the full sentence. People who ask for less motion, or whose browser blocks video, get the finished picture straight away.
+- The rocket, stars and flame are our own 3D work. The Earth is NASA's Blue Marble, which is free to use. The review said orange and black don't go together, so the sky is deep blue.
+- Phones have their own upright version, so the word stays readable.
+- The folders moved down the page to introduce the single policy.
