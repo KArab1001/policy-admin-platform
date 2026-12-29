@@ -548,6 +548,7 @@ div > .btn + .fine { margin-top: .5rem; }
 .sky h1 .painted { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .launch:is(.land, .still) h1 span { animation-delay: 0s; }
 .sky .acts { position: absolute; inset-inline: 0; bottom: 6%; justify-content: center; }
+@keyframes appear { from { opacity: 0; visibility: hidden; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 .opening { display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: 2rem; padding: 2rem var(--gut) 1.5rem; }
 .opening.beside2 { grid-template-columns: 1fr 1fr; padding-bottom: 0; border-bottom: 1px solid var(--line); }
@@ -719,6 +720,9 @@ div > .btn + .fine { margin-top: .5rem; }
 }
 /* Matches the picture swap in components/launch.tsx. */
 @media (max-width: 640px) {
+  /* The rocket takes off where the buttons sit, so on phones they arrive with the words. */
+  .sky .acts { animation: appear .5s ease-out 6s both; }
+  .launch:is(.land, .still) .acts { animation-delay: 0s; }
   .launch { padding: .5rem .5rem 1rem; }
   .sky { aspect-ratio: 39 / 56; }
   .home .sky h1 { font-size: 12.2cqw; }
