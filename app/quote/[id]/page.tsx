@@ -6,7 +6,7 @@ import { Go } from "@/components/ui";
 import { Portal } from "@/components/portal";
 import { Flow } from "@/components/flow";
 import { brokerQuoteDone, buy, issue } from "@/app/actions";
-import { canChange, canSee, home, requireMe } from "@/lib/session";
+import { canChange, canSee, book, home, requireMe } from "@/lib/session";
 import { blockedIn } from "@/lib/market";
 import { liveRates } from "@/lib/prices";
 import { getQuote } from "@/lib/sales";
@@ -28,7 +28,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (q.status === "closed") redirect(me.role === "holder" ? "/cover/quotes" : home(me));
   const step = Math.min(Math.max(Number(sp.step) || q.step + 1, 1), q.step + 1, 4);
   const exit = me.role === "holder" ? "/cover/quotes" : me.role === "broker" ? `/broker/clients/${q.customer_id}` : `/admin/customers/${q.customer_id}`;
-  if (step < 4) return <Portal me={me} at={home(me)}><StepForm key={step} client={me.role !== "holder"} rates={await liveRates()} blocked={step === 2 ? await blockedIn(q.answers.state) : []} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} /></Portal>;
+  if (step < 4) return <Portal me={me} at={book(me)}><StepForm key={step} client={me.role !== "holder"} rates={await liveRates()} blocked={step === 2 ? await blockedIn(q.answers.state) : []} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} /></Portal>;
 
   const a = q.answers, lines = quoteLines(q), total = quoteTotal(q);
   const late = a.start! < today() || q.expires_on! < today();
@@ -40,7 +40,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (pays.has("workers")) yes.push("Employee injuries at work"); else no.push("Employee injuries at work");
   if (pays.has("cyber")) yes.push("Cyber attacks and data breaches"); else no.push("Cyber attacks and data breaches");
   return (
-    <Portal me={me} at={home(me)}><Flow wide back={{ href: exit, label: me.role === "holder" ? "Quotes" : q.business }} title={`Quote ${q.number}`} sub={`For ${q.business}`} slip={<>
+    <Portal me={me} at={book(me)}><Flow wide back={{ href: exit, label: me.role === "holder" ? "Quotes" : q.business }} title={`Quote ${q.number}`} sub={`For ${q.business}`} slip={<>
         <div><p className="soft">Annual premium</p><p className="huge" data-total={total}>{usd(total)}</p></div>
         <dl className="lines"><div><dt>Policy term</dt><dd>{niceDate(a.start!)}<br />to {niceDate(termEnd(a.start!))}</dd></div><div><dt>Quote valid until</dt><dd>{niceDate(q.expires_on!)}</dd></div></dl>
         <div className="end">

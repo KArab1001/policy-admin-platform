@@ -19,7 +19,7 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
     if (!v) redirect("/cover/quotes");
   }
   const p = v.policy, t = today(), active = p.status === "active";
-  const status = !active ? (p.cancelled_on <= t ? "Cancelled" : `Cancels ${niceDate(p.cancelled_on)}`) : t < p.start_date ? "Not yet effective" : t >= p.end_date ? "Expired" : "Active";
+  const status = !active ? (p.cancelled_on <= t ? "Canceled" : `Cancels ${niceDate(p.cancelled_on)}`) : t < p.start_date ? "Not yet effective" : t >= p.end_date ? "Expired" : "Active";
   const agent = p.agent_id ? await getBrokerUser(p.agent_id) : null, annual = v.coverages.filter((c) => !c.ended_on).reduce((n, c) => n + c.annual, 0);
   return (
     <Portal me={me} at="/cover" notice={await searchParams}>
@@ -43,7 +43,7 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
           <Row href="/cover/quotes" title="Quotes" text="Saved and past quotes" />
           <Row href="/cover/ai" title="AI access" text="Connect an assistant to this policy" />
           {agent && <li><a href={`mailto:${agent.email}`}><span><b>{agent.name}</b><small>Broker, {agent.broker}</small></span><span aria-hidden="true">→</span></a></li>}</ul></section></div>
-      {old.length > 0 && <section><h2>Previous policies</h2><ul className="links">{old.map((x) => <Row key={x.id} href={`/cover/billing?policy=${x.id}`} title={x.number} text={`${x.status === "cancelled" ? "Cancelled" : "Ended"} ${niceDate(x.cancelled_on ?? x.end_date)}${x.balance ? `, ${x.balance < 0 ? "refund" : "balance"} due ${money(Math.abs(x.balance))}` : ""}`} />)}</ul></section>}
+      {old.length > 0 && <section><h2>Previous policies</h2><ul className="links">{old.map((x) => <Row key={x.id} href={`/cover/billing?policy=${x.id}`} title={x.number} text={`${x.status === "cancelled" ? "Canceled" : "Ended"} ${niceDate(x.cancelled_on ?? x.end_date)}${x.balance ? `, ${x.balance < 0 ? "refund" : "balance"} due ${money(Math.abs(x.balance))}` : ""}`} />)}</ul></section>}
     </Portal>
   );
 }

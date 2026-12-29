@@ -151,3 +151,14 @@ test("a claim moves forward one step at a time", async () => {
   await assert.rejects(v.moveClaim(k.id, "Declined"), /already changed/);
   assert.equal((await v.listClaims(p.id))[0].status, "Approved");
 });
+test("staff, brokers and customers see the same annual premium, and only a broker's policy names a broker", async () => {
+  const direct = new Set<string>(), brokers = new Set((await query("select name from broker_users")).map((u) => u.name));
+  for (const p of await s.listPolicies()) {
+    const view = (await s.getPolicy(p.id))!;
+    assert.equal(p.premium, view.coverages.filter((c) => !c.ended_on).reduce((n, c) => n + c.annual, 0));
+    if (p.broker_id) continue;
+    direct.add(p.business);
+    for (const e of [...view.events, ...view.ledger]) assert.ok(e.actor !== "Broker" && !brokers.has(e.actor), `${p.business}: ${e.actor}`);
+  }
+  assert.ok(direct.has("Amara Foods"));
+});

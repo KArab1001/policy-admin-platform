@@ -8,7 +8,7 @@ export function plain(e: Entry): string {
   if (c.kind === "charge") return `Coverage from ${niceDate(c.from)} to ${niceDate(c.to)}, ${plural(c.days, "day")}.`;
   if (c.kind === "cancel" && e.type === "change") return `The previous limit ended ${niceDate(c.cancelOn)}. Premium is charged for ${plural(c.usedDays, "day")}.`;
   if (c.kind === "cancel" && e.type === "removal") return `Removed ${niceDate(c.cancelOn)}. Premium is charged for ${plural(c.usedDays, "day")}.`;
-  if (c.kind === "cancel") return `Cancelled ${niceDate(c.cancelOn)}. Premium is charged for ${plural(c.usedDays, "day")}.`;
+  if (c.kind === "cancel") return `Canceled ${niceDate(c.cancelOn)}. Premium is charged for ${plural(c.usedDays, "day")}.`;
   const d = c.newDays - c.oldDays;
   return `Effective date moved ${plural(Math.abs(d), "day")} ${d > 0 ? "earlier" : "later"}. ${d > 0 ? `Adds ${money(e.amount)}` : `Reduces premium by ${money(-e.amount)}`}.`;
 }

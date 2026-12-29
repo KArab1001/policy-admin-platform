@@ -11,6 +11,6 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
     {!sp.ok && <form action={contact} className="stack"><label>Your email<input name="email" type="email" required maxLength={200} autoComplete="email" /></label>
       <label>Subject<select name="topic" required defaultValue={about}><option value="" disabled>Select</option>{TOPICS.map((t) => <option key={t}>{t}</option>)}</select></label>
       <label>Message<textarea name="body" required minLength={5} maxLength={2000} rows={6} /></label><Go>Send</Go></form>}
-    <section><h2>Related</h2><ul><li><Link href="/cover/claims">Report a claim</Link></li><li><Link href="/legal/refunds">Refunds</Link></li><li><Link href="/insurance">Coverage</Link></li></ul></section>
-    <p className="note plain"><b>Someone hurt or in danger?</b> Call 911 first.</p></article></div></Site>;
+    <section><h2>Related</h2><ul><li><Link href="/cover/claims">File a claim</Link></li><li><Link href="/legal/refunds">Refunds</Link></li><li><Link href="/insurance">Coverage</Link></li></ul></section>
+    <p className="note plain">In an emergency, call 911 first.</p></article></div></Site>;
 }

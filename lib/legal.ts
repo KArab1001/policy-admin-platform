@@ -8,7 +8,7 @@ export const DOCS: Record<string, Doc> = {
     ["Accounts", ["Use fictional details only. Customer and broker accounts have no password, so anyone with the email address can open them.", "Report account errors through the contact page."]],
     ["Accuracy of information", "Premium is based on the information provided. Incorrect or outdated information can affect the premium or a claim decision."],
     ["Payment", ["The full premium is shown before payment.", "Card payments are processed by Stripe in test mode. Use Stripe's test card, never a real card.", "Coverage doesn't begin if payment fails."]],
-    ["Changes and cancellation", "A policy can be changed or cancelled on any day. The additional premium or refund is shown before you confirm. See Cancellation and refunds."],
+    ["Changes and cancellation", "A policy can be changed or canceled on any day. The additional premium or refund is shown before you confirm. See Cancellation and refunds."],
     ["Disputes", "See Complaints."],
   ] },
   policy: { title: "Policy wording", intro: "Coverage, exclusions and policyholder duties.", parts: [
@@ -21,9 +21,9 @@ export const DOCS: Record<string, Doc> = {
     ["Policy period", "A loss is covered only if it occurs while the coverage is in force. The cancellation date itself is not covered and is not charged."],
     ["Policyholder duties", ["Report changes to property values, vehicles or payroll.", "Report a loss promptly, and keep photos and receipts.", "Don't admit liability or agree to a payment before contacting Corgi."]],
   ] },
-  refunds: { title: "Cancellation and refunds", intro: "A policy can be cancelled on any day. Unearned premium is refunded pro rata.", parts: [
+  refunds: { title: "Cancellation and refunds", intro: "A policy can be canceled on any day. Unearned premium is refunded pro rata.", parts: [
     ["Calculation", "Earned premium is the annual premium × days in force ÷ days in the term. Anything billed above that is refunded. There is no cancellation fee."],
-    ["Example", "Annual premium of $1,460, cancelled after 100 days. Earned premium is $400.00, so $1,060.00 is refunded."],
+    ["Example", "Annual premium of $1,460, canceled after 100 days. Earned premium is $400.00, so $1,060.00 is refunded."],
     ["Timing", "Refunds are reviewed, then sent to the original card. Banks typically post them within 5 to 10 business days. Billing shows the date sent."],
     ["Removed or reduced coverage", "Calculated the same way. Unearned premium at the previous limit is credited, and any new limit is charged for the same days."],
     ["Outstanding balance", "If you cancel before paying, you owe the earned premium only."],

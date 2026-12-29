@@ -5,7 +5,7 @@ import { Coverages, Due, History, Payments, RefundNote, unpaid } from "@/compone
 import { Statement } from "@/components/statement";
 import { Go } from "@/components/ui";
 import { refund, sendBill } from "@/app/actions";
-import { canChange, canSee, home, requireMe, visiting } from "@/lib/session";
+import { canChange, canSee, book, home, requireMe, visiting } from "@/lib/session";
 import { getPolicy, syncPending } from "@/lib/services";
 import { listClaims } from "@/lib/sales";
 import { ClaimTrack } from "@/components/claim-track";
@@ -20,7 +20,7 @@ export default async function Policy({ params, searchParams }: { params: Promise
   if (v.payments.some((x) => x.status === "pending")) { await syncPending(id); v = (await getPolicy(id))!; }
   const p = v.policy, active = p.status === "active", waiting = v.payments.some((x) => x.direction === "refund" && x.status === "pending");
   const claims = await listClaims(id), other = v.payments.filter((x) => x.status !== "succeeded");
-  return <Portal me={me} at={home(me)} notice={await searchParams}>
+  return <Portal me={me} at={book(me)} notice={await searchParams}>
     <Link className="up" href={me.role === "broker" ? `/broker/clients/${p.customer_id}` : `/admin/customers/${p.customer_id}`}>{p.business}</Link>
     <Head title={`Policy ${p.number}`} sub={`${p.owner}, ${active ? `${niceDate(p.start_date)} to ${niceDate(p.end_date)}` : `ended ${niceDate(p.cancelled_on ?? p.end_date)}`}`}><Due cents={v.balance} />
       {v.balance > 0 && canChange(me, "bill") && <form action={sendBill}><input type="hidden" name="policyId" value={id} /><Go>Email</Go></form>}

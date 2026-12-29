@@ -27,7 +27,7 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
   return (
     <Flow back={{ href: back, label: "Policy" }} title="Correct effective date" sub={`Currently ${niceDate(old)}.`} slip={<>
         <div><p className="soft">{total < 0 ? "Return premium" : "Additional premium"}</p><p className="huge">{money(Math.abs(total))}</p><p>{days === 0 ? "Select a new date" : `for ${plural(Math.abs(days), "day")} ${days > 0 ? "more" : "less"} coverage`}</p></div>
-        <dl className="lines"><div><dt>Paid so far</dt><dd>{money(paid)}</dd></div>{changes.map(({ c, x }) => <div key={c.id}><dt>{c.name}<small>{money(c.annual)} × {x.newDays} ÷ {x.termDays} days, less {money(x.oldAmount)} billed</small></dt><dd>{x.amount > 0 ? "+" : ""}{money(x.amount)}</dd></div>)}</dl>
+        <dl className="lines"><div><dt>Paid so far</dt><dd>{money(paid)}</dd></div>{changes.map(({ c, x }) => <div key={c.id}><dt>{c.name}<small>{usd(c.annual)} × {x.newDays} ÷ {x.termDays} days, less {money(x.oldAmount)} billed</small></dt><dd>{x.amount > 0 ? "+" : ""}{money(x.amount)}</dd></div>)}</dl>
       </>}>
         <form action={changeStart} className="ask">
           <input type="hidden" name="policyId" value={policy.id} />
@@ -56,7 +56,7 @@ export function AddCover({ policy, covers, today, back, error, kind, rates }: { 
   const c = ok ? priceCharge({ insuredValue: v, rateBps: rates[product], from, termStart: policy.rated, termEnd: policy.end }) : null;
   return (
     <Flow back={{ href: back, label: "Policy" }} title="Add coverage" sub="Premium is prorated to the end of the policy term." slip={<><div><p className="soft">Additional premium</p><p className="huge">{c ? money(c.amount) : "$0.00"}</p>{c && <p>for {plural(c.days, "day")}, prorated</p>}</div>
-        {c && <dl className="lines"><div><dt>Annual premium</dt><dd>{money(c.annual)}</dd></div><div><dt>Days in force</dt><dd>{c.days} of {c.termDays}</dd></div><div><dt>Expires</dt><dd>{niceDate(policy.end)}</dd></div></dl>}</>}>
+        {c && <dl className="lines"><div><dt>Annual premium</dt><dd>{usd(c.annual)}</dd></div><div><dt>Days in force</dt><dd>{c.days} of {c.termDays}</dd></div><div><dt>Expires</dt><dd>{niceDate(policy.end)}</dd></div></dl>}</>}>
         <form action={addCover} className="ask"><input type="hidden" name="rate" value={rates[product]} /><input type="hidden" name="policyId" value={policy.id} />
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>Coverage<select name="product" value={product} onChange={(e) => { const k = e.target.value as ProductKey; setProduct(k); setValue(START[k]); }}>{kinds.map((k) => <option key={k} value={k}>{PRODUCTS[k].label}</option>)}</select></label>
@@ -82,7 +82,7 @@ export function ChangeCover({ policy, covers, today, back, error }: { policy: Po
   const net = (old?.amount ?? 0) + (next?.amount ?? 0);
   return (
     <Flow back={{ href: back, label: "Policy" }} title="Change limits" sub="Premium is recalculated from the effective date of the change." slip={<><div><p className="soft">{net < 0 ? "Return premium" : "Additional premium"}</p><p className="huge">{money(Math.abs(net))}</p><p>{old ? `for ${plural(daysBetween(from, policy.end), "day")}, prorated` : removing ? "Select an effective date" : "Enter a new amount"}</p></div>
-        {old && <dl className="lines"><div><dt>{removing ? c.name : "Current"}<small>{plural(old.usedDays, "day")} earned, the rest is credited</small></dt><dd>{money(old.amount)}</dd></div>{next && <div><dt>New<small>{money(next.annual)} × {next.days} ÷ {next.termDays} days</small></dt><dd>+{money(next.amount)}</dd></div>}</dl>}</>}>
+        {old && <dl className="lines"><div><dt>{removing ? c.name : "Current"}<small>{plural(old.usedDays, "day")} earned, the rest is credited</small></dt><dd>{money(old.amount)}</dd></div>{next && <div><dt>New<small>{usd(next.annual)} × {next.days} ÷ {next.termDays} days</small></dt><dd>+{money(next.amount)}</dd></div>}</dl>}</>}>
         <form action={changeCover} className="ask"><input type="hidden" name="policyId" value={policy.id} />
           {error && <p className="note bad" role="alert">{error}</p>}
           <fieldset className="opts"><legend>Coverage</legend>{live.map((x) => <label key={x.id} className={x.id === target ? "on" : ""}><input type="radio" name="coverageId" value={x.id} checked={x.id === target} onChange={() => pick(x)} /><span>{x.name}<small>{basisOf(x.product)} {usd(x.insured_value)}</small></span></label>)}</fieldset>
@@ -107,7 +107,7 @@ export function Cancel({ policy, covers, today, back, error }: { policy: Pol; co
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>Cancellation date<input name="on" type="date" required min={policy.start} max={addDays(policy.end, -1)} value={on} onChange={(e) => setOn(e.target.value)} /></label>
           <label>Reason<input name="reason" required maxLength={200} placeholder="Business closed" /></label>
-          <div><h2 className="small">After cancellation</h2><dl className="after"><div><dt>Coverage</dt><dd>Ends {ok ? niceDate(on) : "on the cancellation date"}. Later losses aren't covered.</dd></div><div><dt>Refund</dt><dd>{after < 0 ? `${money(-after)} is returned to the original payment method.` : "No refund is due."}</dd></div><div><dt>Certificates</dt><dd>Certificates already issued show the policy as cancelled.</dd></div><div><dt>Reinstatement</dt><dd>Not available. Coverage requires a new policy.</dd></div></dl></div>
+          <div><h2 className="small">After cancellation</h2><dl className="after"><div><dt>Coverage</dt><dd>Ends {ok ? niceDate(on) : "on the cancellation date"}. Later losses aren't covered.</dd></div><div><dt>Refund</dt><dd>{after < 0 ? `${money(-after)} is returned to the original payment method.` : "No refund is due."}</dd></div><div><dt>Certificates</dt><dd>Certificates already issued show the policy as canceled.</dd></div><div><dt>Reinstatement</dt><dd>Not available. Coverage requires a new policy.</dd></div></dl></div>
           <Go disabled={!ok}>Confirm</Go></form>
     </Flow>
   );

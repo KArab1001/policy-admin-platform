@@ -47,7 +47,7 @@ test("cancelling refunds across several payments, once", async () => {
   assert.equal(v.balance, 0);
   assert.equal(v.payments.filter((p) => p.direction === "refund").length, 2);
   await assert.rejects(s.sendRefund(pid), /No refund is due/);
-  await assert.rejects(s.cancelPolicy(pid, v0.policy.start_date, "again"), /already cancelled/);
+  await assert.rejects(s.cancelPolicy(pid, v0.policy.start_date, "again"), /already canceled/);
 });
 test("cancelling an unpaid policy leaves only the days used to pay", async () => {
   const pid = await s.issuePolicy({ business: "T", owner: "T", email: "t@example.com", start: s.today(), insuredValue: 5_000_000 });

@@ -51,7 +51,7 @@ export async function quoteClient(customerId: string, by: BrokerUser) {
   must(!has, "This client already has a policy. Open it to make a change.");
   return tx(async (q) => ({ customerId, quoteId: await insertQuote(q, customerId, by.name, { covers: suggested(c.trade) }, 0) }));
 }
-/** A new quote for a customer whose policy was cancelled. It starts from their last answers, with a new date and claims question. */
+/** A new quote for a customer whose policy was canceled. It starts from their last answers, with a new date and claims question. */
 export async function requote(customerId: string, by: string) {
   const all = await quotesFor(customerId), last = all[all.length - 1];
   must(last, "That client no longer exists.");
@@ -231,7 +231,7 @@ export const quotesToReview = () => query<Quote>(`${SELECT} where q.review='need
 export type Stage = { label: string; urgent: boolean };
 export function stageOf(quotes: Quote[], policies: Row[]): Stage {
   const p = policies[0];
-  if (p && (p.status !== "cancelled" || !quotes.some((q) => q.status === "open"))) return p.status === "cancelled" ? { label: "Cancelled", urgent: false } : p.balance > 0 ? { label: `Balance due ${money(p.balance)}`, urgent: true } : { label: "Active", urgent: false };
+  if (p && (p.status !== "cancelled" || !quotes.some((q) => q.status === "open"))) return p.status === "cancelled" ? { label: "Canceled", urgent: false } : p.balance > 0 ? { label: `Balance due ${money(p.balance)}`, urgent: true } : { label: "Active", urgent: false };
   const open = quotes.filter((q) => q.status === "open"), last = open[open.length - 1];
   if (!last) return { label: "No open quote", urgent: false };
   if (last.review === "needed") return { label: "In underwriting", urgent: true };
@@ -291,16 +291,16 @@ async function ensureBook() {
     await q(LICENSES_SQL);
     const place: Answers = { street: "418 Juniper Street", city: "Oakland", state: "CA", zip: "94607", tenure: "rent" };
     const more = (...ks: [ProductKey, number, string?][]) => ks.map(([k, value, name]): [ProductKey, string, number] => [k, name ?? PRODUCTS[k].label, value]);
-    const covered = async (business: string, owner: string, email: string, trade: string, days: number, value: number, extra: [ProductKey, string, number][], broker: string | null, agent: string | null) => {
-      const { policy, total } = await insertPolicy(q, { business, owner, email, start: addDays(t0, -days), insuredValue: value, more: extra }, at(days, 9));
+    const covered = async (business: string, owner: string, email: string, trade: string, days: number, value: number, extra: [ProductKey, string, number][], broker: string, agent: string, by: string) => {
+      const { policy, total } = await insertPolicy(q, { business, owner, email, start: addDays(t0, -days), insuredValue: value, more: extra, by }, at(days, 9));
       await seedPaid(q, policy.id, total, at(days));
       const [c] = await q("update customers set broker_id=$1, agent_id=$2, trade=$4, address='22 Alder Avenue, Oakland, CA 94610' where email=$3 returning id", [broker, agent, email, trade]);
       await insertQuote(q, c.id, owner, {}, 3, "Quote", at(days, 8), "bought", policy.id);
     };
-    await covered("Crown Builders", "Nia Brooks", "nia@example.com", "Contractor", 319, 8_000_000, more(["liability", 200_000_000], ["auto", 5_500_000, "Pickup truck"], ["workers", 30_000_000]), bay, leo);
-    await covered("Harvest House Cafe", "Sofia Marin", "sofia@example.com", "Restaurant", 208, 6_000_000, more(["liability", 100_000_000]), bay, dana);
-    await covered("Hill Street Books", "Marcus Hill", "marcus@example.com", "Retail shop", 100, 10_000_000, more(["cyber", 25_000_000]), bay, dana);
-    await covered("Velvet Chair Furniture", "June Park", "june@example.com", "Retail shop", 40, 11_000_000, more(["auto", 3_000_000, "Box truck"]), harbor, omar);
+    await covered("Crown Builders", "Nia Brooks", "nia@example.com", "Contractor", 319, 8_000_000, more(["liability", 200_000_000], ["auto", 5_500_000, "Pickup truck"], ["workers", 30_000_000]), bay, leo, "Leo Park");
+    await covered("Harvest House Cafe", "Sofia Marin", "sofia@example.com", "Restaurant", 208, 6_000_000, more(["liability", 100_000_000]), bay, dana, "Dana Ruiz");
+    await covered("Hill Street Books", "Marcus Hill", "marcus@example.com", "Retail shop", 100, 10_000_000, more(["cyber", 25_000_000]), bay, dana, "Dana Ruiz");
+    await covered("Velvet Chair Furniture", "June Park", "june@example.com", "Retail shop", 40, 11_000_000, more(["auto", 3_000_000, "Box truck"]), harbor, omar, "Omar Haddad");
     const lead = async (business: string, owner: string, email: string, trade: string, days: number, step: number, a: Answers, broker: string | null = null, agent: string | null = null, by = "Customer") => {
       const c = id("cus");
       await q("insert into customers (id,business,owner,email,created_at,trade,broker_id,agent_id,address) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [c, business, owner, email, at(days), trade, broker, agent, step ? "418 Juniper Street, Oakland, CA 94607" : null]);

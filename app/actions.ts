@@ -165,7 +165,7 @@ export async function requote(f: FormData) {
 export async function review(f: FormData) {
   const by = await staff("cover", "/admin/checks");
   const yes = f.get("decision") === "approved";
-  await run("/admin/checks", async () => { await v.reviewQuote(str(f, "quoteId"), yes ? "approved" : "declined", by); return { to: "/admin/checks", ok: yes ? "Approved. The quote can now be bought." : "Declined." }; });
+  await run("/admin/checks", async () => { await v.reviewQuote(str(f, "quoteId"), yes ? "approved" : "declined", by); return { to: "/admin/checks", ok: yes ? "Approved. The quote can now be issued." : "Declined." }; });
 }
 export async function checkChange(f: FormData) {
   const by = await staff("cover", "/admin/checks");
@@ -197,7 +197,7 @@ export async function changeCover(f: FormData) {
 }
 export async function cancel(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
-  await run(`/policies/${id}/cancel`, async () => { await s.cancelPolicy(id, str(f, "on"), str(f, "reason"), actor(me)); return { to: policyHome(me, id), ok: "Policy cancelled." }; });
+  await run(`/policies/${id}/cancel`, async () => { await s.cancelPolicy(id, str(f, "on"), str(f, "reason"), actor(me)); return { to: policyHome(me, id), ok: "Policy canceled." }; });
 }
 /** Puts a certificate on record, so anyone on the policy can see who holds one. */
 export async function issueCertificate(f: FormData) {
@@ -275,7 +275,7 @@ export async function decidePrices(f: FormData) {
       // A draft can be thrown away by whoever can write one. Stopping an approved change is the owner's call.
       if ((await prices.nextList())?.status === "approved") await staff("rules", "/admin/products");
       await prices.dropList(id, by);
-      return { to: "/admin/products", ok: "Done. Live rates haven't changed." };
+      return { to: "/admin/products", ok: "Change withdrawn. Live rates haven't changed." };
     }
     const from = str(f, "from"), n = await prices.approveList(id, str(f, "seen"), from, f.get("checked") === "on", by);
     return { to: "/admin/products", ok: from <= s.today() ? `Rate list ${n} is live.` : `Approved. Rate list ${n} takes effect ${niceDate(from)}.` };
@@ -328,7 +328,7 @@ export async function newStaff(_: { password?: string; email?: string; error?: s
 export async function changeStaff(f: FormData) {
   const by = await staff("people", "/admin/people");
   await run("/admin/people", async () => {
-    if (f.get("do") === "remove") { await removeStaff(str(f, "staffId"), by); return { to: "/admin/people", ok: "Account disabled and signed out." }; }
+    if (f.get("do") === "remove") { await removeStaff(str(f, "staffId"), by); return { to: "/admin/people", ok: "Account disabled." }; }
     await setRole(str(f, "staffId"), str(f, "role"), by);
     return { to: "/admin/people", ok: "Role changed." };
   });

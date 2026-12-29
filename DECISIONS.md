@@ -134,6 +134,13 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - **The forms sit inside the portal.** Changing, adding and cancelling keep the menu on the left, with the premium effect beside the form.
 - **Commission has its own page.** The broker portal opens on clients.
 
-**29 Dec 2026: Certificates are issued and kept, not only printed.** A certificate goes to a named holder, and the business needs to know who has one. Each is recorded on the policy with its date and issuer. Its link shows current coverage, so a cancelled policy can't be passed off as active.
+**29 Dec 2026: Certificates are issued and kept, not only printed.** A certificate goes to a named holder, and the business needs to know who has one. Each is recorded on the policy with its date and issuer. Its link shows current coverage, so a canceled policy can't be passed off as active.
 
-**29 Dec 2026: Cancelling isn't the end.** The review asked what happens after a policy is cancelled. The form now says so before you confirm: when coverage ends, what is refunded, what issued certificates will show, and that reinstatement isn't available. Before this, a cancelled customer couldn't get a new quote because their email was already in use. Now they and their broker can start one from the last answers. The effective date and the prior claims question are asked again. The earlier policy's statement stays open to them, and a loss from that term can still be reported.
+**29 Dec 2026: Cancelling isn't the end.** The review asked what happens after a policy is canceled. The form now says so before you confirm: when coverage ends, what is refunded, what issued certificates will show, and that reinstatement isn't available. Before this, a canceled customer couldn't get a new quote because their email was already in use. Now they and their broker can start one from the last answers. The effective date and the prior claims question are asked again. The earlier policy's statement stays open to them, and a loss from that term can still be reported.
+
+**29 Dec 2026: One set of rules for every page.** The review was applied page by page, so pages had drifted apart. These now hold everywhere:
+- One size each for page titles, section titles, fields, cards and buttons. Login and error pages keep a smaller title.
+- Certificates, ID cards and a broker's new quote sit inside the portal like every other page, with the way back at the top.
+- Limits and annual premium are in whole dollars unless there are cents. Anything billed, paid or refunded always shows cents.
+- Annual premium means the full-year price of current coverage. Staff and brokers used to see the billed amount under that name, so a customer's $2,900 read as $2,744. A test now compares the two.
+- A direct customer's records never name a broker. The sample policies did, and a test now checks it.

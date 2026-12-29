@@ -42,7 +42,7 @@ Every line on a statement opens to its calculation. A test checks that each calc
 |---|---|---|
 | Certificate of insurance | **Policy, Documents** | Enter the certificate holder and choose **Issue**. Each certificate is kept in a register with who issued it and when. Its link always shows current coverage |
 | Auto ID cards | **Policy, Documents** | One for each insured vehicle. Shown only when the policy has commercial auto |
-| Cancellation | **Policy, Change policy** | Coverage ends on the chosen date, unearned premium becomes a refund for staff to approve, and issued certificates show the policy as cancelled |
+| Cancellation | **Policy, Change policy** | Coverage ends on the chosen date, unearned premium becomes a refund for staff to approve, and issued certificates show the policy as canceled |
 | After cancellation | **Quote** on the Policy page | A new quote starts from the last answers. The earlier policy, its statement and its claims stay available |
 
 ## Staff accounts
@@ -96,7 +96,7 @@ Example: property for $120,000 and a van worth $40,000 cost $1,440 + $1,460 = $2
 - A quote becomes a policy when the customer pays, or when a broker issues it and the customer is billed. Other open quotes for that business then close.
 - Broker assistants can prepare quotes, but can't issue, change or cancel.
 - An email is a customer or a broker, never both.
-- Limits can change from today onwards, never in the past. The last coverage can't be removed, only cancelled.
+- Limits can change from today onwards, never in the past. The last coverage can't be removed, only canceled.
 - A prior claim refers the quote to an underwriter before it can be bought.
 - A policy can start up to 30 days earlier than it was sold for. Moving a date into the past needs a no-loss statement, and admin sees it.
 - A claim must fall inside the dates of that coverage.

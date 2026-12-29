@@ -47,9 +47,9 @@ export const GUIDES: Record<string, Guide> = {
     ["Coverage not approved", "It can't be sold in that state. Remove it from the quote."]], go: ["Eligibility", "/broker/sell"] },
   "roles": { title: "Staff roles", for: "staff", intro: "All roles have read access. Changes depend on the role.", steps: [
     ["Log in", "Use the Staff link in the site footer."],
-    ["Permissions", "Underwriters manage quotes, policies and claims. Finance manages bills and refunds. The owner has full access."],
+    ["Permissions", "Underwriters manage quotes, policies and claims. Finance manages billing and refunds. The owner has full access."],
     ["Add a user", "The owner adds staff under People. The temporary password is shown once."],
-    ["Remove a user", "Disable the account under People. The user is signed out immediately."]], go: ["People", "/admin/people"] },
+    ["Remove a user", "Disable the account under People. The user is logged out immediately."]], go: ["People", "/admin/people"] },
   "change-a-price": { title: "Change a rate", for: "staff", intro: "Draft, review, approve, live.", steps: [
     ["Open Products", "Current rates are at the top."],
     ["Enter the new rate", "Each rate is an annual percentage of its basis."],
@@ -61,7 +61,7 @@ export const GUIDES: Record<string, Guide> = {
   "risky-quotes": { title: "Underwriting referrals", for: "staff", intro: "Quotes with a prior claim are held for review.", steps: [
     ["Open Reviews", "Prior claims referrals are listed first."],
     ["Review the risk", "Check the business type, limits and premium."],
-    ["Approve or decline", "An approved quote can be bought immediately. The decision is logged with your name."],
+    ["Approve or decline", "An approved quote can be issued immediately. The decision is logged with your name."],
     ["Backdated effective dates", "Review the supporting document, then accept the change."]], go: ["Reviews", "/admin/checks"] },
   "send-a-refund": { title: "Issue a refund", for: "staff", intro: "Requires the finance or owner role.", steps: [
     ["Open the policy", "Refund due shows the amount and the reason."],

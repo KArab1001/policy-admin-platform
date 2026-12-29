@@ -28,10 +28,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <dl className="kpis">
       <div><dt>Net collected premium</dt><dd>{usd(m.now.kept)}</dd><small>After {usd(m.now.refunds)} of refunds. {usd(m.prior.kept)} in the {was} before.</small></div>
       <div><dt>New policies</dt><dd>{m.now.policies}</dd><small>{m.prior.policies} in the {was} before.</small></div>
-      <div><dt>Quotes bound</dt><dd>{pct(m.sales.bought, m.sales.started)}</dd><small>{m.sales.bought} of {many(m.sales.started, "business", "businesses")} that started a quote.</small></div>
+      <div><dt>Quotes bound</dt><dd>{pct(m.sales.bought, m.sales.started)}</dd><small>{m.sales.bought} of {many(m.sales.started, "quote", "quotes")} started.</small></div>
       <div><dt>Loss ratio</dt><dd>{m.now.claimShare === null ? "None yet" : `${Math.round(m.now.claimShare * 100)}%`}</dd><small>{usd(m.now.claims)} estimated losses, {usd(m.now.earned)} earned premium.</small></div>
     </dl>
     <section className="chart"><h2>Premium in force</h2><p className="sub">Since {niceDate(m.from)}. Annual premium on active coverage.</p><Line points={m.line} name="Premium" /></section>
     <div className="two dash"><section className="chart"><h2>Payments received</h2><p className="sub">By {period === "12m" ? "month" : "week"}, before refunds.</p><Columns bars={m.money} name="Received" monthly={period === "12m"} /></section>
-      <section><h2>Sales by source</h2><Table empty="No quotes started in this period." cols={[["Source"], ["Started", "r"], ["Bought", "r"], ["Rate", "r"]]} rows={m.sources.map((s) => [s.name, s.started, s.bought, pct(s.bought, s.started)])} /></section></div></Portal>;
+      <section><h2>Sales by source</h2><Table empty="No quotes started in this period." cols={[["Source"], ["Started", "r"], ["Bound", "r"], ["Rate", "r"]]} rows={m.sources.map((s) => [s.name, s.started, s.bought, pct(s.bought, s.started)])} /></section></div></Portal>;
 }

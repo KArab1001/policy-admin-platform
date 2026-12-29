@@ -1,10 +1,10 @@
 import { StartDate } from "@/components/change-forms";
 import { Portal } from "@/components/portal";
 import { changePage } from "@/lib/change";
-import { home } from "@/lib/session";
+import { book } from "@/lib/session";
 import { BACKDATE_DAYS, today } from "@/lib/services";
 export const dynamic = "force-dynamic";
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const d = await changePage((await params).id);
-  return <Portal me={d.me} at={home(d.me)}><StartDate policy={d.policy} today={today()} back={d.back} error={(await searchParams).error} covers={d.covers} limit={BACKDATE_DAYS} paid={d.paid} /></Portal>;
+  return <Portal me={d.me} at={book(d.me)}><StartDate policy={d.policy} today={today()} back={d.back} error={(await searchParams).error} covers={d.covers} limit={BACKDATE_DAYS} paid={d.paid} /></Portal>;
 }
