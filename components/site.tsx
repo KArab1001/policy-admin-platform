@@ -24,7 +24,7 @@ export function Site({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-/** A headline, one action, and the paperwork the page is about. The sheets settle once, then stay still. */
+/** A headline, one action, and a picture of what the page is about. The picture settles once, then stays still. */
 export const Lead = ({ title, art = "desk", children }: { title: string; art?: ArtName; children?: React.ReactNode }) => (
   <section className={art === "desk" ? "opening" : "opening beside2"}><div className="words"><h1>{title}</h1>{children}</div><Art name={art} /></section>);
 /** A heading with a short list of terms beside it. */
