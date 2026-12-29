@@ -157,3 +157,5 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - Adding or changing coverage shows a dash, not $0.00, until there is something to price.
 - Liability and cyber limits are the same fixed choices in a quote and on a policy change, checked on the server.
 - Policy history lists changes to the policy. Payments and refunds are only in the statement.
+
+**29 Dec 2026: No black text.** The review said orange and black don't go well together, and black text still stood out once the pages turned sand and peach. All text, icons and drawings now use a warm brown, with a softer brown for secondary text. Both browns measure at least 5 to 1 on every page background.
