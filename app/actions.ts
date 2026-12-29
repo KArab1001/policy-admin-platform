@@ -84,17 +84,9 @@ export async function signIn(f: FormData) {
 }
 export async function signOut() { await clearSession(); redirect("/"); }
 
-export async function start(f: FormData) {
-  const me = await getMe(), broker = me?.role === "broker" && f.get("by") === "broker" ? me.user : undefined;
-  await run(broker ? "/broker/new" : "/get-started", async () => {
-    const r = await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") }, broker);
-    if (!broker) await setSession({ role: "holder", id: r.customerId });
-    await desk.tally("started");
-    return { to: `/quote/${r.quoteId}?step=1` };
-  });
-}
 /** The four questions, sent in one go. If an answer is refused after the account exists, they land on the page that asks it. */
 export async function quick(_: { error?: string }, f: FormData): Promise<{ error?: string }> {
+  const broker = f.get("by") === "broker" ? (await requireBroker()).user : undefined, who = broker ? broker.name : "Customer";
   let to = "", id = "";
   try {
     let a: Answers;
@@ -103,11 +95,11 @@ export async function quick(_: { error?: string }, f: FormData): Promise<{ error
     a = { ...a, street: str(f, "street"), city: str(f, "city"), zip: str(f, "zip") };
     s.must(/^\d{5}$/.test(a.zip!), "ZIP codes have 5 numbers.");
     s.must(str(f, "list") === String((await prices.liveList()).version), "Our prices changed while you were here. Reload this page to see the new one. Your answers are kept.");
-    const r = await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") });
+    const r = await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") }, broker);
     id = r.quoteId;
-    await setSession({ role: "holder", id: r.customerId });
+    if (!broker) await setSession({ role: "holder", id: r.customerId });
     await desk.tally("started");
-    for (const step of [1, 2, 3]) { to = `/quote/${id}?step=${step}`; await v.saveStep(id, step, a, "Customer"); }
+    for (const step of [1, 2, 3]) { to = `/quote/${id}?step=${step}`; await v.saveStep(id, step, a, who); }
     to = `/quote/${id}?step=4`;
   } catch (e) {
     if (!(e instanceof s.UserError)) throw e;
