@@ -24,14 +24,14 @@ All rates are assumptions, and staff can change them under **Admin, Products**. 
 
 | Who | How | What they do |
 |---|---|---|
-| Customer | **Get started** on the front page, or **Log in**, **Customer**, then Amara | Get an instant quote, buy, correct a date, add, change or remove cover, claim, cancel, connect their own AI |
+| Customer | **Get my price** on the front page, or **Log in**, **Customer**, then Amara | Get an instant quote, buy, correct a date, add, change or remove cover, claim, cancel, connect their own AI |
 | Broker | **Log in**, **Broker**, then choose Dana (owner), Leo (agent) or Priya (assistant) | Quote for clients, issue policies, change or cancel them, see commission, check if they can sell in a state |
 | Staff | **Staff** at the bottom of any public page. **Look around the admin portal** needs no password and can't change anything | See how the business is doing, see where sales stop, check risky quotes and backdated changes, send refunds, match payments with Stripe, see who changed what, set where you can sell |
 
-The public pages follow Corgi's own journey: **Insurance** (what each cover pays for), **Brokers** (from quote to certificate) and **Report a claim** (what to do before you sign in).
+The public pages follow Corgi's own journey: **Cover** (build a policy and see the price), **Brokers** (from quote to certificate) and **Claims** (what to do before you sign in).
 
 Three things to try first:
-- **Instant quote** on the homepage. Pick a business and the price appears, worked out by the same code as the full quote, using typical amounts.
+- **The homepage.** Say what you do, or pick a business, and a typical year appears, priced by the same code as a real quote. Below it, three small example businesses each show a year of changes.
 - **The day slider** on a policy. Slide to any day to see what's in force and how much of the money is used by then.
 - **The live link** on a certificate. A landlord can open it without an account, and it shows whether the cover is in force that day.
 
@@ -74,7 +74,7 @@ Terms, policy wording, refunds, privacy, licensing, complaints, security and acc
 3. The price changes as you click. Add the reason, confirm there were no losses, and save.
 4. The first charge stays. The correction is a new line under it, with its own receipt. **Money** shows both.
 
-To see it from the broker's side, log in as **Dana Ruiz**, choose **New quote**, answer the 3 steps and choose **Issue policy**. Then use **Change or remove cover**, **Add cover** and **Cancel** on the policy. **Email a payment link** sends the bill, and **Certificate** can carry a landlord's or lender's name.
+To see it from the broker's side, log in as **Dana Ruiz**, choose **New quote**, answer the four questions, say who the client is and choose **Issue policy**. Then use **Change or remove cover**, **Add cover** and **Cancel** on the policy. **Email a payment link** sends the bill, and **Certificate** can carry a landlord's or lender's name.
 
 You can also buy a new policy, then move the start of the whole policy. Pay with Stripe's test card, 4242 4242 4242 4242.
 
