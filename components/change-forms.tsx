@@ -4,6 +4,7 @@ import { addCover, cancel, changeCover, changeStart } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
 import { PRODUCTS, basisOf, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, usd, type ProductKey, type Rates } from "@/lib/pricing";
+import { limitsFor } from "@/lib/quote";
 
 export type Cov = { id: string; name: string; product: string; annual: number; billed: number; effective_date: string; ended_on: string | null; replaces: string | null; insured_value: number; rate_bps: number };
 export type Pol = { id: string; start: string; rated: string; end: string; balance: number };
@@ -25,7 +26,7 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
   const total = changes.reduce((n, k) => n + k.x.amount, 0), days = valid ? daysBetween(from, old) : 0, past = from < old && from < today;
   return (
     <Flow back={{ href: back, label: "Policy" }} title="Correct effective date" sub={`Currently ${niceDate(old)}.`} slip={<>
-        <div><p className="soft">{total < 0 ? "Return premium" : "Additional premium"}</p><p className="huge">{money(Math.abs(total))}</p><p>{days === 0 ? "Select a new date" : `for ${plural(Math.abs(days), "day")} ${days > 0 ? "more" : "less"} coverage`}</p></div>
+        <div><p className="soft">{total < 0 ? "Return premium" : "Additional premium"}</p><p className="huge">{days === 0 ? "–" : money(Math.abs(total))}</p><p>{days === 0 ? "Select a new date" : `for ${plural(Math.abs(days), "day")} ${days > 0 ? "more" : "less"} coverage`}</p></div>
         <dl className="lines"><div><dt>Paid so far</dt><dd>{money(paid)}</dd></div>{changes.map(({ c, x }) => <div key={c.id}><dt>{c.name}<small>{usd(c.annual)} × {x.newDays} ÷ {x.termDays} days, less {money(x.oldAmount)} billed</small></dt><dd>{x.amount > 0 ? "+" : ""}{money(x.amount)}</dd></div>)}</dl>
       </>}>
         <form action={changeStart} className="ask">
@@ -42,24 +43,29 @@ export function StartDate({ policy, covers, today, back, error, limit, paid }: {
 }
 
 const toCents = (s: string) => Math.round(Number(s.replace(/[$,\s]/g, "")) * 100) || 0;
-const START: Record<ProductKey, string> = { property: "120,000", liability: "1,000,000", auto: "40,000", workers: "200,000", cyber: "250,000" };
+/** Set limits are a dropdown, values are typed. */
+function Amount({ product, label, value, set }: { product: string; label: string; value: string; set: (v: string) => void }) {
+  const limits = limitsFor(product), show = (n: number) => (n / 100).toLocaleString("en-US");
+  return <label>{label}{limits ? <select name="value" required value={value} onChange={(e) => set(e.target.value)}><option value="" disabled>Select</option>{limits.map((n) => <option key={n} value={show(n)}>{usd(n)}</option>)}</select>
+    : <input name="value" required inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} />}</label>;
+}
 export function AddCover({ policy, covers, today, back, error, kind, rates }: { rates: Rates; kind?: string; policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
   // A policy can list many vehicles, but only one of everything else.
   const kinds = (Object.keys(PRODUCTS) as ProductKey[]).filter((k) => k === "auto" || !covers.some((c) => c.product === k && !c.ended_on));
   const wanted = kinds.find((k) => k === kind) ?? "auto";
-  const [product, setProduct] = useState<ProductKey>(wanted), [value, setValue] = useState(START[wanted]);
+  const [product, setProduct] = useState<ProductKey>(wanted), [value, setValue] = useState("");
   const first = today > policy.start ? today : policy.start;
   const [from, setFrom] = useState(first);
   const v = toCents(value), ok = v >= 100_000 && v <= 500_000_000 && isDate(from) && from >= policy.start && from < policy.end;
   const c = ok ? priceCharge({ insuredValue: v, rateBps: rates[product], from, termStart: policy.rated, termEnd: policy.end }) : null;
   return (
-    <Flow back={{ href: back, label: "Policy" }} title="Add coverage" sub="Premium is prorated to the end of the policy term." slip={<><div><p className="soft">Additional premium</p><p className="huge">{c ? money(c.amount) : "$0.00"}</p>{c && <p>for {plural(c.days, "day")}, prorated</p>}</div>
+    <Flow back={{ href: back, label: "Policy" }} title="Add coverage" sub="Premium is prorated to the end of the policy term." slip={<><div><p className="soft">Additional premium</p><p className="huge">{c ? money(c.amount) : "–"}</p><p>{c ? `for ${plural(c.days, "day")}, prorated` : "Enter the coverage details"}</p></div>
         {c && <dl className="lines"><div><dt>Annual premium</dt><dd>{usd(c.annual)}</dd></div><div><dt>Days in force</dt><dd>{c.days} of {c.termDays}</dd></div><div><dt>Expires</dt><dd>{niceDate(policy.end)}</dd></div></dl>}</>}>
         <form action={addCover} className="ask"><input type="hidden" name="rate" value={rates[product]} /><input type="hidden" name="policyId" value={policy.id} />
           {error && <p className="note bad" role="alert">{error}</p>}
-          <label>Coverage<select name="product" value={product} onChange={(e) => { const k = e.target.value as ProductKey; setProduct(k); setValue(START[k]); }}>{kinds.map((k) => <option key={k} value={k}>{PRODUCTS[k].label}</option>)}</select></label>
+          <label>Coverage<select name="product" value={product} onChange={(e) => { const k = e.target.value as ProductKey; setProduct(k); setValue(""); }}>{kinds.map((k) => <option key={k} value={k}>{PRODUCTS[k].label}</option>)}</select></label>
           {product === "auto" && <label>Vehicle<input name="name" required maxLength={60} placeholder="2023 Ford Transit" /></label>}
-          <label>{product === "property" ? "Replacement cost of contents" : PRODUCTS[product].basis} (USD)<input name="value" required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} /></label>
+          <Amount key={product} product={product} label={`${product === "property" ? "Replacement cost of contents" : PRODUCTS[product].basis} (USD)`} value={value} set={setValue} />
           <label>Effective date<input name="from" type="date" required min={policy.start} max={addDays(policy.end, -1)} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <Go disabled={!c}>Add</Go></form>
     </Flow>
@@ -79,13 +85,13 @@ export function ChangeCover({ policy, covers, today, back, error }: { policy: Po
   const next = ok && !removing ? priceCharge({ insuredValue: v, rateBps: c.rate_bps, from, termStart: policy.rated, termEnd: policy.end }) : null;
   const net = (old?.amount ?? 0) + (next?.amount ?? 0);
   return (
-    <Flow back={{ href: back, label: "Policy" }} title="Change limits" sub="Premium is recalculated from the effective date of the change." slip={<><div><p className="soft">{net < 0 ? "Return premium" : "Additional premium"}</p><p className="huge">{money(Math.abs(net))}</p><p>{old ? `for ${plural(daysBetween(from, policy.end), "day")}, prorated` : removing ? "Select an effective date" : "Enter a new amount"}</p></div>
+    <Flow back={{ href: back, label: "Policy" }} title="Change limits" sub="Premium is recalculated from the effective date of the change." slip={<><div><p className="soft">{net < 0 ? "Return premium" : "Additional premium"}</p><p className="huge">{old ? money(Math.abs(net)) : "–"}</p><p>{old ? `for ${plural(daysBetween(from, policy.end), "day")}, prorated` : removing ? "Select an effective date" : "Enter a new amount"}</p></div>
         {old && <dl className="lines"><div><dt>{removing ? c.name : "Current"}<small>{plural(old.usedDays, "day")} earned, the rest is credited</small></dt><dd>{money(old.amount)}</dd></div>{next && <div><dt>New<small>{usd(next.annual)} × {next.days} ÷ {next.termDays} days</small></dt><dd>+{money(next.amount)}</dd></div>}</dl>}</>}>
         <form action={changeCover} className="ask"><input type="hidden" name="policyId" value={policy.id} />
           {error && <p className="note bad" role="alert">{error}</p>}
           <fieldset className="opts"><legend>Coverage</legend>{live.map((x) => <label key={x.id} className={x.id === target ? "on" : ""}><input type="radio" name="coverageId" value={x.id} checked={x.id === target} onChange={() => pick(x)} /><span>{x.name}<small>{basisOf(x.product)} {usd(x.insured_value)}</small></span></label>)}</fieldset>
           <fieldset className="opts"><legend>Change</legend>{([["amount", "New limit or value"], ["remove", "Remove coverage"]] as const).map(([k, t]) => <label key={k} className={mode === k ? "on" : ""}><input type="radio" name="mode" value={k} checked={mode === k} disabled={k === "remove" && live.length < 2} onChange={() => setMode(k)} />{t}</label>)}{live.length < 2 && <small>The last coverage can't be removed. Cancel the policy instead.</small>}</fieldset>
-          {!removing && <label>{`New ${basis.toLowerCase()} (USD)`}<input name="value" required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} /></label>}
+          {!removing && <Amount product={c.product} label={`New ${basis.toLowerCase()} (USD)`} value={value} set={setValue} />}
           <label>Effective date<input name="from" type="date" required min={first} max={addDays(policy.end, -1)} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <label>Reason<input name="reason" required maxLength={200} placeholder={removing ? "Vehicle sold" : "Inventory increased"} /></label>
           <div><Go disabled={!ok}>Confirm</Go><p className="fine">The original charge stays on the statement. This posts as a separate line.</p></div></form>

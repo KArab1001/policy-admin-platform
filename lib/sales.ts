@@ -40,7 +40,7 @@ export async function startQuote(i: { trade: string; business: string; owner: st
   return tx(async (q) => {
     const customerId = id("cus");
     await q("insert into customers (id,business,owner,email,created_at,trade,broker_id,agent_id) values ($1,$2,$3,$4,$5,$6,$7,$8)", [customerId, clean(i.business), clean(i.owner), email, now(), i.trade, by?.broker_id ?? null, by?.id ?? null]);
-    return { customerId, quoteId: await insertQuote(q, customerId, by ? by.name : "Customer", { covers: suggested(i.trade) }, 0) };
+    return { customerId, quoteId: await insertQuote(q, customerId, by ? by.name : "Customer", {}, 0) };
   });
 }
 /** Another quote for a client the broker already has. Someone with a policy changes that instead. */
@@ -49,7 +49,7 @@ export async function quoteClient(customerId: string, by: BrokerUser) {
   must(c && (by.role !== "agent" || c.agent_id === by.id), "That client isn't assigned to your agency.");
   const [has] = await query("select 1 from policies where customer_id=$1 and status='active' limit 1", [customerId]);
   must(!has, "This client already has a policy. Open it to make a change.");
-  return tx(async (q) => ({ customerId, quoteId: await insertQuote(q, customerId, by.name, { covers: suggested(c.trade) }, 0) }));
+  return tx(async (q) => ({ customerId, quoteId: await insertQuote(q, customerId, by.name, {}, 0) }));
 }
 /** A new quote for a customer whose policy was canceled. It starts from their last answers, with a new date and claims question. */
 export async function requote(customerId: string, by: string) {

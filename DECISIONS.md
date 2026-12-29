@@ -151,3 +151,9 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - Rows of small filter pills are now dropdowns, on Clients, Customers, Activity and Dashboard. Help has a link instead.
 - The one-word rule covers every button, including small ones such as Calculation, Duplicate and Logout. Business types and account names are choices, so they keep their full names.
 - The grid of date buttons, the sliders and the preset limit boxes are gone. Dates use a date field, amounts a text field and limits a dropdown. The test for the preset boxes went with them.
+
+**29 Dec 2026: The quote assumes nothing.** The review said the site read as if it already knew the customer.
+- Coverage, values, payroll, limits and state all start blank. The customer or broker enters each one, and only then is there a premium.
+- Adding or changing coverage shows a dash, not $0.00, until there is something to price.
+- Liability and cyber limits are the same fixed choices in a quote and on a policy change, checked on the server.
+- Policy history lists changes to the policy. Payments and refunds are only in the statement.

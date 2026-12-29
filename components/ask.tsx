@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { quick } from "@/app/actions";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd, type Rates } from "@/lib/pricing";
-import { COVERS, DEFAULTS, LIMITS, PAYS, STATES, TRADES, allowed, linesFor, suggested, tradeFrom, type Answers, type CoverKey } from "@/lib/quote";
+import { COVERS, LIMITS, PAYS, STATES, TRADES, allowed, linesFor, tradeFrom, type Answers, type CoverKey } from "@/lib/quote";
 import { Brand, Legal } from "./brand";
 import { Money } from "./quote-form";
 import { count } from "./seen";
@@ -13,16 +13,16 @@ import { Go } from "./ui";
 export type Client = { id: string; business: string; owner: string; email: string; trade: string; street: string; city: string; state: string; zip: string };
 /** `share` is the broker's commission in basis points, or null if their role doesn't see money. */
 export type ForClient = { share: number | null; clients: Client[]; chosen?: string };
-const NEW: Client = { id: "", business: "", owner: "", email: "", trade: "", street: "", city: "", state: "CA", zip: "" };
+const NEW: Client = { id: "", business: "", owner: "", email: "", trade: "", street: "", city: "", state: "", zip: "" };
 const Why = ({ children }: { children: React.ReactNode }) => <small>{children}</small>;
 
 /** Business, coverage, limits, term, then the quote. No price is shown until everything that sets it has been answered. A broker starts with the client. */
 export function Ask({ trade: first, need, today, blocked, list, client }: { client?: ForClient; list: { version: number; rates: Rates }; trade: string; need?: CoverKey; today: string; blocked: Record<string, CoverKey[]> }) {
   const forClient = Boolean(client), KEEP = client ? "corgi-client-quote" : "corgi-quote", picked = client?.clients.find((c) => c.id === client.chosen);
-  const want = (t: string) => allowed([...suggested(t), ...(need ? [need] : [])]);
+  const start = need ? [need] : [];
   const [who, setWho] = useState<Client>(picked ?? NEW), [adding, setAdding] = useState(Boolean(client) && !picked);
   const [trade, setTrade] = useState(picked?.trade ?? first), [step, setStep] = useState(first ? 1 : 0), [told, setTold] = useState("");
-  const [a, setA] = useState<Answers>({ ...DEFAULTS, state: picked?.state ?? "CA", vehicleName: "", start: today, covers: first ? want(first) : picked ? want(picked.trade) : [] });
+  const [a, setA] = useState<Answers>({ state: picked?.state, vehicleName: "", start: today, covers: start });
   const [r, send] = useActionState(quick, {}), top = useRef<HTMLHeadingElement>(null), moved = useRef(false);
   const put = (x: Partial<Answers>) => setA((p) => ({ ...p, ...x }));
   const go = (n: number) => { moved.current = true; setStep(n); if (n > step && !client) count(["start", "q2", "q3", "q4", "priced"][n]); };
@@ -32,13 +32,13 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
   useEffect(() => { if (forClient) return () => { try { sessionStorage.removeItem(KEEP); } catch { /* private mode */ } }; }, [forClient, KEEP]);
   useEffect(() => { if (trade && moved.current) try { sessionStorage.setItem(KEEP, JSON.stringify({ trade, a, step, ...(forClient && { who }) })); } catch { /* private mode */ } }, [trade, a, step, who, forClient, KEEP]);
   useEffect(() => { if (moved.current) { top.current?.focus(); scrollTo(0, 0); } }, [step]);
-  const pick = (t: string) => { setTrade(t); put({ covers: want(t) }); go(1); };
+  const pick = (t: string) => { setTrade(t); go(1); };
   const gone = blocked[a.state ?? ""] ?? [], covers = (a.covers ?? []).filter((c) => !gone.includes(c)), final: Answers = { ...a, covers, tenure: covers.includes("property") ? a.tenure : "none" };
   const has = (c: CoverKey) => (a.covers ?? []).includes(c), lines = linesFor(final, list.rates), total = lines.reduce((n, l) => n + l.annual, 0), left = gone.filter(has);
   const next = (n: number) => (e: React.FormEvent) => { e.preventDefault(); go(n); };
   const Yes = ({ k, label, why }: { k: "sprinklers" | "claims"; label: string; why: string }) => <fieldset className="yn"><legend>{label}</legend><div>{(["yes", "no"] as const).map((o) => <label key={o} className={a[k] === o ? "on" : ""}><input type="radio" name={k} required checked={a[k] === o} onChange={() => put({ [k]: o })} />{o === "yes" ? "Yes" : "No"}</label>)}</div><Why>{why}</Why></fieldset>;
   const text = (k: keyof Client, label: string, more: React.InputHTMLAttributes<HTMLInputElement> = {}) => <label>{label}<input name={k} required maxLength={80} value={who[k]} onChange={(e) => setWho({ ...who, [k]: e.target.value })} {...more} /></label>;
-  const heads: [string, string?][] = [client ? (adding ? ["New client"] : [who.business, "Confirm the client's details."]) : ["Business type"], ["Coverage", `Typical coverage for a ${trade.toLowerCase()} is preselected.`], ["Limits and values", "Estimates are accepted. These can be changed mid-term."], ["Policy term"], [`${usd(total)} annual premium`, "Save the quote to hold this premium for 30 days."]];
+  const heads: [string, string?][] = [client ? (adding ? ["New client"] : [who.business, "Confirm the client's details."]) : ["Business type"], ["Coverage", "Select the coverage to quote."], ["Limits and values", "Estimates are accepted. These can be changed mid-term."], ["Policy term"], [`${usd(total)} annual premium`, "Save the quote to hold this premium for 30 days."]];
   const stages = [client ? "Client" : "Business", "Coverage", "Limits", "Term", "Quote"];
   const cut = client?.share ? Math.round((total * client.share) / 10000) : 0;
   const entered = [client ? <>{who.business}<br />{trade}</> : trade, covers.map((c) => PRODUCTS[c].label).join(", "), lines.map((l) => <span key={l.product}>{l.name}, {usd(l.insuredValue)}</span>), isDate(a.start) && <>{niceDate(a.start)} to {niceDate(termEnd(a.start))}</>];
@@ -58,24 +58,24 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
           {<>
             {who.id ? <dl className="lines"><div><dt>Contact</dt><dd>{who.owner}<small>{who.email}</small></dd></div><div><dt>Business type</dt><dd>{trade}</dd></div></dl> : <>
               {text("business", "Business name")}<div className="two2">{text("owner", "Contact name")}{text("email", "Contact email", { type: "email", maxLength: 120 })}</div>
-              <label>Business type<select required value={trade} onChange={(e) => { setTrade(e.target.value); put({ covers: want(e.target.value) }); }}><option value="" disabled>Select a type</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label></>}
+              <label>Business type<select required value={trade} onChange={(e) => { setTrade(e.target.value); }}><option value="" disabled>Select a type</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label></>}
             {text("street", "Business address", { maxLength: 100 })}
-            <div className="three">{text("city", "City", { maxLength: 60 })}<label>State<select value={a.state} onChange={(e) => put({ state: e.target.value })}>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>{text("zip", "ZIP code", { inputMode: "numeric", pattern: "\\d{5}", title: "5 numbers", maxLength: 5 })}</div></>}
+            <div className="three">{text("city", "City", { maxLength: 60 })}<label>State<select required value={a.state ?? ""} onChange={(e) => put({ state: e.target.value })}><option value="" disabled>Select</option>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>{text("zip", "ZIP code", { inputMode: "numeric", pattern: "\\d{5}", title: "5 numbers", maxLength: 5 })}</div></>}
           <button className="btn">Next</button></form>}
         {step === 1 && <form className="ask" onSubmit={next(2)}>
           <div className="covers">{COVERS.map((c) => { const no = client && gone.includes(c); return <label key={c} className={has(c) && !no ? "on" : ""}><input type="checkbox" checked={has(c) && !no} disabled={no} onChange={() => put({ covers: allowed(has(c) ? a.covers!.filter((x) => x !== c) : [...a.covers!, c]) })} /><span><b>{PRODUCTS[c].label}</b>{no ? `Not available in ${STATES[a.state as keyof typeof STATES]}.` : PAYS[c]}</span></label>; })}</div>
           <button className="btn" disabled={!(client ? covers : a.covers ?? []).length}>Next</button></form>}
         {step === 2 && <form className="ask" onSubmit={next(3)}>
-          {has("property") && <div className="group kind"><h2>{PRODUCTS.property.label}</h2><Money label="Replacement cost of contents" value={a.property!} set={(n) => put({ property: n })} /><Why>Stock, tools, furniture and equipment at today's replacement cost.</Why>
+          {has("property") && <div className="group kind"><h2>{PRODUCTS.property.label}</h2><Money label="Replacement cost of contents" value={a.property} set={(n) => put({ property: n })} /><Why>Stock, tools, furniture and equipment at today's replacement cost.</Why>
             <fieldset className="opts"><legend>Premises</legend>{([["rent", "Leased"], ["own", "Owned"]] as const).map(([k, t]) => <label key={k} className={a.tenure === k ? "on" : ""}><input type="radio" name="tenure" required checked={a.tenure === k} onChange={() => put({ tenure: k })} />{t}</label>)}<small>The building itself is not covered.</small></fieldset>
             {Yes({ k: "sprinklers", label: "Automatic sprinkler system", why: "Affects the property rate." })}</div>}
-          {has("auto") && <div className="group kind"><h2>{PRODUCTS.auto.label}</h2><label>Vehicle<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="2023 Ford Transit" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="Vehicle value" value={a.vehicle!} set={(n) => put({ vehicle: n })} /><Why>The most the policy pays for a total loss, less the $1,000 deductible.</Why></div>}
-          {has("workers") && <div className="group kind"><h2>{PRODUCTS.workers.label}</h2><Money label="Annual payroll" value={a.payroll!} set={(n) => put({ payroll: n })} /><Why>Premium is rated on payroll.</Why></div>}
-          {has("liability") && <div className="group kind"><h2>{PRODUCTS.liability.label}</h2><label>Per-occurrence limit<select value={a.liability} onChange={(e) => put({ liability: Number(e.target.value) })}>{LIMITS.liability.map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label><Why>Leases and client contracts often specify a minimum limit.</Why></div>}
-          {has("cyber") && <div className="group kind"><h2>{PRODUCTS.cyber.label}</h2><label>Per-claim limit<select value={a.cyber} onChange={(e) => put({ cyber: Number(e.target.value) })}>{LIMITS.cyber.map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label></div>}
+          {has("auto") && <div className="group kind"><h2>{PRODUCTS.auto.label}</h2><label>Vehicle<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="2023 Ford Transit" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="Vehicle value" value={a.vehicle} set={(n) => put({ vehicle: n })} /><Why>The most the policy pays for a total loss, less the $1,000 deductible.</Why></div>}
+          {has("workers") && <div className="group kind"><h2>{PRODUCTS.workers.label}</h2><Money label="Annual payroll" value={a.payroll} set={(n) => put({ payroll: n })} /><Why>Premium is rated on payroll.</Why></div>}
+          {has("liability") && <div className="group kind"><h2>{PRODUCTS.liability.label}</h2><label>Per-occurrence limit<select required value={a.liability ?? ""} onChange={(e) => put({ liability: Number(e.target.value) })}><option value="" disabled>Select</option>{LIMITS.liability.map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label><Why>Leases and client contracts often specify a minimum limit.</Why></div>}
+          {has("cyber") && <div className="group kind"><h2>{PRODUCTS.cyber.label}</h2><label>Per-claim limit<select required value={a.cyber ?? ""} onChange={(e) => put({ cyber: Number(e.target.value) })}><option value="" disabled>Select</option>{LIMITS.cyber.map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label></div>}
           <button className="btn">Next</button></form>}
         {step === 3 && <form className="ask" onSubmit={next(4)}>
-          {!client && <div className="group"><label>State<select value={a.state} onChange={(e) => put({ state: e.target.value })}>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}<option value="other">Another state</option></select></label>
+          {!client && <div className="group"><label>State<select required value={a.state ?? ""} onChange={(e) => put({ state: e.target.value })}><option value="" disabled>Select</option>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}<option value="other">Another state</option></select></label>
             {a.state === "other" ? <p className="note bad">Coverage isn't available in other states yet.</p> : left.length > 0 && <p className="note bad">{covers.length ? <>{left.map((c) => PRODUCTS[c].label).join(" and ")} {left.length > 1 ? "aren't" : "isn't"} available in {STATES[a.state as keyof typeof STATES]}, so the quote leaves {left.length > 1 ? "them" : "it"} out.</> : <>None of the selected coverage is available in {STATES[a.state as keyof typeof STATES]}.</>}</p>}</div>}
           <label>Effective date<input type="date" required min={today} max={addDays(today, 60)} value={a.start} onChange={(e) => put({ start: e.target.value })} /><small>12-month term, starting up to 60 days from today.</small></label>
           {Yes({ k: "claims", label: "Claims in the last 3 years", why: "Prior claims are referred to an underwriter before the policy can be issued." })}

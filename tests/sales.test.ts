@@ -162,3 +162,7 @@ test("staff, brokers and customers see the same annual premium, and only a broke
   }
   assert.ok(direct.has("Amara Foods"));
 });
+test("a new quote starts with nothing chosen for the customer", async () => {
+  const [q] = await query("select answers from quotes where id=$1", [(await start()).quoteId]);
+  assert.deepEqual(q.answers, {});
+});

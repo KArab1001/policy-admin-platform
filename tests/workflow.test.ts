@@ -112,3 +112,11 @@ test("a payment link can only be sent while something is owed", async () => {
   await s.sendBill(pid, "Dana Ruiz", "/signin");
   assert.equal((await s.getPolicy(pid))!.events[0].title, "Payment link sent");
 });
+test("liability and cyber can only be added or changed to a limit we sell", async () => {
+  const pid = await s.issuePolicy({ business: "L", owner: "L", email: "limits@example.com", start: s.today(), insuredValue: 5_000_000 }), t = s.today();
+  await assert.rejects(s.addCoverage(pid, { product: "cyber", name: "", insuredValue: 30_000_000, from: t }), /Select a cyber limit/);
+  await s.addCoverage(pid, { product: "cyber", name: "", insuredValue: 25_000_000, from: t });
+  const cyber = (await s.getPolicy(pid))!.coverages.find((c: any) => c.product === "cyber")!;
+  await assert.rejects(s.changeCover(pid, cyber.id, { from: t, insuredValue: 60_000_000, reason: "x" }), /Select a cyber limit/);
+  await s.changeCover(pid, cyber.id, { from: t, insuredValue: 50_000_000, reason: "Contract" });
+});
