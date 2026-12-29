@@ -23,5 +23,5 @@ export default async function Claims({ searchParams }: { searchParams: Promise<a
       <label>Date of loss<input name="on" type="date" required max={t} defaultValue={t} /></label>
       <label>Description of loss<textarea name="what" required maxLength={600} rows={4} /></label>
       <label>Estimated loss (USD)<input name="estimate" required inputMode="decimal" placeholder="2,500" /><small>A $1,000 deductible applies to property, commercial auto and cyber.</small></label><Go>Submit</Go></form>
-    <section><h2>Filed claims</h2>{list.length ? <ul className="claims">{list.map((k) => <ClaimTrack key={k.id} k={k} />)}</ul> : <p className="sub">No claims filed.</p>}</section></Portal>;
+    <section><h2>Filed claims</h2>{list.length ? <ul className="claims">{list.map((k) => <ClaimTrack key={k.id} k={k} />)}</ul> : <p className="empty">No claims filed.</p>}</section></Portal>;
 }
