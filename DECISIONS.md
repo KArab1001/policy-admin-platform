@@ -184,3 +184,10 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - The rocket, stars and flame are our own 3D work. The Earth is NASA's Blue Marble, which is free to use. The review said orange and black don't go together, so the sky is deep blue.
 - Phones have their own upright version, so the word stays readable.
 - The folders moved down the page to introduce the single policy.
+
+**29 Dec 2026: A second pass against the review, line by line.** I reread every point in the review and compared it with each screen. I also asked what each section is for and removed anything with no answer.
+- The Pexels clips are gone, because the review ruled out stock photos and film. Industries now shows a shopfront, a cooking pot and a toolbox in the same 3D set as the rest. Each one starts a quote with that business type chosen.
+- Things said twice are now said once: the coverage list on the homepage, the trial label in the header, the coverages beside the quote form and the refund amount when canceling.
+- Eligibility asks first, then answers.
+- Staff can search customers. The orange Reviews button is gone, because the menu already has it.
+- The sample data includes two claims, so Claims and the loss ratio have something to show. They appear after the sample data is reset.

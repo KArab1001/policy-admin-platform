@@ -41,7 +41,7 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
   const heads: [string, string?][] = [client ? (adding ? ["New client"] : [who.business, "Confirm the client's details."]) : ["Business type"], ["Coverage", "Select the coverage to quote."], ["Limits and values", "Estimates are accepted. These can be changed mid-term."], ["Policy term"], [`${usd(total)} annual premium`, "Save the quote to hold this premium for 30 days."]];
   const stages = [client ? "Client" : "Business", "Coverage", "Limits", "Term", "Quote"];
   const cut = client?.share ? Math.round((total * client.share) / 10000) : 0;
-  const entered = [client ? <>{who.business}<br />{trade}</> : trade, covers.map((c) => PRODUCTS[c].label).join(", "), lines.map((l) => <span key={l.product}>{l.name}, {usd(l.insuredValue)}</span>), isDate(a.start) && <>{niceDate(a.start)} to {niceDate(termEnd(a.start))}</>];
+  const entered = [client ? <>{who.business}<br />{trade}</> : trade, step > 2 ? `${covers.length} selected` : covers.map((c) => PRODUCTS[c].label).join(", "), lines.map((l) => <span key={l.product}>{l.name}, {usd(l.insuredValue)}</span>), isDate(a.start) && <>{niceDate(a.start)} to {niceDate(termEnd(a.start))}</>];
   // The portal already has a main, and a page can only have one.
   const Body = client ? "div" : "main";
   const back = step > 0 && <button type="button" className="link up" onClick={() => go(step - 1)}>Back</button>;
