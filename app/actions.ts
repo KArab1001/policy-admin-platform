@@ -8,7 +8,7 @@ import * as v from "@/lib/sales";
 import * as ai from "@/lib/ai";
 import { setLicense, setRule } from "@/lib/market";
 import { query } from "@/lib/db";
-import { actor, canChange, canSee, clearSession, getMe, home, requireAdmin, requireBroker, requireHolder, requireMe, setSession, type Me } from "@/lib/session";
+import { actor, canChange, canSee, clearSession, getMe, home, requireAdmin, requireBroker, requireHolder, place, requireMe, setSession, type Me } from "@/lib/session";
 import { addStaff, may, refusal, removeStaff, setRole, signInStaff, type Job } from "@/lib/staff";
 import * as desk from "@/lib/desk";
 import { TERMS } from "@/lib/legal";
@@ -27,7 +27,7 @@ async function run(back: string, work: () => Promise<{ to: string; ok?: string }
     url = r.ok ? link(r.to, "ok", r.ok) : r.to;
   } catch (e) {
     if (!(e instanceof s.UserError)) console.error(e);
-    url = link(back, "error", e instanceof s.UserError ? e.message : "Something went wrong and nothing was changed. Please try again.");
+    url = link(back, "error", e instanceof s.UserError ? e.message : "The request couldn't be completed. No changes were made. Try again.");
   }
   revalidatePath("/", "layout");
   redirect(url);
@@ -67,19 +67,19 @@ export async function signIn(f: FormData) {
   const as = str(f, "as"), email = str(f, "email");
   if (as === "visitor") { await setSession({ role: "admin", id: "visitor", pin: "" }); redirect("/admin/dashboard"); }
   if (as === "admin") return run("/signin?as=admin", async () => { await setSession({ role: "admin", ...(await signInStaff(email, String(f.get("password") ?? "").slice(0, 200), await from())) }); return { to: "/admin/dashboard" }; });
-  const back = as === "broker" ? "/signin?as=broker" : "/signin";
+  const to = str(f, "to"), back = as === "broker" ? "/signin?as=broker" : to ? `/signin?to=${encodeURIComponent(to)}` : "/signin";
   await run(back, async () => {
     const found = await v.whoHas(email);
     if (as === "broker") {
       s.must(found?.kind !== "customer", "That email belongs to a customer account. An email can be a customer or a broker, not both.");
-      s.must(found, "We don't know that broker email. Choose one of the sample accounts below.");
+      s.must(found, "No broker account with that email. Select a sample account below.");
       await setSession({ role: "broker", id: found.id });
       return { to: "/broker" };
     }
-    s.must(found?.kind !== "broker", "That email belongs to a broker account. Use the broker sign in.");
-    s.must(found, "We don't know that email. Start a quote, or choose one of the sample accounts below.");
+    s.must(found?.kind !== "broker", "That email belongs to a broker account. Use the broker login.");
+    s.must(found, "No customer account with that email. Get a quote, or select a sample account below.");
     await setSession({ role: "holder", id: found.id });
-    return { to: "/cover" };
+    return { to: place(f.get("to")) };
   });
 }
 export async function signOut() { await clearSession(); redirect("/"); }
@@ -91,9 +91,9 @@ export async function quick(_: { error?: string }, f: FormData): Promise<{ error
   try {
     let a: Answers;
     try { a = JSON.parse(String(f.get("answers"))); } catch { a = null as never; }
-    s.must(a && typeof a === "object", "Those answers didn't come through. Please try again.");
+    s.must(a && typeof a === "object", "The answers couldn't be read. Try again.");
     a = { ...a, street: str(f, "street"), city: str(f, "city"), zip: str(f, "zip") };
-    s.must(/^\d{5}$/.test(a.zip!), "ZIP codes have 5 numbers.");
+    s.must(/^\d{5}$/.test(a.zip!), "Enter a 5-digit ZIP code.");
     s.must(str(f, "list") === String((await prices.liveList()).version), "Rates changed while this page was open. Reload to update the quote. Your answers are saved.");
     const old = broker && str(f, "customerId");
     const r = old ? await v.quoteClient(old, broker) : await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") }, broker);
@@ -114,7 +114,7 @@ export async function saveStep(f: FormData) {
   const { me } = await quoteFor(id);
   await run(`/quote/${id}?step=${step}`, async () => {
     let a: Answers;
-    try { a = JSON.parse(String(f.get("answers"))); } catch { throw new s.UserError("Those answers didn't come through. Please try again."); }
+    try { a = JSON.parse(String(f.get("answers"))); } catch { throw new s.UserError("The answers couldn't be read. Try again."); }
     await v.saveStep(id, step, a, actor(me));
     return { to: `/quote/${id}?step=${step + 1}` };
   });
@@ -154,6 +154,14 @@ export async function copyQuote(f: FormData) {
   const back = me.role === "holder" ? "/cover/quotes" : me.role === "admin" ? `/admin/customers/${x.customer_id}` : `/broker/clients/${x.customer_id}`;
   await run(back, async () => ({ to: `/quote/${await v.copyQuote(id, str(f, "label"), actor(me))}?step=2` }));
 }
+/** Starts again after a cancellation. */
+export async function requote(f: FormData) {
+  const me = await requireMe(), id = me.role === "holder" ? me.customer.id : str(f, "customerId");
+  const [c] = await query("select * from customers where id=$1", [id]);
+  if (!c || !canSee(me, c as any)) redirect(home(me));
+  if (me.role === "admin" && !canChange(me)) redirect(link(`/admin/customers/${id}`, "error", refusal(me.staff)));
+  await run(me.role === "holder" ? "/cover" : me.role === "admin" ? `/admin/customers/${id}` : `/broker/clients/${id}`, async () => ({ to: `/quote/${await v.requote(id, actor(me))}` }));
+}
 export async function review(f: FormData) {
   const by = await staff("cover", "/admin/checks");
   const yes = f.get("decision") === "approved";
@@ -191,6 +199,11 @@ export async function cancel(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
   await run(`/policies/${id}/cancel`, async () => { await s.cancelPolicy(id, str(f, "on"), str(f, "reason"), actor(me)); return { to: policyHome(me, id), ok: "Policy cancelled." }; });
 }
+/** Puts a certificate on record, so anyone on the policy can see who holds one. */
+export async function issueCertificate(f: FormData) {
+  const id = str(f, "policyId"), me = await policyFor(id), holder = str(f, "holder").slice(0, 160);
+  await run(`/policies/${id}/certificate`, async () => { await s.issueCertificate(id, holder, actor(me)); return { to: `/policies/${id}/certificate`, ok: `Certificate issued to ${holder}.` }; });
+}
 export async function sendBill(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id, true, "bill");
   if (me.role === "holder") redirect(home(me));
@@ -210,7 +223,7 @@ export async function claim(f: FormData) {
   await requireHolder();
   const id = str(f, "policyId");
   await policyFor(id);
-  await run("/cover/claims", async () => {
+  await run(`/cover/claims?policy=${encodeURIComponent(id)}`, async () => {
     const n = await v.reportLoss({ policyId: id, coverageId: str(f, "coverageId"), on: str(f, "on"), what: str(f, "what"), estimate: cents(f, "estimate") });
     return { to: "/cover/claims", ok: `Claim submitted: ${n}.` };
   });
@@ -244,7 +257,7 @@ export async function recordMissing(f: FormData) {
 }
 export async function reset() {
   const by = await staff("people", "/admin");
-  await run("/admin", async () => { await v.resetAll(by); return { to: "/admin", ok: "Sample data is back to the start." }; });
+  await run("/admin", async () => { await v.resetAll(by); return { to: "/admin", ok: "Sample data reset." }; });
 }
 export async function brokerQuoteDone(f: FormData) {
   await requireBroker();
@@ -265,7 +278,7 @@ export async function decidePrices(f: FormData) {
       return { to: "/admin/products", ok: "Done. Live rates haven't changed." };
     }
     const from = str(f, "from"), n = await prices.approveList(id, str(f, "seen"), from, f.get("checked") === "on", by);
-    return { to: "/admin/products", ok: from <= s.today() ? `Price list ${n} is live.` : `Approved. Price list ${n} goes live on ${niceDate(from)}.` };
+    return { to: "/admin/products", ok: from <= s.today() ? `Rate list ${n} is live.` : `Approved. Rate list ${n} takes effect ${niceDate(from)}.` };
   });
 }
 export async function saveRule(f: FormData) {
@@ -284,7 +297,7 @@ export async function makeKey(_: { key?: string; error?: string }, f: FormData):
     return { key };
   } catch (e) {
     if (!(e instanceof s.UserError)) console.error(e);
-    return { error: e instanceof s.UserError ? e.message : "Something went wrong. Please try again." };
+    return { error: e instanceof s.UserError ? e.message : "The request couldn't be completed. Try again." };
   }
 }
 export async function dropKey(f: FormData) {
@@ -309,7 +322,7 @@ export async function newStaff(_: { password?: string; email?: string; error?: s
     return { password, email: str(f, "email") };
   } catch (e) {
     if (!(e instanceof s.UserError)) console.error(e);
-    return { error: e instanceof s.UserError ? e.message : "Something went wrong. Please try again." };
+    return { error: e instanceof s.UserError ? e.message : "The request couldn't be completed. Try again." };
   }
 }
 export async function changeStaff(f: FormData) {

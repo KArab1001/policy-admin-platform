@@ -3,21 +3,21 @@ import { note } from "./audit.ts";
 import { id, must, now, today } from "./services.ts";
 import { tooMany } from "./staff.ts";
 
-export const TOPICS = ["My quote or policy", "A bill or refund", "A claim", "A complaint", "My data", "Something else"];
+export const TOPICS = ["Quote or policy", "Billing or refund", "Claim", "Complaint", "Privacy", "Other"];
 export async function sendMessage(i: { email: string; topic: string; body: string }, from: string) {
   const email = i.email.trim().slice(0, 200), body = i.body.trim();
-  must(/^\S+@\S+\.\S+$/.test(email), "That email doesn't look right.");
-  must(TOPICS.includes(i.topic), "Choose what it's about.");
-  must(body.length >= 5 && body.length <= 2000, "Write between 5 and 2,000 characters.");
-  must(!(await tooMany("message:" + from, 5, 60)), "You've sent several messages. Try again in an hour.");
+  must(/^\S+@\S+\.\S+$/.test(email), "Enter a valid email address.");
+  must(TOPICS.includes(i.topic), "Select a subject.");
+  must(body.length >= 5 && body.length <= 2000, "Enter between 5 and 2,000 characters.");
+  must(!(await tooMany("message:" + from, 5, 60)), "Message limit reached. Try again in an hour.");
   const number = "M-" + id("m").slice(2, 7).toUpperCase();
   await query("insert into messages (id,number,email,topic,body,created_at) values ($1,$2,$3,$4,$5,$6)", [id("msg"), number, email, i.topic, body, now()]);
   return number;
 }
-export const openMessages = () => query("select * from messages where answered_at is null order by case when topic='A complaint' then 0 else 1 end, created_at");
+export const openMessages = () => query("select * from messages where answered_at is null order by case when topic in ('Complaint','A complaint') then 0 else 1 end, created_at");
 export async function answered(messageId: string, actor: string) {
   const [m] = await query("update messages set answered_at=$1, answered_by=$2 where id=$3 and answered_at is null returning number, topic", [now(), actor, messageId]);
-  must(m, "That one is already done.");
+  must(m, "That item is already complete.");
   await note(null, "Message answered", `${m.number}, ${m.topic.toLowerCase()}.`, actor);
 }
 

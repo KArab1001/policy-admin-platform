@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Photo } from "@/components/photo";
-import { Finale, Site } from "@/components/site";
+import { Art } from "@/components/art";
+import { Site } from "@/components/site";
 import { PRODUCTS, usd } from "@/lib/pricing";
 import { COVERS, LIMITS, type CoverKey } from "@/lib/quote";
 export const metadata = { title: "Coverage: Corgi (unofficial trial demo)" };
@@ -14,17 +14,16 @@ const ABOUT: Record<CoverKey, { yes: string; no: string; limit: string; deductib
   cyber: { yes: "Breach response and data recovery after an attack or leak.", no: "Hardware replacement for wear or age.", limit: `${usd(LIMITS.cyber[0])} to ${usd(LIMITS.cyber[2])} per claim`, deductible: "$1,000" },
 };
 const FAQ = [
-  ["Can several coverages go on one policy?", "Yes. Any combination, with a single bill."],
+  ["Can several coverages go on one policy?", "Yes. Any combination, with a single statement."],
   ["When can a policy start?", "Any day in the next 60 days. Prior claims are referred to an underwriter first."],
   ["Can coverage change mid-term?", "Yes. Premium is prorated from the effective date of the change."],
 ];
 export default function Insurance() {
   return <Site>
     <section className="band coverages"><h1>Coverage</h1>
-      <ul>{COVERS.map((c) => { const x = ABOUT[c]; return <li key={c} id={c}><Photo name={c} w={900} h={700} decorative /><div><h2>{PRODUCTS[c].label}</h2>
+      <ul>{COVERS.map((c) => { const x = ABOUT[c]; return <li key={c} id={c}><Art name={c} /><div><h2>{PRODUCTS[c].label}</h2>
         <dl className="lines"><div><dt>Covered</dt><dd>{x.yes}</dd></div><div><dt>Not covered</dt><dd>{x.no}</dd></div><div><dt>Limit</dt><dd>{x.limit}</dd></div><div><dt>Deductible</dt><dd>{x.deductible}</dd></div></dl>
         <Link className="btn" href={`/get-started?need=${c}`} aria-label={`Quote ${PRODUCTS[c].label.toLowerCase()}`}>Quote</Link></div></li>; })}</ul></section>
     <section className="band"><h2>Common questions</h2><div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
-    <Finale title="Get a quote" text="Five short steps. No payment until you buy." photo="oven"><Link className="btn" href="/get-started">Quote</Link></Finale>
   </Site>;
 }

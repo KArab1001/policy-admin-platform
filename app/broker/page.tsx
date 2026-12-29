@@ -1,24 +1,26 @@
 import Link from "next/link";
 import { Head, Portal, Table } from "@/components/portal";
-import { usd } from "@/lib/pricing";
+import { daysBetween, niceDate, usd } from "@/lib/pricing";
 import { requireBroker } from "@/lib/session";
 import { customers } from "@/lib/sales";
 import { today } from "@/lib/services";
-import { daysBetween, niceDate } from "@/lib/pricing";
+import type { Row } from "@/lib/db";
 export const dynamic = "force-dynamic";
+const RENEWS = 60;
+/** The broker's book, client by client. Commission has its own page. */
 export default async function Broker({ searchParams }: { searchParams: Promise<any> }) {
-  const me = await requireBroker(), u = me.user, own = u.role === "agent", money = u.role !== "assistant";
-  const list = await customers({ brokerId: u.broker_id, agentId: own ? u.id : undefined }), t = today();
-  const cut = (c: number) => Math.round((c * u.commission_bps) / 10000), active = list.flatMap((c) => c.active);
-  const ready = list.filter((c) => c.ready), rest = list.filter((c) => !c.ready);
-  const stopped = rest.filter((c) => /^(Incomplete|Quoted)/.test(c.stage.label)), checking = rest.filter((c) => c.stage.label === "In underwriting");
-  const renew = list.filter((c) => c.active.some((p: any) => daysBetween(t, p.end_date) <= 60));
-  const Col = ({ title, items, text }: { title: string; items: any[]; text: (c: any) => string }) => <section><h3>{title} <span>{items.length}</span></h3>{items.map((c) => <Link key={c.id} href={`/broker/clients/${c.id}`}><b>{c.business}</b><small>{text(c)}</small></Link>)}{!items.length && <p className="sub">None</p>}</section>;
-  return <Portal me={me} at="/broker" notice={await searchParams}>
-    <Head title="Clients" sub={own ? `${u.broker}, assigned to you` : u.broker}><Link className="btn" href="/broker/new">New</Link></Head>
-    <dl className="facts">{money && <><div><dt>Commission earned</dt><dd>{usd(cut(list.reduce((n, c) => n + c.collected, 0)))}</dd><small>{u.commission_bps / 100}% of collected premium</small></div>
-      <div><dt>Pending commission</dt><dd>{usd(cut(list.reduce((n, c) => n + c.waiting, 0)))}</dd><small>If all open quotes bind</small></div></>}
-      <div><dt>Premium in force</dt><dd>{usd(active.reduce((n, p) => n + p.premium, 0))}</dd><small>Billed on active policies</small></div><div><dt>Active policies</dt><dd>{active.length}</dd><small>{renew.length} {renew.length === 1 ? "renews" : "renew"} within 60 days</small></div></dl>
-    <section><h2>Pipeline</h2><div className="pipe"><Col title="Incomplete" items={stopped} text={(c) => (c.stage.label.startsWith("Has") ? "Quote expired" : c.stage.label)} /><Col title="In underwriting" items={checking} text={() => "Referred for a prior claim"} /><Col title="Ready to issue" items={ready} text={(c) => `${usd(c.ready)} annual premium`} /><Col title="Renewing" items={renew} text={(c) => niceDate(c.active[0].end_date)} /></div></section>
-    <section><h2>{own ? "Assigned clients" : "All clients"}</h2><Table cols={[["Business"], ["Agent"], ["Status"], ["Premium", "r"], ...(money ? [["Commission", "r"] as [string, "r"]] : [])]} empty="No clients yet." rows={list.map((c) => { const pr = c.active.reduce((n: number, p: any) => n + p.premium, 0); return [<Link key="a" href={`/broker/clients/${c.id}`}>{c.business}</Link>, c.agent, c.stage.label, pr ? usd(pr) : "None yet", ...(money ? [pr ? usd(cut(pr)) : "None yet"] : [])]; })} /></section></Portal>;
+  const me = await requireBroker(), u = me.user, own = u.role === "agent", sp = await searchParams, t = today();
+  const list = await customers({ brokerId: u.broker_id, agentId: own ? u.id : undefined }), find = typeof sp.find === "string" ? sp.find.trim().slice(0, 80) : "";
+  const soon = (c: Row) => c.active.some((p: Row) => daysBetween(t, p.end_date) <= RENEWS);
+  const KINDS: Record<string, [string, (c: Row) => boolean]> = {
+    all: ["All", () => true], quoted: ["Quoted", (c) => c.waiting > 0], incomplete: ["Incomplete", (c) => c.stage.label.startsWith("Incomplete")], review: ["Underwriting", (c) => c.stage.label === "In underwriting"], active: ["Active", (c) => c.active.length > 0], renewing: ["Renewing", soon],
+  };
+  const kind = Object.hasOwn(KINDS, sp.show) ? (sp.show as string) : "all", shown = list.filter(KINDS[kind][1]).filter((c) => !find || `${c.business} ${c.owner} ${c.email}`.toLowerCase().includes(find.toLowerCase()));
+  return <Portal me={me} at="/broker" notice={sp}>
+    <Head title="Clients" sub={own ? `${u.broker}, assigned to you` : u.broker}><Link className="btn" href="/broker/new">Add</Link></Head>
+    <section><div className="bar"><nav aria-label="Status" className="seg">{Object.entries(KINDS).map(([k, [label, test]]) => <Link key={k} href={`/broker?show=${k}`} scroll={false} aria-current={k === kind ? "true" : undefined}>{label} {list.filter(test).length}</Link>)}</nav>
+      <form className="find" role="search"><input type="hidden" name="show" value={kind} /><input name="find" defaultValue={find} maxLength={80} aria-label="Find a client" placeholder="Name or email" /><button className="btn line">Find</button></form></div>
+      <Table empty={find ? "No clients match." : "No clients here."} cols={[["Client"], ["Contact"], ...(own ? [] : [["Agent"] as [string]]), ["Status"], ["Renewal"], ["Annual premium", "r"]]} rows={shown.map((c) => {
+        const pr = c.active.reduce((n: number, p: Row) => n + p.premium, 0);
+        return [<Link key="a" href={`/broker/clients/${c.id}`}>{c.business}</Link>, c.owner, ...(own ? [] : [c.agent]), c.stage.label, c.active.length ? <span key="r">{niceDate(c.active[0].end_date)}{soon(c) && <small className="under">In {daysBetween(t, c.active[0].end_date)} days</small>}</span> : "–", pr ? usd(pr) : c.waiting ? <span key="p">{usd(c.waiting)}<small className="under">Quoted</small></span> : "–"]; })} /></section></Portal>;
 }

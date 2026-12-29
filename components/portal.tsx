@@ -7,7 +7,7 @@ import { visiting, type Me } from "@/lib/session";
 
 const NAV = {
   holder: [["Policy", "/cover"], ["Billing", "/cover/billing"], ["Claims", "/cover/claims"], ["Help", "/help"]],
-  broker: [["Clients", "/broker"], ["Eligibility", "/broker/sell"], ["Team", "/broker/team"], ["Help", "/help"]],
+  broker: [["Clients", "/broker"], ["Commission", "/broker/commission"], ["Eligibility", "/broker/sell"], ["Team", "/broker/team"], ["Help", "/help"]],
   admin: [["Dashboard", "/admin/dashboard"], ["Customers", "/admin"], ["Reviews", "/admin/checks"], ["Claims", "/admin/claims"], ["Reconciliation", "/admin/money"], ["Activity", "/admin/activity"], ["Products", "/admin/products"], ["Compliance", "/admin/compliance"], ["Integrations", "/admin/integrations"], ["People", "/admin/people"], ["Help", "/help"]],
 } as const;
 
@@ -21,9 +21,9 @@ export function Portal({ me, at, notice, children }: { me: Me; at: string; notic
     <div className={`portal ${me.role}`}>
       <header className="side">
         <Brand tag={me.role === "holder" ? "" : me.role === "broker" ? "Broker" : "Admin"} />
-        <nav aria-label="Main">{NAV[me.role].map(([t, h]) => <Link key={h} href={h} aria-current={h === here ? "page" : undefined}>{t}</Link>)}</nav>
+        <nav aria-label="Main">{NAV[me.role].filter(([, h]) => h !== "/broker/commission" || (me.role === "broker" && me.user.role !== "assistant")).map(([t, h]) => <Link key={h} href={h} aria-current={h === here ? "page" : undefined}>{t}</Link>)}</nav>
         <div className="who">{me.role === "holder" ? <span>{me.customer.business}</span> : me.role === "broker" ? <span title={me.user.broker}>{me.user.name}, {me.user.role}</span> : <span>{me.staff.name}{me.staff.name !== ROLES[me.staff.role].label && `, ${ROLES[me.staff.role].label.toLowerCase()}`}</span>}
-          <small className="demo">Unofficial trial demo</small><form action={signOut}><button className="link">Sign out</button></form></div>
+          <small className="demo">Unofficial trial demo</small><form action={signOut}><button className="link">Log out</button></form></div>
       </header>
       <main>{visiting(me) && <p className="note ok">Read-only access. Changes are disabled. <Link href="/signin?as=admin">Log in as staff</Link></p>}<Notices n={notice} /><LookOnly on={visiting(me)}>{children}</LookOnly><Legal /></main>
     </div>

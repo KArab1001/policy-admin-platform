@@ -6,7 +6,7 @@ import { liveList } from "@/lib/prices";
 import { ensureSample } from "@/lib/sales";
 import { today } from "@/lib/services";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Get a price: Corgi (unofficial trial demo)" };
+export const metadata = { title: "Quote: Corgi (unofficial trial demo)" };
 export default async function GetStarted({ searchParams }: { searchParams: Promise<{ trade?: string; need?: string }> }) {
   await ensureSample();
   const { trade = "", need = "" } = await searchParams, states = Object.keys(STATES);

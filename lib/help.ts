@@ -22,61 +22,61 @@ export const GUIDES: Record<string, Guide> = {
   "cancel-and-refunds": { title: "Cancel a policy", for: "customers", intro: "Unearned premium is refunded pro rata, with no fee.", steps: [
     ["Open Policy, then Cancel policy", "Select a cancellation date. Coverage ends the day before."],
     ["Review the refund", "The amount is shown for each coverage."],
-    ["Confirm", "Staff review the refund and send it to the original card. Banks often take 5 to 10 working days."]], go: ["Refunds", "/legal/refunds"], more: ["read-my-bill"] },
-  "make-a-claim": { title: "File a claim", for: "customers", intro: "If someone is hurt or in danger, call 911 first.", steps: [
+    ["Confirm", "Staff review the refund and send it to the original card. Banks typically post it within 5 to 10 business days."]], go: ["Refunds", "/legal/refunds"], more: ["read-my-bill"] },
+  "make-a-claim": { title: "File a claim", for: "customers", intro: "In an emergency, call 911 first.", steps: [
     ["Document the loss", "Take photos and keep damaged items and receipts."],
     ["Open Claims", "Select the coverage and enter the date of loss, a description and an estimate."],
     ["Track it", "Status moves from Reported to In review to Decided. Claim payments aren't part of this demo."]], go: ["Claims", "/cover/claims"], more: ["prove-i-am-covered"] },
   "prove-i-am-covered": { title: "Get proof of insurance", for: "customers", intro: "For a landlord, lender or client.", steps: [
-    ["Open Certificate of insurance", "It's under Documents on the Policy page, once the first payment clears."],
-    ["Add the certificate holder", "Enter the name of whoever asked for it."],
-    ["Print or share", "The link always shows current coverage."],
+    ["Open Certificate of insurance", "Under Documents on the Policy page, once the first payment clears."],
+    ["Issue the certificate", "Enter the certificate holder's name and address. Issued certificates are listed with the date and issuer."],
+    ["Send it", "Open the certificate to print it or copy its link. The link always shows current coverage."],
     ["Vehicles", "Auto ID cards are proof of insurance to keep in each covered vehicle. They appear when the policy includes commercial auto."]], go: ["Documents", "/cover/documents"] },
   "quote-for-a-client": { title: "Quote and issue", for: "brokers", intro: "Start from a client.", steps: [
-    ["Select the client", "Open Clients, then New. Select an existing client or add one."],
-    ["Complete the quote", "Coverage, limits, then term. The premium and commission show at the end."],
+    ["Start with the client", "Open an existing client and select Quote, or select Add to enter a new client."],
+    ["Complete the quote", "Coverage, limits and term. The premium and commission show at the end."],
     ["Send or issue", "Email the quote for the client to buy, or issue it once they accept the terms."],
     ["Assistants", "Can prepare quotes. An agent or owner has to issue them."]], go: ["Clients", "/broker"], more: ["change-for-a-client", "stopped-sale"] },
   "change-for-a-client": { title: "Endorse or cancel", for: "brokers", intro: "Changes are recorded under your name.", steps: [
     ["Open the client, then the policy", "Go to Manage policy."],
     ["Make the change", "The additional or return premium shows before you confirm."],
-    ["Commission", "10% of collected premium. It's reduced when premium is refunded."]], go: ["Clients", "/broker"] },
+    ["Commission", "10% of collected premium, less refunds. Shown under Commission."]], go: ["Clients", "/broker"] },
   "stopped-sale": { title: "Eligibility", for: "brokers", intro: "A sale needs approved coverage in the state and a valid license there.", steps: [
     ["Check first", "Eligibility shows whether a coverage can be sold in a state."],
     ["License expired", "Renew it, then ask staff to update the expiry date."],
     ["Coverage not approved", "It can't be sold in that state. Remove it from the quote."]], go: ["Eligibility", "/broker/sell"] },
-  "roles": { title: "Log in, and what each role can do", for: "staff", intro: "Everyone can look. Only some can change.", steps: [
-    ["Log in", "Use the Staff link at the bottom of the site."],
-    ["Know your role", "Underwriters handle quotes, policies and claims. Finance handles bills and refunds. The owner can do everything."],
-    ["Add someone", "The owner opens People, adds them and gets a password that's shown once."],
-    ["Someone left?", "Disable them under People. They're signed out straight away."]], go: ["People", "/admin/people"] },
-  "change-a-price": { title: "Change a product's price", for: "staff", intro: "Write it, test it, approve it, and it goes live. No developer needed.", steps: [
-    ["Open Products", "The first table shows today's prices."],
-    ["Type the new price", "Each one is a yearly percentage of the amount covered. The test beside it moves as you type."],
-    ["Read the test", "See what five typical businesses would pay, and what today's customers would pay if they all renewed."],
-    ["Save the draft", "Say why. Customers see nothing yet."],
-    ["The owner approves it", "Pick today or a day in the next 90. It goes live by itself on that day."],
-    ["Who isn't affected", "Policies already sold keep their price. So do quotes, for the 30 days we promised, unless someone changes their answers."],
-    ["Changed your mind?", "Select \"Reuse\" on an older list. It starts a new draft."]], go: ["Products", "/admin/products"], more: ["states-and-licenses", "who-changed-what"] },
-  "risky-quotes": { title: "Approve a risky quote", for: "staff", intro: "A past claim stops a quote until a person looks at it.", steps: [
-    ["Open Reviews", "Quotes with a past claim are at the top."],
-    ["Look at the business", "Check the trade, the amounts and the price."],
-    ["Approve or decline", "The customer can buy it as soon as you approve. Your name is kept with the decision."],
-    ["Past start dates", "The same page lists cover moved into the past. Check the reason they gave, then mark it as checked."]], go: ["Reviews", "/admin/checks"] },
-  "send-a-refund": { title: "Send a refund and check it", for: "staff", intro: "You need to be the owner or in finance.", steps: [
-    ["Open the policy", "\"Refund due\" shows the amount and the reason."],
-    ["Select Refund", "It goes back to the card they paid with."],
-    ["Check it arrived", "Reconciliation compares our records with Stripe, line by line."],
-    ["Something doesn't match?", "It's at the top in red. If we're only missing the record, select \"Record\"."]], go: ["Reconciliation", "/admin/money"] },
-  "states-and-licenses": { title: "States, licenses and stopped sales", for: "staff", intro: "These rules decide what can be sold and where.", steps: [
-    ["Open Compliance", "See which covers are approved in each state."],
-    ["Change a rule", "It applies to the next sale. Policies already sold don't change."],
-    ["Update a license", "Set the date a broker's license runs out. After it, their sales there stop."],
-    ["See what was stopped", "Every stopped sale is listed with the reason."]], go: ["Compliance", "/admin/compliance"] },
-  "who-changed-what": { title: "Find who changed what", for: "staff", intro: "Nothing in the history can be edited, even by the owner.", steps: [
-    ["Open Activity", "The newest change is first."],
-    ["Narrow it down", "Pick customers, brokers, staff or AI, or search a name or policy."],
-    ["Download it", "You get a file that opens in any spreadsheet."]], go: ["Activity", "/admin/activity"] },
+  "roles": { title: "Staff roles", for: "staff", intro: "All roles have read access. Changes depend on the role.", steps: [
+    ["Log in", "Use the Staff link in the site footer."],
+    ["Permissions", "Underwriters manage quotes, policies and claims. Finance manages bills and refunds. The owner has full access."],
+    ["Add a user", "The owner adds staff under People. The temporary password is shown once."],
+    ["Remove a user", "Disable the account under People. The user is signed out immediately."]], go: ["People", "/admin/people"] },
+  "change-a-price": { title: "Change a rate", for: "staff", intro: "Draft, review, approve, live.", steps: [
+    ["Open Products", "Current rates are at the top."],
+    ["Enter the new rate", "Each rate is an annual percentage of its basis."],
+    ["Review the impact", "Compares sample businesses and in-force premium at the current and new rates."],
+    ["Save the draft", "A reason is required. Customers aren't affected."],
+    ["Approve", "The owner approves the draft and sets an effective date within 90 days."],
+    ["Existing business", "In-force policies keep their rates. Open quotes keep theirs for 30 days, unless edited."],
+    ["Restore a previous list", "Select Reuse to start a draft from it."]], go: ["Products", "/admin/products"], more: ["states-and-licenses", "who-changed-what"] },
+  "risky-quotes": { title: "Underwriting referrals", for: "staff", intro: "Quotes with a prior claim are held for review.", steps: [
+    ["Open Reviews", "Prior claims referrals are listed first."],
+    ["Review the risk", "Check the business type, limits and premium."],
+    ["Approve or decline", "An approved quote can be bought immediately. The decision is logged with your name."],
+    ["Backdated effective dates", "Review the supporting document, then accept the change."]], go: ["Reviews", "/admin/checks"] },
+  "send-a-refund": { title: "Issue a refund", for: "staff", intro: "Requires the finance or owner role.", steps: [
+    ["Open the policy", "Refund due shows the amount and the reason."],
+    ["Select Refund", "The refund is sent to the original card."],
+    ["Reconcile", "Reconciliation compares each payment and refund with Stripe."],
+    ["Resolve a mismatch", "Mismatches are listed first. Select Record to add a missing entry."]], go: ["Reconciliation", "/admin/money"] },
+  "states-and-licenses": { title: "States and licenses", for: "staff", intro: "Controls where each coverage can be sold, and by whom.", steps: [
+    ["Open Compliance", "Shows coverage approval by state."],
+    ["Update a state", "Applies to new sales. In-force policies aren't affected."],
+    ["Update a license", "Sales in that state are blocked after the expiration date."],
+    ["Blocked sales", "Each blocked sale is listed with the reason."]], go: ["Compliance", "/admin/compliance"] },
+  "who-changed-what": { title: "Audit trail", for: "staff", intro: "Entries can't be edited or deleted.", steps: [
+    ["Open Activity", "Newest entries are first."],
+    ["Filter", "By customer, broker, staff or AI, or search by name or policy."],
+    ["Download", "Exports a CSV file."]], go: ["Activity", "/admin/activity"] },
 };
 export type Faq = { q: string; a: string; guide: string };
 export const FAQS: Faq[] = [
@@ -85,7 +85,7 @@ export const FAQS: Faq[] = [
   { q: "Why did my premium change?", a: "Coverage, a limit or an effective date changed. The adjustment posts as a second charge or a credit, and the original charge stays as it was.", guide: "read-my-bill" },
   { q: "How is a refund calculated?", a: "Annual premium × days in force ÷ days in the term is earned. Anything billed above that is refunded, with no fee.", guide: "cancel-and-refunds" },
   { q: "What is a deductible?", a: "The part of a claim you pay. It's $1,000 on property, commercial auto and cyber.", guide: "make-a-claim" },
-  { q: "How do I send a landlord proof of insurance?", a: "Open Certificate of insurance, add the landlord as certificate holder, then print it or share the link.", guide: "prove-i-am-covered" },
+  { q: "How do I send a landlord proof of insurance?", a: "Open Certificate of insurance, issue one with the landlord as certificate holder, then print it or send the link.", guide: "prove-i-am-covered" },
 ];
 /** Finds guides and answers that share words with what someone typed. */
 const SKIP = new Set("a an and are can do does how i in is it my of on or the to what when why will your you for with".split(" "));

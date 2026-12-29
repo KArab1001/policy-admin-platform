@@ -28,6 +28,9 @@ export async function getMe(): Promise<Me | null> {
   return customer ? { role: "holder", customer } : null;
 }
 export async function requireMe(): Promise<Me> { return (await getMe()) ?? redirect("/signin"); }
+/** Pages a customer can go straight to after logging in. */
+export const PLACES: Record<string, string> = { claims: "/cover/claims", documents: "/cover/documents", billing: "/cover/billing", renewal: "/cover/renewal" };
+export const place = (to: unknown) => (typeof to === "string" && Object.hasOwn(PLACES, to) ? PLACES[to] : "/cover");
 export async function requireHolder() { const me = await getMe(); return me?.role === "holder" ? me : redirect("/signin"); }
 export async function requireBroker() { const me = await getMe(); return me?.role === "broker" ? me : redirect("/signin?as=broker"); }
 export async function requireAdmin() { const me = await getMe(); return me?.role === "admin" ? me : redirect("/signin?as=admin"); }

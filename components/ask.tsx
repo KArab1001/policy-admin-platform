@@ -3,20 +3,12 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { quick } from "@/app/actions";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd, type Rates } from "@/lib/pricing";
-import { COVERS, DEFAULTS, LIMITS, STATES, TRADES, allowed, linesFor, suggested, tradeFrom, type Answers, type CoverKey } from "@/lib/quote";
+import { COVERS, DEFAULTS, LIMITS, PAYS, STATES, TRADES, allowed, linesFor, suggested, tradeFrom, type Answers, type CoverKey } from "@/lib/quote";
 import { Brand, Legal } from "./brand";
-import { Photo, photoFor } from "./photo";
 import { Money } from "./quote-form";
 import { count } from "./seen";
 import { Go } from "./ui";
 
-export const PAYS: Record<CoverKey, string> = {
-  property: "Contents, stock and equipment at the insured premises.",
-  liability: "Third-party bodily injury and property damage.",
-  auto: "Physical damage and theft for vehicles used for business.",
-  workers: "Medical expenses and lost wages for injured employees.",
-  cyber: "Data breach response and recovery.",
-};
 /** A client the broker already looks after, with the address from their last quote. */
 export type Client = { id: string; business: string; owner: string; email: string; trade: string; street: string; city: string; state: string; zip: string };
 /** `share` is the broker's commission in basis points, or null if their role doesn't see money. */
@@ -28,7 +20,7 @@ const Why = ({ children }: { children: React.ReactNode }) => <small>{children}</
 export function Ask({ trade: first, need, today, blocked, list, client }: { client?: ForClient; list: { version: number; rates: Rates }; trade: string; need?: CoverKey; today: string; blocked: Record<string, CoverKey[]> }) {
   const forClient = Boolean(client), KEEP = client ? "corgi-client-quote" : "corgi-quote", picked = client?.clients.find((c) => c.id === client.chosen);
   const want = (t: string) => allowed([...suggested(t), ...(need ? [need] : [])]);
-  const [who, setWho] = useState<Client>(picked ?? NEW), [adding, setAdding] = useState(client ? !picked && !client.clients.length : false);
+  const [who, setWho] = useState<Client>(picked ?? NEW), [adding, setAdding] = useState(Boolean(client) && !picked);
   const [trade, setTrade] = useState(picked?.trade ?? first), [step, setStep] = useState(first ? 1 : 0), [told, setTold] = useState("");
   const [a, setA] = useState<Answers>({ ...DEFAULTS, state: picked?.state ?? "CA", vehicleName: "", start: today, covers: first ? want(first) : picked ? want(picked.trade) : [] });
   const [r, send] = useActionState(quick, {}), top = useRef<HTMLHeadingElement>(null), moved = useRef(false);
@@ -41,7 +33,6 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
   useEffect(() => { if (trade && moved.current) try { sessionStorage.setItem(KEEP, JSON.stringify({ trade, a, step, ...(forClient && { who }) })); } catch { /* private mode */ } }, [trade, a, step, who, forClient, KEEP]);
   useEffect(() => { if (moved.current) { top.current?.focus(); scrollTo(0, 0); } }, [step]);
   const pick = (t: string) => { setTrade(t); put({ covers: want(t) }); go(1); };
-  const choose = (id: string) => { const c = client!.clients.find((x) => x.id === id) ?? NEW; setWho(c); setAdding(false); setTrade(c.trade); put({ state: c.state, covers: c.trade ? want(c.trade) : [] }); };
   const gone = blocked[a.state ?? ""] ?? [], covers = (a.covers ?? []).filter((c) => !gone.includes(c)), final: Answers = { ...a, covers, tenure: covers.includes("property") ? a.tenure : "none" };
   const has = (c: CoverKey) => (a.covers ?? []).includes(c), lines = linesFor(final, list.rates), total = lines.reduce((n, l) => n + l.annual, 0), left = gone.filter(has);
   const next = (n: number) => (e: React.FormEvent) => { e.preventDefault(); go(n); };
@@ -50,6 +41,7 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
   const text = (k: keyof Client, label: string, more: React.InputHTMLAttributes<HTMLInputElement> = {}) => <label>{label}<input name={k} required maxLength={80} value={who[k]} onChange={(e) => setWho({ ...who, [k]: e.target.value })} {...more} /></label>;
   const stages = [client ? "Client" : "Business", "Coverage", "Limits", "Term", "Quote"];
   const cut = client?.share ? Math.round((total * client.share) / 10000) : 0;
+  const entered = [client ? <>{who.business}<br />{trade}</> : trade, covers.map((c) => PRODUCTS[c].label).join(", "), lines.map((l) => <span key={l.product}>{l.name}, {usd(l.insuredValue)}</span>), isDate(a.start) && <>{niceDate(a.start)} to {niceDate(termEnd(a.start))}</>];
   // The portal already has a main, and a page can only have one.
   const Body = client ? "div" : "main";
   return (
@@ -58,17 +50,16 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
       <div className="asksplit"><Body className="askbody">
         <p className="stepno">Step {step + 1} of 5: {stages[step]}</p>
         {step === 0 && !client && <div className="ask"><Title>Business type</Title>
-          <div className="trades5">{TRADES.map((t) => <button type="button" key={t} onClick={() => pick(t)}><Photo name={photoFor(t)} w={320} h={320} decorative /><b>{t}</b></button>)}</div>
+          <div className="types">{TRADES.map((t) => <button type="button" key={t} onClick={() => pick(t)}><b>{t}</b><span aria-hidden="true">→</span></button>)}</div>
           <form className="tell" onSubmit={(e) => { e.preventDefault(); const t = tradeFrom(String(new FormData(e.currentTarget).get("work"))); if (t) pick(t); else setTold("No match found. Select the closest business type above."); }}><label htmlFor="work">Not listed? Describe your operations</label><input id="work" name="work" required maxLength={80} placeholder="Commercial plumbing" /><button className="btn line">Search</button><p role="status">{told}</p></form></div>}
-        {step === 0 && client && <form className="ask" onSubmit={next(1)}><div><Title>Client</Title><p className="sub">Select who this quote is for.</p></div>
-          {client.clients.length > 0 && <label>Existing client<select value={adding ? "new" : who.id} required={!adding} onChange={(e) => { if (e.target.value === "new") { choose(""); setAdding(true); } else choose(e.target.value); }}><option value="" disabled>Select a client</option>{client.clients.map((c) => <option key={c.id} value={c.id}>{c.business}</option>)}<option value="new">Add a new client</option></select><small>To change coverage for a client with a policy, open the policy.</small></label>}
-          {(adding || who.id) && <>
+        {step === 0 && client && <form className="ask" onSubmit={next(1)}><div><Title>{adding ? "New client" : who.business}</Title><p className="sub">{adding ? "Client details come first, then coverage." : "Confirm the client's details, then select coverage."}</p></div>
+          {<>
             {who.id ? <dl className="lines"><div><dt>Contact</dt><dd>{who.owner}<small>{who.email}</small></dd></div><div><dt>Business type</dt><dd>{trade}</dd></div></dl> : <>
               {text("business", "Business name")}<div className="two2">{text("owner", "Contact name")}{text("email", "Contact email", { type: "email", maxLength: 120 })}</div>
               <label>Business type<select required value={trade} onChange={(e) => { setTrade(e.target.value); put({ covers: want(e.target.value) }); }}><option value="" disabled>Select a type</option>{TRADES.map((t) => <option key={t}>{t}</option>)}</select></label></>}
             {text("street", "Business address", { maxLength: 100 })}
             <div className="three">{text("city", "City", { maxLength: 60 })}<label>State<select value={a.state} onChange={(e) => put({ state: e.target.value })}>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>{text("zip", "ZIP code", { inputMode: "numeric", pattern: "\\d{5}", title: "5 numbers", maxLength: 5 })}</div></>}
-          <button className="btn" disabled={!adding && !who.id}>Next</button></form>}
+          <button className="btn">Next</button></form>}
         {step === 1 && <form className="ask" onSubmit={next(2)}><div><Title>Coverage</Title><p className="sub">Typical coverage for a {trade.toLowerCase()} is preselected.</p></div>
           <div className="covers">{COVERS.map((c) => { const no = client && gone.includes(c); return <label key={c} className={has(c) && !no ? "on" : ""}><input type="checkbox" checked={has(c) && !no} disabled={no} onChange={() => put({ covers: allowed(has(c) ? a.covers!.filter((x) => x !== c) : [...a.covers!, c]) })} /><span><b>{PRODUCTS[c].label}</b>{no ? `Not available in ${STATES[a.state as keyof typeof STATES]}.` : PAYS[c]}</span></label>; })}</div>
           <button className="btn" disabled={!(client ? covers : a.covers ?? []).length}>Next</button></form>}
@@ -100,13 +91,7 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
           <Go>Save</Go><p className="fine">Unofficial Corgi work trial demo. Not real insurance.{!client && " Use a made-up email, such as you@example.com."}</p></form>}
         {step > 0 && <button type="button" className="link" onClick={() => go(step - 1)}>Back</button>}
         {!client && <Legal />}</Body>
-        <aside className="grow" aria-label="Quote summary"><div className="stay"><h2>Quote summary</h2>
-          <dl className="lines" data-total={step === 4 ? total : undefined}>
-            {client && <div><dt>Client</dt><dd>{who.business || "Not selected"}</dd></div>}
-            <div><dt>Business type</dt><dd>{trade || "Not selected"}</dd></div>
-            <div><dt>Coverage</dt><dd>{step > 0 && covers.length ? covers.map((c) => <span key={c}>{PRODUCTS[c].label}</span>) : "Not selected"}</dd></div>
-            <div><dt>Policy term</dt><dd>{step > 3 && isDate(a.start) ? <>{niceDate(a.start)}<br />to {niceDate(termEnd(a.start))}</> : "Not selected"}</dd></div>
-            <div><dt>Annual premium</dt><dd>{step === 4 ? usd(total) : "Calculated at the end"}</dd></div></dl></div></aside></div>
+        <aside className="grow" aria-label="Quote summary" data-total={step === 4 ? total : undefined}><ol className="steps">{stages.map((t, n) => <li key={t} aria-current={n === step ? "step" : undefined} className={n < step ? "done" : undefined}><b>{t}</b>{n < step && <span>{entered[n]}</span>}</li>)}</ol></aside></div>
     </div>
   );
 }

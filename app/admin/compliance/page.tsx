@@ -19,5 +19,5 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
     <section><h2>Broker licenses</h2><Table empty="No licenses on file." cols={[["Person"], ["Broker"], ["State"], ["License"]]} rows={held.map((l) => [l.name, l.broker, STATES[l.state as keyof typeof STATES], <span key="s" className={`tag ${l.expires_on < t ? "failed" : "succeeded"}`}>{l.expires_on < t ? "Expired" : "Valid until"} {niceDate(l.expires_on)}</span>])} />
       <form action={saveLicense} className="inline"><label>Person<select name="userId">{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><States /><label>Expires<input type="date" name="expires" required /></label><Go>Save</Go></form></section>
     <section><h2>Blocked sales</h2>{no.length ? <ul className="rows">{no.map((x) => <li key={x.seq}><span><b>{x.business}</b><small>{x.detail}</small></span><small className="when"><b>{x.actor}</b>{niceDate(x.created_at)}</small></li>)}</ul> : <p className="sub">None yet.</p>}</section>
-    <p className="fine">Sample rules made up for this demo. Not legal advice.</p></Portal>;
+    <p className="fine">Sample rules for this demo. Not legal advice.</p></Portal>;
 }

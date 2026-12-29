@@ -12,7 +12,6 @@ const TRADE_INFO: Record<string, [string, CoverKey[]]> = {
   "Delivery company": ["Delivery companies", ["liability", "auto", "workers"]],
 };
 export const TRADES = Object.keys(TRADE_INFO);
-export const TRADE_PLURALS = Object.values(TRADE_INFO).map(([many]) => many);
 export const suggested = (trade: string): CoverKey[] => TRADE_INFO[trade]?.[1] ?? ["property", "liability"];
 export const STATES = { CA: "California", NY: "New York", TX: "Texas", FL: "Florida" } as const;
 export const STEPS = ["Started", "Business", "Coverage", "Limits"] as const;
@@ -62,3 +61,11 @@ const WORDS: Record<string, RegExp> = {
 };
 /** Turns "I'm a plumber" into a trade. Null means ask again, because a wrong guess gives a wrong price. */
 export const tradeFrom = (text: string) => TRADES.find((t) => t.toLowerCase() === text.trim().toLowerCase()) ?? Object.keys(WORDS).find((t) => WORDS[t].test(text.toLowerCase())) ?? null;
+/** What each coverage is for, in one line. */
+export const PAYS: Record<CoverKey, string> = {
+  property: "Contents, stock and equipment at the insured premises.",
+  liability: "Third-party bodily injury and property damage.",
+  auto: "Physical damage and theft for vehicles used for business.",
+  workers: "Medical expenses and lost wages for injured employees.",
+  cyber: "Data breach response and recovery.",
+};

@@ -1,6 +1,5 @@
 "use client";
 import { Brand } from "./brand";
-import { Picture } from "./explain";
 import { useRef, useState } from "react";
 import { basisOf, money, niceDate, plural, type Calc } from "@/lib/pricing";
 import { owed, plain, verb } from "@/lib/explain";
@@ -8,7 +7,7 @@ import type { Entry, Payment } from "@/lib/services";
 
 const signed = (e: Entry) => `${verb(e)} ${money(Math.abs(e.amount))}`;
 
-export function Statement({ ledger, payments, links, products, policy }: { policy: { start: string; end: string }; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string> }) {
+export function Statement({ open: due = [], ledger, payments, links, products, policy }: { open?: string[]; policy: { start: string; end: string }; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<Entry | null>(null);
   const show = (e: Entry) => { setOpen(e); if (!ref.current?.open) ref.current?.showModal(); };
@@ -22,7 +21,7 @@ export function Statement({ ledger, payments, links, products, policy }: { polic
             <li key={e.id} className={e.corrects_id ? "linked" : ""}>
               <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. View calculation`}>
                 <time>{niceDate(e.created_at)}</time>
-                <span className="what"><b>{e.title}</b><small>{plain(e)}</small><u>View calculation</u></span>
+                <span className="what"><b>{e.title}{due.includes(e.id) && <i className="tag pending">Unpaid</i>}</b><small>{plain(e)}</small><u>View calculation</u></span>
                 <span className={`amt ${e.amount < 0 ? "minus" : ""}`}><small>{verb(e)}</small>{money(Math.abs(e.amount))}<small>{owed(run)}</small></span>
               </button>
             </li>
@@ -53,7 +52,6 @@ function Receipt({ e, ledger, payments, links, products, policy, show, close }: 
       <h3>{e.title}</h3>
       <p className="when">Posted {niceDate(e.created_at)} by {e.actor}</p>
       <p className="say">{plain(e)}</p>
-      <Picture calc={c} policy={policy} />
       <dl>
         {c?.kind === "charge" && <>
           <L a={basisOf(products[e.coverage_id ?? ""])} b={money(c.insuredValue)} />

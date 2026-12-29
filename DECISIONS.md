@@ -123,9 +123,17 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 
 **29 Dec 2026: Rebuilt after a review from Corgi.** The feedback was that the site read as childlike, showed prices nobody had asked for, and explained the same thing several times. This replaces several decisions above:
 - **No price before a quote.** The example years, the policy builder with a running total and the drawn year are gone. A price appears only at the end of a quote.
-- **Brokers start with the client.** They pick one from their book or add a name, contact and address. Before, the client came last, so it wasn't clear who the quote was for.
+- **Brokers start with the client.** They add a name, contact and address, or open an existing client. Before, the client came last, so it wasn't clear who the quote was for.
 - **Insurance terms.** Effective date, limit, deductible, endorsement, prorated and unearned premium replace the everyday wording. Auto ID cards say what they're for.
 - **Each fact once.** The customer's page is status, term, premium and balance, a coverage table, then what they can do. Payments are only in Billing.
 - **One word on every button.** Longer actions are links with a short description.
 - **Orange and white.** The brighter Corgi orange, with bold white text large enough to pass the contrast rules. Small text never sits on orange.
 - **Help follows the login.** Customers see customer help, brokers see broker help.
+- **No stock photos or film.** The pictures are now drawn insurance paperwork: certificates, schedules, ID cards and claim forms in folders. They show what the product handles, and they are ours (`components/art.tsx`).
+- **No decorative graphs.** The drawing of the year on each statement line is gone. The calculation is shown as a short table of figures.
+- **The forms sit inside the portal.** Changing, adding and cancelling keep the menu on the left, with the premium effect beside the form.
+- **Commission has its own page.** The broker portal opens on clients.
+
+**29 Dec 2026: Certificates are issued and kept, not only printed.** A certificate goes to a named holder, and the business needs to know who has one. Each is recorded on the policy with its date and issuer. Its link shows current coverage, so a cancelled policy can't be passed off as active.
+
+**29 Dec 2026: Cancelling isn't the end.** The review asked what happens after a policy is cancelled. The form now says so before you confirm: when coverage ends, what is refunded, what issued certificates will show, and that reinstatement isn't available. Before this, a cancelled customer couldn't get a new quote because their email was already in use. Now they and their broker can start one from the last answers. The effective date and the prior claims question are asked again. The earlier policy's statement stays open to them, and a loss from that term can still be reported.

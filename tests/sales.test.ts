@@ -44,7 +44,7 @@ test("changing answers after going to pay replaces the old bill", async () => {
   const q = await priced(), old = await v.buyQuote(q.quoteId, "Customer");
   await v.saveStep(q.quoteId, 3, { ...values, property: 6_000_000 }, "Customer");
   const pid = await v.buyQuote(q.quoteId, "Customer");
-  await assert.rejects(s.startPayment(old, ""), /changed/);
+  await assert.rejects(s.startPayment(old, ""), /was updated/);
   assert.equal((await s.getPolicy(pid))!.balance, 218_000);
 });
 test("two quotes: buying one closes the other", async () => {
@@ -84,7 +84,7 @@ test("past claims wait for an underwriter", async () => {
 test("one email is a customer or a broker, never both", async () => {
   const t = { trade: "Restaurant", business: "X", owner: "Y" };
   await assert.rejects(v.startQuote({ ...t, email: "DANA@bayside.example" }), /broker account/);
-  await assert.rejects(v.startQuote({ ...t, email: "amara@example.com" }), /already have an account/);
+  await assert.rejects(v.startQuote({ ...t, email: "amara@example.com" }), /already exists/);
 });
 test("all five kinds of insurance can be quoted on one policy", async () => {
   const q = await start(), covers = ["property", "liability", "auto", "workers", "cyber"] as const;
@@ -114,7 +114,7 @@ test("issuing still needs an underwriter after a past claim", async () => {
 });
 test("a loss must fall inside the cover", async () => {
   const [p] = await query("select p.*, c.id as cov from policies p join customers k on k.id=p.customer_id join coverages c on c.policy_id=p.id where k.email='amara@example.com' and c.product='auto'");
-  await assert.rejects(v.reportLoss({ policyId: p.id, coverageId: p.cov, on: addDays(s.today(), -40), what: "Fell", estimate: 1000 }), /outside it/);
+  await assert.rejects(v.reportLoss({ policyId: p.id, coverageId: p.cov, on: addDays(s.today(), -40), what: "Fell", estimate: 1000 }), /outside that period/);
   assert.match(await v.reportLoss({ policyId: p.id, coverageId: p.cov, on: s.today(), what: "Fell", estimate: 1000 }), /^C-/);
 });
 test("sample data is added once, and the funnel adds up", async () => {
@@ -145,9 +145,9 @@ test("a claim moves forward one step at a time", async () => {
   const [p] = await query("select p.*, c.id as cov from policies p join customers k on k.id=p.customer_id join coverages c on c.policy_id=p.id where k.email='amara@example.com' and c.product='auto'");
   await v.reportLoss({ policyId: p.id, coverageId: p.cov, on: s.today(), what: "Bumped", estimate: 1000 });
   const [k] = await v.listClaims(p.id);
-  await assert.rejects(v.moveClaim(k.id, "Approved"), /moved on/);
+  await assert.rejects(v.moveClaim(k.id, "Approved"), /already changed/);
   await v.moveClaim(k.id, "Reviewing");
   await v.moveClaim(k.id, "Approved");
-  await assert.rejects(v.moveClaim(k.id, "Declined"), /moved on/);
+  await assert.rejects(v.moveClaim(k.id, "Declined"), /already changed/);
   assert.equal((await v.listClaims(p.id))[0].status, "Approved");
 });

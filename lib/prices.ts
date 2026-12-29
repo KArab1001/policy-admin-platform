@@ -36,12 +36,12 @@ const lock = (q: Q) => q("select id from price_lists where version=1 for update"
 
 export async function saveDraft(rates: Rates, reason: string, actor: string) {
   reason = reason.trim().slice(0, 300);
-  must(reason, "Say why the price is changing. It's kept with the price list.");
+  must(reason, "Enter a reason for the rate change.");
   await tx(async (q) => {
     await lock(q);
     const live = await liveList(q), open = await nextList(q);
-    must(open?.status !== "approved", "Another change is already approved and waiting for its day. Withdraw it first.");
-    must(changes(live.rates, rates).length, "These are the prices you already have. Change at least one.");
+    must(open?.status !== "approved", "An approved rate change is already scheduled. Withdraw it first.");
+    must(changes(live.rates, rates).length, "No rates were changed.");
     if (open) await q("update price_lists set rates=$1, reason=$2, made_by=$3, updated_at=$4 where id=$5", [JSON.stringify(rates), reason, actor, now(), open.id]);
     else await q("insert into price_lists (id,version,rates,status,reason,made_by,updated_at) select $1, max(version)+1, $2, 'draft', $3, $4, $5 from price_lists", [id("prl"), JSON.stringify(rates), reason, actor, now()]);
     await note(null, open ? "Price draft changed" : "Price draft written", `${said(live.rates, rates)}. Reason: ${reason}`, actor, q);
@@ -49,15 +49,15 @@ export async function saveDraft(rates: Rates, reason: string, actor: string) {
 }
 /** `seen` is the draft's last-changed time from the page they looked at, so nobody approves prices they haven't seen. */
 export async function approveList(listId: string, seen: string, from: string, checked: boolean, actor: string) {
-  must(checked, "Tick the box to say you've checked the test.");
-  must(isDate(from) && from >= today() && daysBetween(today(), from) <= 90, "Pick a day from today to 90 days ahead.");
+  must(checked, "Confirm that you have reviewed the impact.");
+  must(isDate(from) && from >= today() && daysBetween(today(), from) <= 90, "Select a date within the next 90 days.");
   return tx(async (q) => {
     await lock(q);
     const open = await nextList(q), live = await liveList(q);
-    must(open?.id === listId && open.status === "draft", "That draft isn't waiting any more.");
-    must(open.updated_at === seen, "Someone changed this draft while you were looking. Check it again.");
+    must(open?.id === listId && open.status === "draft", "That draft is no longer pending.");
+    must(open.updated_at === seen, "This draft was updated by another user. Review it again.");
     await q("update price_lists set status='approved', approved_by=$1, live_from=$2, updated_at=$3 where id=$4", [actor, from, now(), listId]);
-    await note(null, "Price list approved", `List ${open.version}, live from ${niceDate(from)}: ${said(live.rates, open.rates)}. Written by ${open.made_by === actor ? "the same person" : open.made_by}.`, actor, q);
+    await note(null, "Rate list approved", `List ${open.version}, live from ${niceDate(from)}: ${said(live.rates, open.rates)}. Drafted by ${open.made_by === actor ? "the same person" : open.made_by}.`, actor, q);
     return open.version;
   });
 }
@@ -66,9 +66,9 @@ export async function dropList(listId: string, actor: string) {
   await tx(async (q) => {
     await lock(q);
     const open = await nextList(q);
-    must(open?.id === listId, "That change is already live or gone.");
+    must(open?.id === listId, "That change is no longer pending.");
     await q("update price_lists set status='dropped', updated_at=$1 where id=$2", [now(), listId]);
-    await note(null, open.status === "draft" ? "Price draft deleted" : "Price change withdrawn", `List ${open.version}. Nothing was sold at these prices.`, actor, q);
+    await note(null, open.status === "draft" ? "Rate draft deleted" : "Rate change withdrawn", `List ${open.version}. No quotes used these rates.`, actor, q);
   });
 }
 /** What every running policy pays now, and the amounts behind it, for the "what if they all renewed" line. */
