@@ -223,3 +223,12 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - The homepage now goes: what is covered, who it is for, what you receive, reviews, choosing coverage, pricing, how it works, claims, brokers, quote.
 - Pricing has its own section. It shows what each premium is worked out from and still no amounts, because a price only appears at the end of a quote. It replaces the formula quotation and the slider under Our advantage.
 - The altitude readout is gone, and refunds and claim steps are each explained once.
+
+**29 Dec 2026: Renewing online, claim photos, and what to do first.**
+- A renewal is a policy of its own that starts the day the old term ends. The old statement closes as it stands, and every charge, refund and correction keeps working by the same rules.
+- Renewal opens 60 days before the end. It uses the rates of that day, and each amount can be updated before paying. It counts only once payment clears, or once a broker or staff member renews it and the client is billed.
+- Canceling the current term cancels a paid renewal too and credits it in full. Changes to the current term don't carry over, and the renewal page says so.
+- A prior claim doesn't send a renewal to underwriting. A real insurer would look at it.
+- A claim can have up to 4 photos. They are made smaller in the browser, which also removes the location saved in a phone photo. The server checks what each file really is. The customer, their broker and staff can open them, and a visitor can't.
+- The broker's list and the staff dashboard now start with what needs doing. Each item opens the matching list or policy.
+- The loss ratio says how much of it is still undecided.

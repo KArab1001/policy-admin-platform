@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+process.env.PGLITE_DIR = "memory://";
+delete process.env.DATABASE_URL; delete process.env.STRIPE_SECRET_KEY; delete process.env.RESEND_API_KEY;
+const s = await import("../lib/services.ts");
+const v = await import("../lib/sales.ts");
+const r = await import("../lib/renew.ts");
+const ph = await import("../lib/photos.ts");
+const { dashboard } = await import("../lib/metrics.ts");
+const { query } = await import("../lib/db.ts");
+const { annualPremium } = await import("../lib/pricing.ts");
+await v.ensureSample();
+const pick = async (name: string) => (await s.listPolicies()).find((p) => p.business === name && !p.upcoming)!;
+const pay = async (pid: string) => s.settle((await s.startPayment(pid, "")).split("/").pop()!, "succeeded");
+const quote = async (p: any) => { const lines = await r.renewLines(p); return { amounts: {}, shown: lines.reduce((n, l) => n + annualPremium(l.insuredValue, l.rateBps), 0), terms: "test", actor: "Customer" }; };
+
+test("a renewal starts the day the old term ends, and only once it's paid", async () => {
+  const p = await pick("Crown Builders"), before = await dashboard("12m"), id = await r.renew(p.id, await quote(p));
+  assert.equal(await r.renewalOf(p.id), null);
+  await pay(id);
+  const n = (await s.getPolicy(id))!;
+  assert.deepEqual([n.policy.status, n.policy.start_date, n.balance], ["active", p.end_date, 0]);
+  assert.equal((await pick("Crown Builders")).id, p.id);
+  const c = (await v.customers()).find((x) => x.business === "Crown Builders")!, after = await dashboard("12m");
+  assert.deepEqual([c.active.length, c.stage.label], [1, "Active"]);
+  assert.deepEqual([after.premium, after.businesses, after.now.policies, after.todo.ending], [before.premium, before.businesses, before.now.policies, before.todo.ending - 1]);
+  await assert.rejects(r.renew(p.id, { ...(await quote(p)) }), /already been renewed/);
+  await assert.rejects(s.correctStart(id, p.start_date, "x"), /fixed/);
+});
+test("canceling the current term cancels the renewal in full", async () => {
+  const p = await pick("Crown Builders"), next = (await r.renewalOf(p.id))!;
+  await s.cancelPolicy(p.id, s.today(), "Closed");
+  const n = (await s.getPolicy(next.id))!;
+  assert.equal(n.policy.status, "cancelled");
+  assert.equal(-n.balance, n.payments[0].amount);
+  await s.sendRefund(next.id);
+  assert.equal((await s.getPolicy(next.id))!.balance, 0);
+});
+test("too early, a changed price, a bad amount and an unpaid balance are refused", async () => {
+  await v.resetAll();
+  const early = await pick("Amara Foods"), p = await pick("Crown Builders"), q = await quote(p), [line] = await r.renewLines(p);
+  await assert.rejects(r.renew(early.id, await quote(early)), /Renewal opens/);
+  await assert.rejects(r.renew(p.id, { ...q, shown: q.shown - 1 }), /is now/);
+  await assert.rejects(r.renew(p.id, { ...q, amounts: { [line.id]: 5 } }), /must be between/);
+  await s.addCoverage(p.id, { product: "cyber", name: "", insuredValue: 25_000_000, from: s.today() });
+  await assert.rejects(r.renew(p.id, await quote(p)), /balance/);
+});
+test("new amounts change the renewal and leave the current term alone", async () => {
+  await v.resetAll();
+  const p = await pick("Crown Builders"), was = (await s.getPolicy(p.id))!, lines = await r.renewLines(p), w = lines.find((l) => l.product === "workers")!, q = await quote(p);
+  const shown = q.shown - annualPremium(w.insuredValue, w.rateBps) + annualPremium(40_000_000, w.rateBps);
+  const id = await r.renew(p.id, { ...q, amounts: { [w.id]: 40_000_000 }, shown, actor: "Leo Park", issue: true });
+  const n = (await s.getPolicy(id))!, now = (await s.getPolicy(p.id))!;
+  assert.deepEqual([n.policy.status, n.balance], ["active", shown]);
+  assert.deepEqual(now.ledger, was.ledger);
+  assert.match((await v.customers()).find((x) => x.business === "Crown Builders")!.stage.label, /Balance due/);
+});
+test("an unpaid renewal is dropped when the policy is canceled, and a second try replaces the first", async () => {
+  await v.resetAll();
+  const p = await pick("Crown Builders"), q = await quote(p), one = await r.renew(p.id, q), checkout = (await s.startPayment(one, "")).split("/").pop()!, two = await r.renew(p.id, q);
+  const state = async (id: string) => (await query("select status from policies where id=$1", [id]))[0].status;
+  assert.deepEqual([await state(one), await state(two)], ["void", "pending"]);
+  assert.equal((await query("select status from payments where id=$1", [checkout]))[0].status, "expired");
+  await s.cancelPolicy(p.id, s.today(), "Closed");
+  assert.equal(await state(two), "void");
+  await assert.rejects(s.startPayment(two, ""), /updated/);
+});
+test("the broker's list puts money first, then renewals, then quotes", async () => {
+  await v.resetAll();
+  const all = (await v.customers()).filter((c) => c.broker === "Bayside Brokers");
+  assert.deepEqual(v.brokerTodo(all).map((x) => x.what), ["Crown Builders: renew", "Peach and Co: close the quote", "Maple Lane Deli: finish the quote"]);
+  await s.addCoverage((await pick("Harvest House Cafe")).id, { product: "cyber", name: "", insuredValue: 25_000_000, from: s.today() });
+  assert.match(v.brokerTodo((await v.customers()).filter((c) => c.broker === "Bayside Brokers"))[0].what, /Harvest House Cafe: collect/);
+});
+test("claim photos are checked by content, limited, and kept with the claim", async () => {
+  await v.resetAll();
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]), file = (b: Uint8Array) => new File([b as BlobPart], "x.jpg", { type: "image/jpeg" });
+  await assert.rejects(ph.readPhotos([file(new TextEncoder().encode("<script>"))]), /JPEG, PNG or WebP/);
+  await assert.rejects(ph.readPhotos(Array(5).fill(file(jpg))), /up to 4/);
+  await assert.rejects(ph.readPhotos([file(new Uint8Array(ph.MAX_BYTES + 1))]), /under 1 MB/);
+  const photos = await ph.readPhotos([file(jpg), new File([], "")]), p = await pick("Amara Foods"), cover = (await s.getPolicy(p.id))!.coverages[0];
+  assert.equal(photos.length, 1);
+  await v.reportLoss({ policyId: p.id, coverageId: cover.id, on: s.today(), what: "Leak", estimate: 100_00 }, photos);
+  const [k] = await v.listClaims(p.id);
+  assert.equal(k.photos.length, 1);
+  assert.equal((await ph.getPhoto(k.photos[0]))!.customer_id, p.customer_id);
+  await ph.addPhotos(p.customer_id, k.id, photos);
+  await assert.rejects(ph.addPhotos("someone else", k.id, photos), /no longer exists/);
+  await assert.rejects(ph.addPhotos(p.customer_id, k.id, Array(3).fill(photos[0])), /This one has 2/);
+  await v.moveClaim(k.id, "Reviewing"); await v.moveClaim(k.id, "Approved");
+  await assert.rejects(ph.addPhotos(p.customer_id, k.id, photos), /decided/);
+});

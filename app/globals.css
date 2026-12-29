@@ -237,6 +237,20 @@ td.detail { color: var(--soft); max-width: 26rem; }
 .todo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2.5rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
 .todo h2, .todo + section h2 { margin-bottom: .25rem !important; }
 .links.manage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 2.5rem; }
+.jobs .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 2.5rem; max-width: none !important; }
+.jobs .links li { border-top: 1px solid var(--line); }
+.renewal { display: grid; gap: 1.25rem; justify-items: start; }
+.renewal .scroll { width: 100%; max-width: 56rem; }
+.renewal td :is(input, select) { max-width: 11rem; }
+.renewal td { vertical-align: middle; }
+.renewal tfoot :is(th, td) { padding-block: .75rem; font-weight: 600; color: var(--head); border-top: 1px solid var(--edge2); }
+.photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.photos img { display: block; width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; }
+.photofield input { padding: .4375rem .625rem; }
+.photofield .bad { margin-top: .375rem; font-size: .8125rem; color: var(--bad, #b3261e); }
+.addphotos { margin-top: .5rem; }
+.addphotos summary { cursor: pointer; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
+.addphotos form { margin-top: .75rem; max-width: 24rem; }
 .links.manage li { border-top: 1px solid var(--line); }
 .reset { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 1rem; }
 

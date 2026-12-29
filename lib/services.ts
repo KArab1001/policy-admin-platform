@@ -28,7 +28,7 @@ export type Change = { actor?: string; noLosses?: boolean };
 const backdated = (from: string, to: string) => to < from && to < today();
 
 /** Every write takes this lock first, so two clicks can never calculate from the same stale balance. */
-async function lockPolicy(q: Q, policyId: string) {
+export async function lockPolicy(q: Q, policyId: string) {
   const [p] = await q("select * from policies where id=$1 for update", [policyId]);
   must(p, "That policy no longer exists.");
   return p;
@@ -47,7 +47,7 @@ export function checkValue(cents: number) {
   must(Number.isInteger(cents) && cents >= VALUES.min && cents <= VALUES.max, `Insured value must be between ${usd(VALUES.min)} and ${usd(VALUES.max)}.`);
 }
 
-const checkAmount = (product: string, cents: number) => { const set = limitsFor(product); if (set) must(set.includes(cents), `Select a ${product === "cyber" ? "cyber" : "general liability"} limit.`); else checkValue(cents); };
+export const checkAmount = (product: string, cents: number) => { const set = limitsFor(product); if (set) must(set.includes(cents), `Select a ${product === "cyber" ? "cyber" : "general liability"} limit.`); else checkValue(cents); };
 
 export async function insertCoverage(q: Q, policy: Row, product: ProductKey, name: string, insuredValue: number, from: string, actor: string, at?: string, rateBps: number = BASE[product], replaces: string | null = null) {
   const calc = priceCharge({ insuredValue, rateBps, from, termStart: rated(policy), termEnd: policy.end_date });
@@ -141,6 +141,7 @@ export async function correctStart(policyId: string, newStart: string, reason: s
   const { total, old } = await tx(async (q) => {
     const p = await lockPolicy(q, policyId);
     must(p.status === "active", "This policy is canceled, so its dates are locked.");
+    must(!p.renews, "This policy starts the day the previous term ends, so its effective date is fixed.");
     must(p.start_date !== newStart, "That is the current effective date.");
     const earliest = addDays(rated(p), -BACKDATE_DAYS);
     must(newStart >= earliest && newStart < p.end_date, `The date must be between ${niceDate(earliest)} and ${niceDate(addDays(p.end_date, -1))}.`);
@@ -195,30 +196,41 @@ export async function changeCover(policyId: string, coverageId: string, i: Cover
   await notify(policyId, value === undefined ? `${name} was removed from your policy` : `${name} was changed`, `Effective ${niceDate(i.from)}. ${net >= 0 ? `Additional premium: ${money(net)}.` : `Return premium: ${money(-net)}.`}`);
 }
 
+async function cancelTerm(q: Q, p: Row, cancelOn: string, reason: string, actor: string) {
+  let total = 0;
+  for (const c of await q("select * from coverages where policy_id=$1 order by created_at", [p.id])) {
+    const calc = priceCancel({ annual: c.annual, billed: await billedFor(q, c.id), from: c.effective_date, cancelOn, termStart: rated(p), termEnd: p.end_date, to: c.ended_on ?? undefined });
+    const [original] = await q<Entry>("select id from ledger where coverage_id=$1 and type='charge'", [c.id]);
+    if (calc.amount !== 0) await post(q, { policyId: p.id, coverageId: c.id, type: "cancellation", amount: calc.amount, title: `${c.name} unearned premium`, reason: reason.trim(), calc, correctsId: original.id, actor });
+    total += calc.amount;
+  }
+  await q("update policies set status='cancelled', cancelled_on=$1 where id=$2", [cancelOn, p.id]);
+  await event(q, p.id, "Policy canceled", `Coverage ends ${niceDate(cancelOn)}. ${money(-total)} unearned premium credited. Reason: ${reason.trim()}`, actor);
+  return total;
+}
+/** Canceling the current term also cancels a renewal that follows it, in full, because nobody wants a gap and then a new year. */
 export async function cancelPolicy(policyId: string, cancelOn: string, reason: string, actor = "Broker") {
   must(reason.trim(), "Enter a cancellation reason.");
-  const credit = await tx(async (q) => {
+  // An unpaid renewal can't be left open to pay for after the policy is gone.
+  for (const x of await query("select id from policies where renews=$1 and status='pending'", [policyId])) await closeCheckouts(x.id);
+  const { credit, also } = await tx(async (q) => {
     const p = await lockPolicy(q, policyId);
     must(p.status === "active", "This policy is already canceled.");
     checkInTerm(p, cancelOn);
-    let total = 0;
-    for (const c of await q("select * from coverages where policy_id=$1 order by created_at", [policyId])) {
-      const calc = priceCancel({ annual: c.annual, billed: await billedFor(q, c.id), from: c.effective_date, cancelOn, termStart: rated(p), termEnd: p.end_date, to: c.ended_on ?? undefined });
-      const [original] = await q<Entry>("select id from ledger where coverage_id=$1 and type='charge'", [c.id]);
-      if (calc.amount !== 0) await post(q, { policyId, coverageId: c.id, type: "cancellation", amount: calc.amount, title: `${c.name} unearned premium`, reason: reason.trim(), calc, correctsId: original.id, actor });
-      total += calc.amount;
-    }
-    await q("update policies set status='cancelled', cancelled_on=$1 where id=$2", [cancelOn, policyId]);
-    await event(q, policyId, "Policy canceled", `Coverage ends ${niceDate(cancelOn)}. ${money(-total)} unearned premium credited. Reason: ${reason.trim()}`, actor);
-    return total;
+    let credit = await cancelTerm(q, p, cancelOn, reason, actor);
+    await q("update policies set status='void' where renews=$1 and status='pending'", [policyId]);
+    const [next] = await q("select * from policies where renews=$1 and status='active' for update", [policyId]);
+    if (next) credit += await cancelTerm(q, next, next.start_date, reason, actor);
+    return { credit, also: next?.number as string | undefined };
   });
-  await notify(policyId, "Your policy has been canceled", `Coverage ends ${niceDate(cancelOn)}. Unearned premium credited: ${money(-credit)}.`);
+  await notify(policyId, "Your policy has been canceled", `Coverage ends ${niceDate(cancelOn)}. ${also ? `Renewal ${also} was canceled too. ` : ""}Unearned premium credited: ${money(-credit)}.`);
 }
 
 /** Turns a quote's policy on. Other open quotes cover the same business, so they close. */
 export async function activate(q: Q, policy: Row, actor: string, how: string) {
   await q("update policies set status='active' where id=$1", [policy.id]);
-  await event(q, policy.id, "Policy started", `In force ${niceDate(policy.start_date)} to ${niceDate(policy.end_date)}.`, actor);
+  if (policy.renews) await event(q, policy.renews, "Policy renewed", `${policy.number}, from ${niceDate(policy.start_date)} to ${niceDate(policy.end_date)}.`, actor);
+  await event(q, policy.id, policy.renews ? "Renewal confirmed" : "Policy started", `In force ${niceDate(policy.start_date)} to ${niceDate(policy.end_date)}.`, actor);
   for (const x of await q("select id, policy_id from quotes where customer_id=$1 and status='open'", [policy.customer_id])) {
     const bought = x.policy_id === policy.id;
     await q("update quotes set status=$1, updated_at=$2 where id=$3", [bought ? "bought" : "closed", now(), x.id]);
@@ -405,15 +417,16 @@ export async function getPolicy(policyId: string) {
   return { policy, coverages: coverages.map((c) => ({ ...c, billed: billed(c.id) }) as Row), ledger, payments, links, events, balance: sum(ledger) };
 }
 
+/** Newest first, except that a renewal waits behind the term it follows until its first day. */
 export async function listPolicies(customerId?: string) {
-  const rows = await query(`select p.*, c.business, c.owner, c.broker_id, c.agent_id from policies p join customers c on c.id=p.customer_id where p.status in ('active','cancelled') ${customerId ? "and c.id=$1" : ""} order by p.created_at desc, p.id`, customerId ? [customerId] : []);
+  const rows = await query(`select p.*, c.business, c.owner, c.broker_id, c.agent_id from policies p join customers c on c.id=p.customer_id where p.status in ('active','cancelled') ${customerId ? "and c.id=$2" : ""} order by (p.renews is not null and p.start_date>$1), p.created_at desc, p.id`, customerId ? [today(), customerId] : [today()]);
   const entries = await query<Entry>("select policy_id, type, amount from ledger");
   // Annual premium is the full-year price of what is covered now, the same figure the customer sees. What was billed can be less.
   const covers = await query("select policy_id, annual from coverages where ended_on is null");
   return rows.map((p) => {
     const mine = entries.filter((e) => e.policy_id === p.id);
     const cash = mine.filter((e) => e.type === "payment" || e.type === "refund");
-    return { ...p, premium: covers.filter((c) => c.policy_id === p.id).reduce((n, c) => n + Number(c.annual), 0), collected: -sum(cash), balance: sum(mine) } as Row;
+    return { ...p, premium: covers.filter((c) => c.policy_id === p.id).reduce((n, c) => n + Number(c.annual), 0), collected: -sum(cash), balance: sum(mine), upcoming: Boolean(p.renews) && p.start_date > today(), renewed: rows.some((x) => x.renews === p.id && x.status === "active") } as Row;
   });
 }
 
@@ -431,7 +444,7 @@ export async function resetDemo(onlyIfEmpty = false) {
   await tx(async (q) => {
     if (process.env.DATABASE_URL) await q("select pg_advisory_xact_lock(727402)");
     if (onlyIfEmpty && (await q("select 1 from customers limit 1")).length) return;
-    for (const t of ["integration_log", "licenses", "claim_drafts", "ai_keys", "checked", "claims", "quote_events", "quotes", "payment_entries", "ledger", "payments", "events", "coverages", "policies", "customers", "broker_users", "brokers"]) await q(`delete from ${t}`);
+    for (const t of ["integration_log", "licenses", "claim_drafts", "ai_keys", "checked", "claim_photos", "claims", "quote_events", "quotes", "payment_entries", "ledger", "payments", "events", "coverages", "policies", "customers", "broker_users", "brokers"]) await q(`delete from ${t}`);
     const t0 = today(), at = (n: number, h = 10) => `${addDays(t0, -n)}T${String(h).padStart(2, "0")}:00:00.000Z`;
     const paid = (policyId: string, amount: number, when: string) => seedPaid(q, policyId, amount, when);
     const amara = await insertPolicy(q, { business: "Amara Foods", owner: "Amara Bello", email: "amara@example.com", start: addDays(t0, -60), insuredValue: 12_000_000 }, at(60, 9));

@@ -23,15 +23,24 @@ export const GUIDES: Record<string, Guide> = {
     ["Open Policy, then Cancel policy", "Select a cancellation date. Coverage ends the day before."],
     ["Review the refund", "The amount is shown for each coverage."],
     ["Confirm", "Staff review the refund and send it to the original card. Banks typically post it within 5 to 10 business days."]], go: ["Refunds", "/legal/refunds"], more: ["read-my-bill"] },
+  "renew-a-policy": { title: "Renew a policy", for: "customers", intro: "Opens 60 days before the policy expires.", steps: [
+    ["Open Renewal", "The premium for the next term is shown beside this term, at current rates."],
+    ["Update the amounts", "Change insured values, vehicle values, payroll or limits. The premium updates."],
+    ["Pay", "The next term is confirmed once payment clears. It starts the day the current term ends."],
+    ["After renewing", "Changes to the current term don't carry over. Make them on the Renewal page as well."]], go: ["Renewal", "/cover/renewal"], more: ["change-cover", "cancel-and-refunds"] },
   "make-a-claim": { title: "File a claim", for: "customers", intro: "In an emergency, call 911 first.", steps: [
     ["Document the loss", "Take photos and keep damaged items and receipts."],
-    ["Open Claims", "Select the coverage and enter the date of loss, a description and an estimate."],
+    ["Open Claims", "Select the coverage and enter the date of loss, a description and an estimate. Up to 4 photos can be attached, now or while the claim is open."],
     ["Track it", "Status moves from Reported to In review to Decided. Claim payments aren't part of this demo."]], go: ["Claims", "/cover/claims"], more: ["prove-i-am-covered"] },
   "prove-i-am-covered": { title: "Get proof of insurance", for: "customers", intro: "For a landlord, lender or client.", steps: [
     ["Open Certificate of insurance", "Under Documents on the Policy page, once the first payment clears."],
     ["Issue the certificate", "Enter the certificate holder's name and address. Issued certificates are listed with the date and issuer."],
     ["Send it", "Open the certificate to print it or copy its link. The link always shows current coverage."],
     ["Vehicles", "Auto ID cards are proof of insurance to keep in each covered vehicle. They appear when the policy includes commercial auto."]], go: ["Documents", "/cover/documents"] },
+  "renew-a-client": { title: "Renew a client", for: "brokers", intro: "Policies expiring within 60 days are listed under To do.", steps: [
+    ["Open the renewal", "Select it under To do, or open the policy and select Renewal."],
+    ["Email it", "The client reviews the amounts and pays themselves."],
+    ["Or renew it", "Confirm the amounts with the client, then select Renew. The client is billed for the next term."]], go: ["Clients", "/broker"], more: ["change-for-a-client"] },
   "quote-for-a-client": { title: "Quote and issue", for: "brokers", intro: "Start from a client.", steps: [
     ["Start with the client", "Open an existing client and select Quote, or select Add to enter a new client."],
     ["Or invite the client", "Select Invite and the client completes the quote from a link. They stay on your client list."],

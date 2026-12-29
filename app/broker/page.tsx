@@ -2,23 +2,25 @@ import { Pick } from "@/components/pick";
 import Link from "next/link";
 import { Head, Portal, Table } from "@/components/portal";
 import { daysBetween, niceDate, usd } from "@/lib/pricing";
-import { requireBroker } from "@/lib/session";
-import { customers } from "@/lib/sales";
+import { canChange, requireBroker } from "@/lib/session";
+import { brokerTodo, customers } from "@/lib/sales";
+import { RENEW_DAYS } from "@/lib/renew";
 import { today } from "@/lib/services";
 import type { Row } from "@/lib/db";
 export const dynamic = "force-dynamic";
-const RENEWS = 60;
 /** The broker's book, client by client. Commission has its own page. */
 export default async function Broker({ searchParams }: { searchParams: Promise<any> }) {
   const me = await requireBroker(), u = me.user, own = u.role === "agent", sp = await searchParams, t = today();
   const list = await customers({ brokerId: u.broker_id, agentId: own ? u.id : undefined }), find = typeof sp.find === "string" ? sp.find.trim().slice(0, 80) : "";
-  const soon = (c: Row) => c.active.some((p: Row) => daysBetween(t, p.end_date) <= RENEWS);
+  const soon = (c: Row) => c.active.some((p: Row) => !p.renewed && daysBetween(t, p.end_date) <= RENEW_DAYS);
+  const todo = brokerTodo(list, t, canChange(me));
   const KINDS: Record<string, [string, (c: Row) => boolean]> = {
     all: ["All", () => true], quoted: ["Quoted", (c) => c.waiting > 0], incomplete: ["Incomplete", (c) => c.stage.label.startsWith("Incomplete")], review: ["Underwriting", (c) => c.stage.label === "In underwriting"], active: ["Active", (c) => c.active.length > 0], renewing: ["Renewing", soon],
   };
   const kind = Object.hasOwn(KINDS, sp.show) ? (sp.show as string) : "all", shown = list.filter(KINDS[kind][1]).filter((c) => !find || `${c.business} ${c.owner} ${c.email}`.toLowerCase().includes(find.toLowerCase()));
   return <Portal me={me} at="/broker" notice={sp}>
     <Head title="Clients" sub={own ? `${u.broker}, assigned to you` : u.broker}><Link className="btn line" href="/broker/invite">Invite</Link><Link className="btn" href="/broker/new">Add</Link></Head>
+    {todo.length > 0 && kind === "all" && !find && <section className="jobs"><h2>To do</h2><ul className="links">{todo.map((x) => <li key={x.to + x.why}><Link href={x.to}><span><b>{x.what}</b><small>{x.why}</small></span><span aria-hidden="true">→</span></Link></li>)}</ul></section>}
     <section><div className="bar"><Pick name="show" label="Status" value={kind} options={Object.entries(KINDS).map(([k, [label, test]]) => [k, `${label} (${list.filter(test).length})`])} keep={{ find }} />
       <form className="find" role="search"><input type="hidden" name="show" value={kind} /><input name="find" defaultValue={find} maxLength={80} aria-label="Find a client" placeholder="Name or email" /><button className="btn line">Find</button></form></div>
       <Table empty={find ? "No clients match." : "No clients here."} cols={[["Client"], ["Contact"], ...(own ? [] : [["Agent"] as [string]]), ["Status"], ["Renewal"], ["Annual premium", "r"]]} rows={shown.map((c) => {

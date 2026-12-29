@@ -124,7 +124,7 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 
 ## Left out on purpose
 
-- Passwords for customers and brokers, renewing online, paying claims, inviting broker staff, and paying out commission.
+- Passwords for customers and brokers, automatic renewal emails, paying claims, inviting broker staff, and paying out commission.
 - Taxes, real state rules and the standard ACORD certificate.
 - Stripe webhooks are built but not switched on. Payments are confirmed when the customer returns or opens their account.
 - If Stripe reverses a refund after it succeeded, someone needs to check it by hand.

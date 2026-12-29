@@ -74,7 +74,7 @@ export async function dropList(listId: string, actor: string) {
 /** What every running policy pays now, and the amounts behind it, for the "what if they all renewed" line. */
 export const book = () => query<{ product: ProductKey; value: number; annual: number }>(
   `select c.product, sum(c.insured_value)::float8 as value, sum(c.annual)::float8 as annual from coverages c join policies p on p.id=c.policy_id
-   where p.status='active' and p.end_date>$1 and c.ended_on is null group by c.product`, [today()]);
+   where p.status='active' and p.end_date>$1 and (p.renews is null or p.start_date<=$1) and c.ended_on is null group by c.product`, [today()]);
 export const resetPrices = async () => { await query("delete from price_lists where version>1"); await query("update price_lists set status='approved' where version=1"); };
 export const latestDay = () => addDays(today(), 90);
 export { BASE };

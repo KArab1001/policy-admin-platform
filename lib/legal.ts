@@ -29,7 +29,7 @@ export const DOCS: Record<string, Doc> = {
     ["Outstanding balance", "If you cancel before paying, you owe the earned premium only."],
   ] },
   privacy: { title: "Privacy", intro: "Information collected, how it is used and how to request deletion.", parts: [
-    ["Information collected", ["Business name, contact name, email, address and coverage details.", "Quotes, policy changes, claims, payments and messages.", "Card numbers are handled by Stripe and never stored here."]],
+    ["Information collected", ["Business name, contact name, email, address and coverage details.", "Quotes, policy changes, claims, claim photos, payments and messages.", "Card numbers are handled by Stripe and never stored here."]],
     ["Use", "To rate coverage, administer policies, respond to messages and keep an audit trail."],
     ["Cookies", "One login cookie, which lasts 7 days, or 12 hours for staff. No advertising or tracking cookies. Quote details stay in the browser tab until the quote is saved."],
     ["Analytics", "Daily page view counts, not linked to a person, device or IP address."],

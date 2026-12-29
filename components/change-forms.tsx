@@ -99,7 +99,7 @@ export function ChangeCover({ policy, covers, today, back, error }: { policy: Po
   );
 }
 
-export function Cancel({ policy, covers, today, back, error }: { policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
+export function Cancel({ policy, covers, today, back, error, renewal }: { renewal?: string; policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
   const [on, setOn] = useState(today > policy.start ? today : policy.start);
   const ok = isDate(on) && on >= policy.start && on < policy.end;
   const lines = ok ? covers.map((c) => ({ c, x: priceCancel({ annual: c.annual, billed: c.billed, from: c.effective_date, cancelOn: on, termStart: policy.rated, termEnd: policy.end, to: c.ended_on ?? undefined }) })).filter((l) => l.x.amount || !l.c.ended_on) : [];
@@ -111,7 +111,7 @@ export function Cancel({ policy, covers, today, back, error }: { policy: Pol; co
           {error && <p className="note bad" role="alert">{error}</p>}
           <label>Cancellation date<input name="on" type="date" required min={policy.start} max={addDays(policy.end, -1)} value={on} onChange={(e) => setOn(e.target.value)} /></label>
           <label>Reason<input name="reason" required maxLength={200} placeholder="Business closed" /></label>
-          <div><h2 className="small">After cancellation</h2><dl className="after"><div><dt>Coverage</dt><dd>Ends {ok ? niceDate(on) : "on the cancellation date"}. Later losses aren't covered.</dd></div><div><dt>Refund</dt><dd>{after < 0 ? "Returned to the original payment method after review." : "No refund is due."}</dd></div><div><dt>Certificates</dt><dd>Certificates already issued show the policy as canceled.</dd></div><div><dt>Reinstatement</dt><dd>Not available. Coverage requires a new policy.</dd></div></dl></div>
+          <div><h2 className="small">After cancellation</h2><dl className="after"><div><dt>Coverage</dt><dd>Ends {ok ? niceDate(on) : "on the cancellation date"}. Later losses aren't covered.</dd></div><div><dt>Refund</dt><dd>{after < 0 ? "Returned to the original payment method after review." : "No refund is due."}</dd></div>{renewal && <div><dt>Renewal</dt><dd>{renewal} is canceled too and credited in full.</dd></div>}<div><dt>Certificates</dt><dd>Certificates already issued show the policy as canceled.</dd></div><div><dt>Reinstatement</dt><dd>Not available. Coverage requires a new policy.</dd></div></dl></div>
           <Go disabled={!ok}>Confirm</Go></form>
     </Flow>
   );

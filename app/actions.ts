@@ -11,6 +11,8 @@ import { query } from "@/lib/db";
 import { actor, canChange, canSee, clearSession, getMe, home, requireAdmin, requireBroker, requireHolder, place, requireMe, setSession, type Me } from "@/lib/session";
 import { addStaff, may, refusal, removeStaff, setRole, signInStaff, type Job } from "@/lib/staff";
 import { inviteCode, readInvite } from "@/lib/share";
+import { addPhotos, readPhotos } from "@/lib/photos";
+import * as r from "@/lib/renew";
 import * as desk from "@/lib/desk";
 import { TERMS } from "@/lib/legal";
 import { niceDate, type ProductKey } from "@/lib/pricing";
@@ -243,9 +245,28 @@ export async function claim(f: FormData) {
   const id = str(f, "policyId");
   await policyFor(id);
   await run(`/cover/claims?policy=${encodeURIComponent(id)}`, async () => {
-    const n = await v.reportLoss({ policyId: id, coverageId: str(f, "coverageId"), on: str(f, "on"), what: str(f, "what"), estimate: cents(f, "estimate") });
+    const n = await v.reportLoss({ policyId: id, coverageId: str(f, "coverageId"), on: str(f, "on"), what: str(f, "what"), estimate: cents(f, "estimate") }, await readPhotos(f.getAll("photos")));
     return { to: "/cover/claims", ok: `Claim submitted: ${n}.` };
   });
+}
+export async function claimPhotos(f: FormData) {
+  const me = await requireHolder();
+  await run("/cover/claims", async () => { await addPhotos(me.customer.id, str(f, "claimId"), await readPhotos(f.getAll("photos"))); return { to: "/cover/claims", ok: "Photos added." }; });
+}
+/** A customer pays for the next term now. A broker or staff member renews it for them, and the client is billed. */
+export async function renewPolicy(f: FormData) {
+  const id = str(f, "policyId"), me = await policyFor(id), mine = me.role === "holder", back = mine ? "/cover/renewal" : `/policies/${id}/renew`;
+  await run(back, async () => {
+    s.must(f.get("agree") === "on", mine ? "Accept the terms to continue." : "Confirm that your client accepted the terms.");
+    const amounts = Object.fromEntries([...f.keys()].filter((k) => k.startsWith("amount_")).map((k) => [k.slice(7), cents(f, k)]));
+    const next = await r.renew(id, { amounts, shown: Number(str(f, "shown")), terms: TERMS, actor: actor(me), issue: !mine, seller: seller(me) });
+    return mine ? { to: await s.startPayment(next, await origin(), back) } : { to: back, ok: "Policy renewed and client billed." };
+  });
+}
+export async function offerRenewal(f: FormData) {
+  const id = str(f, "policyId"), me = await policyFor(id), back = `/policies/${id}/renew`;
+  if (me.role === "holder") redirect(home(me));
+  await run(back, async () => { await r.offerRenewal(id, actor(me), `${await origin()}/signin?to=renewal`); return { to: back, ok: "Renewal offer sent to the customer." }; });
 }
 export async function moveClaim(f: FormData) {
   const by = await staff("cover", "/admin/claims");
@@ -253,15 +274,17 @@ export async function moveClaim(f: FormData) {
 }
 /** Only for payments that were created without Stripe. */
 export async function simulate(f: FormData) {
-  const [p] = await query("select x.*, l.start_date from payments x join policies l on l.id=x.policy_id where x.id=$1", [str(f, "paymentId")]);
+  const [p] = await query("select x.*, l.start_date, l.renews, l.status as policy_status from payments x join policies l on l.id=x.policy_id where x.id=$1", [str(f, "paymentId")]);
   if (!p || p.provider !== "simulated" || p.direction !== "payment") redirect("/");
   await policyFor(p.policy_id);
   const good = str(f, "result") === "succeeded";
   const [x] = await query("select id from quotes where policy_id=$1 and status='open'", [p.policy_id]);
-  await run(x ? `/quote/${x.id}?step=4` : "/cover", async () => {
+  const renewal = p.renews && p.start_date > s.today();
+  await run(x ? `/quote/${x.id}?step=4` : renewal ? "/cover/renewal" : "/cover", async () => {
     s.must(p.status !== "expired", "That checkout has expired. Start a new payment.");
     await s.settle(p.id, good ? "succeeded" : "failed", "sim_" + p.id.slice(4));
     s.must(good, "The card was declined. Nothing was taken.");
+    if (renewal) return { to: "/cover/renewal", ok: "Payment received. The next term is confirmed." };
     return { to: "/cover", ok: x ? `Payment received. ${p.start_date > s.today() ? `Coverage starts ${niceDate(p.start_date)}.` : "Your policy is active."}` : "Payment received." };
   });
 }

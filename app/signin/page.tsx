@@ -19,7 +19,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   if (to && !asked && (await getMe())?.role === "holder") redirect(place(to));
   const as = asked === "broker" || asked === "admin" ? asked : "customer", broker = as === "broker";
   const people = as === "admin" ? [] : broker ? await query("select u.email, u.name, u.role, b.name as place from broker_users u join brokers b on b.id=u.broker_id order by u.created_at, u.id")
-    : await query("select email, owner as name, business as place from customers where email in ('amara@example.com','rosalind@example.com','ines@example.com') order by created_at");
+    : await query("select email, owner as name, business as place from customers where email in ('amara@example.com','nia@example.com','rosalind@example.com','ines@example.com') order by created_at");
   return (
     <div className="login">
       <header className="top"><Brand href="/" /></header>
