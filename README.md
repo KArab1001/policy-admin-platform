@@ -32,29 +32,38 @@ Customer and broker accounts have no password, because they're samples. Staff do
 
 ## How a quote works
 
-A customer goes through business, coverage, limits, term, then the quote. A broker starts with the client: pick one from their book, or add their name, contact and address. No page shows a price before a quote has been rated, and nothing on the public pages is an example price.
+A customer goes through business, coverage, limits, term, then the quote. A broker starts with the client's name, contact and address, or opens an existing client. No page shows a price before a quote has been rated.
 
-Every line on a statement opens to its calculation. A test checks that each calculation adds up to the bill for every sample policy.
+Every line on a statement opens to its calculation. A test checks that each calculation adds up to the balance for every sample policy.
+
+## Servicing a policy
+
+| Task | Where | What happens |
+|---|---|---|
+| Certificate of insurance | **Policy, Documents** | Enter the certificate holder and choose **Issue**. Each certificate is kept in a register with who issued it and when. Its link always shows current coverage |
+| Auto ID cards | **Policy, Documents** | One for each insured vehicle. Shown only when the policy has commercial auto |
+| Cancellation | **Policy, Change policy** | Coverage ends on the chosen date, unearned premium becomes a refund for staff to approve, and issued certificates show the policy as canceled |
+| After cancellation | **Quote** on the Policy page | A new quote starts from the last answers. The earlier policy, its statement and its claims stay available |
 
 ## Staff accounts
 
 | Role | Can change |
 |---|---|
-| Owner | Everything, including people, approving prices, state rules and the sample data |
-| Underwriter | Quotes, policies, claims and draft prices |
-| Finance | Bills, refunds and payment checks |
+| Owner | Everything, including people, approving rates, state rules and the sample data |
+| Underwriter | Quotes, policies, claims and draft rates |
+| Finance | Billing, refunds and reconciliation |
 | Visitor | Nothing. They can look at every page |
 
-To switch on staff login, set `STAFF_PASSWORD` (12 characters or more) where the site is hosted, then deploy again. The owner logs in with `STAFF_EMAIL`, or `owner@example.com` if that's empty. The owner adds everyone else under **Admin, People**. Changing the password signs the owner out everywhere.
+To switch on staff login, set `STAFF_PASSWORD` (12 characters or more) where the site is hosted, then deploy again. The owner logs in with `STAFF_EMAIL`, or `owner@example.com` if that's empty. The owner adds everyone else under **Admin, People**. Changing the password logs the owner out everywhere.
 
-## Changing a price
+## Changing rates
 
-**Admin, Products** takes a price from idea to live without a developer: write it, test it, approve it, and it goes live today or on a chosen day.
+**Admin, Products** takes a rate change from draft to live without a developer: draft, review the impact, approve, and it takes effect today or on a chosen date.
 
 - The test shows what five typical businesses would pay, and what today's customers would pay if they all renewed. It uses the same code as a real quote.
 - An underwriter or the owner writes a change. Only the owner approves it. If one person did both, the history says so.
-- Sold policies keep their price, even when an amount on them changes. Finished quotes keep theirs for the 30 days promised, unless the answers change. Cover added later uses the price that day.
-- Approved price lists can't be edited. To go back, reuse an older list, which makes a new one.
+- In-force policies keep their rates, even when a limit changes. Completed quotes keep theirs for 30 days, unless the answers change. Coverage added later uses the current rate.
+- Approved rate lists can't be edited. To go back, reuse an earlier list, which makes a new one.
 
 ## Terms, help and messages
 
@@ -62,23 +71,23 @@ Terms, policy wording, refunds, privacy, licensing, complaints, security and acc
 
 ## Try the test scenario
 
-1. Sign in as **Amara Bello**. The policy and the delivery van are already paid for.
+1. Log in as **Amara Bello**. The policy and the delivery van are already paid for.
 2. Under **Change policy**, choose **Correct effective date**, then **Delivery van**, and pick a day one week earlier.
 3. The premium changes as you click. Add the reason, confirm there were no losses, and save.
-4. The first charge stays. The correction is a new line under it, with its own receipt. **Billing** shows both.
+4. The first charge stays. The correction is a new line under it, with its own calculation. **Billing** shows both.
 
-To see it from the broker's side, log in as **Dana Ruiz**, choose **New**, select or add a client, finish the quote and choose **Issue**. Then use the list under **Manage policy** to change or cancel it, send the bill, or open a **Certificate of insurance**, which can carry a landlord's or lender's name.
+To see it from the broker's side, log in as **Dana Ruiz**, choose **Add**, enter the client, finish the quote and choose **Issue**. Then use the list under **Manage policy** to change or cancel it, email the balance, or issue a **Certificate of insurance**.
 
 You can also buy a new policy, then move the start of the whole policy. Pay with Stripe's test card, 4242 4242 4242 4242.
 
 ## How the money works
 
-- Yearly price = insured value × yearly rate.
-- Price for part of a year = yearly price × days covered ÷ days in the term it was sold for, rounded to the cent once.
-- Correction = what the cover should cost − what has been billed for it. Moving a start date never changes the price per day.
-- Changing an amount = a credit for the days the old amount won't run + a charge for the same days at the new one. Removing a cover is the credit alone.
-- Cancelling = cost of the days used − what has been billed. No fee. The last day isn't covered or charged.
-- What a customer owes = the sum of their statement. The database refuses edits to statement lines.
+- Annual premium = insured value × annual rate.
+- Prorated premium = annual premium × days in force ÷ days in the original term, rounded to the cent once.
+- Correction = premium due − premium billed. Moving an effective date never changes the daily rate.
+- Limit change = a credit for the remaining days at the old limit + a charge for the same days at the new one. Removing coverage is the credit alone.
+- Cancellation = earned premium − premium billed. No fee. The cancellation date itself isn't covered or charged.
+- Balance = the sum of the statement. The database refuses edits to statement lines.
 
 Example: property for $120,000 and a van worth $40,000 cost $1,440 + $1,460 = $2,900. Starting 7 days earlier adds $27.62 + $28.00 = $55.62.
 
@@ -87,23 +96,23 @@ Example: property for $120,000 and a van worth $40,000 cost $1,440 + $1,460 = $2
 - A quote becomes a policy when the customer pays, or when a broker issues it and the customer is billed. Other open quotes for that business then close.
 - Broker assistants can prepare quotes, but can't issue, change or cancel.
 - An email is a customer or a broker, never both.
-- Amounts can change from today onwards, never in the past. The last cover can't be removed, only cancelled.
-- A past claim sends the quote to an underwriter before it can be bought.
+- Limits can change from today onwards, never in the past. The last coverage can't be removed, only canceled.
+- A prior claim refers the quote to an underwriter before it can be bought.
 - A policy can start up to 30 days earlier than it was sold for. Moving a date into the past needs a no-loss statement, and admin sees it.
-- A claim must fall inside the dates of that cover.
-- A sale stops if the state hasn't approved the insurer or the cover, or if the broker has no valid license there. The state rules are made up.
+- A claim must fall inside the dates of that coverage.
+- A sale stops if the state hasn't approved the insurer or the coverage, or if the broker has no valid license there. The state rules are made up.
 - Policy, quote and admin history can't be edited. The database refuses it.
 
 ## A customer's own AI
 
-**AI access** on the customer's Policy page makes a key for an assistant that supports MCP, at `/api/mcp`. It can read that customer's policy, bill and claims. If they allow it, it can also draft a claim, which waits on their **Claims** page until they check it and send it. It can't send, pay, change or cancel. We keep only a fingerprint of the key, and switching it off works at once.
+**AI access** on the customer's Policy page makes a key for an assistant that supports MCP, at `/api/mcp`. It can read that customer's policy, statement and claims. If they allow it, it can also draft a claim, which waits on their **Claims** page until they check it and send it. It can't send, pay, change or cancel. We keep only a fingerprint of the key, and switching it off works at once.
 
 ## Integrations
 
 | Service | What it does | Status |
 |---|---|---|
 | Stripe | Checkout, refunds, payment checks | Live in test mode. Live keys are refused |
-| Resend | Emails when money or cover changes | Live, sent to Resend's test inbox |
+| Resend | Emails when a balance or coverage changes | Live, sent to Resend's test inbox |
 
 The sample policies' past payments are simulated and labelled that way. **Admin, Integrations** has the log and **Reconciliation** compares every payment with Stripe.
 
@@ -119,7 +128,7 @@ The sample policies' past payments are simulated and labelled that way. **Admin,
 | File | Job |
 |---|---|
 | `lib/pricing.ts`, `lib/quote.ts` | All prices. No database or clock, so the screen and the server share them |
-| `lib/prices.ts` | Price lists: draft, approve, go live |
+| `lib/prices.ts` | Rate lists: draft, approve, go live |
 | `lib/services.ts` | Changes to a policy or payment, each in one transaction |
 | `lib/sales.ts` | Quotes, brokers, underwriting, claims and the sales funnel |
 | `lib/session.ts`, `lib/staff.ts` | Who can see and change what |

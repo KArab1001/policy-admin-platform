@@ -1,25 +1,24 @@
 import { Table } from "./portal";
-import { plain } from "@/lib/explain";
 import { basisOf, money, niceDate, usd } from "@/lib/pricing";
 import { today, type getPolicy, type Payment } from "@/lib/services";
 
 export type Full = NonNullable<Awaited<ReturnType<typeof getPolicy>>>;
-/** The lines nobody has settled yet are the reason for the balance. */
-export function WhyDue({ v }: { v: Full }) {
-  if (!v.balance) return null;
+/** Charges with no payment against them yet, while there is a balance to pay. */
+export function unpaid(v: Full): string[] {
+  if (v.balance <= 0) return [];
   const settled = new Set(v.links.filter((l) => v.payments.some((x) => x.id === l.payment_id && x.status === "succeeded")).map((l) => l.entry_id));
-  const why = v.ledger.filter((l) => !l.payment_id && l.amount !== 0 && !settled.has(l.id));
-  return <section className="why-due"><h2 className="small">{v.balance > 0 ? "What this balance is for" : "What this refund is for"}</h2><ul>{why.map((l) => <li key={l.id}><b>{l.title}.</b> {plain(l)}{l.reason && <small>Reason: {l.reason}</small>}</li>)}</ul></section>;
+  return v.ledger.filter((l) => !l.payment_id && l.amount > 0 && !settled.has(l.id)).map((l) => l.id);
 }
+export const RefundNote = ({ cents }: { cents: number }) => cents < 0 ? <p className="note plain"><b>{money(-cents)} refund pending review.</b> Approved refunds are sent to the original payment method and typically post within 5 to 10 business days.</p> : null;
 const least = (a: string, b: string) => (a < b ? a : b);
 /** Every coverage on the policy, with its dates and what it has been billed. Corrected and removed coverage says so. */
 export function Coverages({ v }: { v: Full }) {
   const p = v.policy, last = p.cancelled_on ? least(p.cancelled_on, p.end_date) : p.end_date, t = today();
-  return <Table empty="No coverage." cols={[["Coverage"], ["Limit or value", "r"], ["Effective"], ["Expires"], ["Annual premium", "r"], ["Billed", "r"]]} rows={v.coverages.map((c) => {
+  return <Table empty="No coverage." cols={[["Coverage"], ["Limit or value"], ["Effective"], ["Expires"], ["Annual premium", "r"], ["Billed", "r"]]} rows={v.coverages.map((c) => {
     const mine = v.ledger.filter((l) => l.coverage_id === c.id), stop = least(c.ended_on ?? p.end_date, last), first = mine.find((l) => l.type === "charge")?.calc, replaced = v.coverages.some((x) => x.replaces === c.id);
     const from = first?.kind === "charge" ? first.from : c.effective_date;
-    const note = c.ended_on && c.ended_on <= last ? (replaced ? `Limit changed ${niceDate(c.ended_on)}` : `Removed ${niceDate(c.ended_on)}`) : p.cancelled_on ? "Cancelled" : t < c.effective_date ? "Not yet effective" : t >= stop ? "Expired" : "Active";
-    return [<span key="n">{c.name}<small className="under">{note}{from !== c.effective_date && `. Effective date corrected from ${niceDate(from)}`}</small></span>, <span key="v">{usd(c.insured_value)}<small className="under">{basisOf(c.product)}</small></span>, niceDate(c.effective_date), niceDate(stop > c.effective_date ? stop : c.effective_date), money(c.annual), money(mine.reduce((n, l) => n + l.amount, 0))];
+    const note = c.ended_on && c.ended_on <= last ? (replaced ? `Limit changed ${niceDate(c.ended_on)}` : `Removed ${niceDate(c.ended_on)}`) : p.cancelled_on ? "Canceled" : t < c.effective_date ? "Not yet effective" : t >= stop ? "Expired" : "Active";
+    return [<span key="n">{c.name}<small className="under">{note}{from !== c.effective_date && `. Effective date corrected from ${niceDate(from)}`}</small></span>, <span key="v">{usd(c.insured_value)}<small className="under">{basisOf(c.product)}</small></span>, niceDate(c.effective_date), niceDate(stop > c.effective_date ? stop : c.effective_date), usd(c.annual), money(mine.reduce((n, l) => n + l.amount, 0))];
   })} />;
 }
 

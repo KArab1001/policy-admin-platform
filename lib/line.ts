@@ -1,4 +1,4 @@
-// The piece of the policy year that one line on the bill is about. Runs in the browser, on the server and in the tests.
+// The piece of the policy year that one line on the bill is about. The tests use it to prove every line is worth its days.
 import { daysBetween, type Calc } from "./pricing.ts";
 
 /** `rest` is the part of the cover it doesn't touch. */

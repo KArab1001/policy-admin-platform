@@ -8,15 +8,15 @@ import { same, sign } from "./share.ts";
 export const ROLES = {
   owner: { label: "Owner", does: "Everything, including people and state rules", may: ["cover", "bill", "money", "prices", "rules", "messages", "people"] },
   underwriter: { label: "Underwriter", does: "Quotes, policies and claims", may: ["cover", "bill", "prices", "messages"] },
-  finance: { label: "Finance", does: "Bills, refunds and payment checks", may: ["bill", "money", "messages"] },
-  visitor: { label: "Visitor", does: "Look, but not change", may: [] },
+  finance: { label: "Finance", does: "Billing, refunds and reconciliation", may: ["bill", "money", "messages"] },
+  visitor: { label: "Visitor", does: "Read-only", may: [] },
 } as const;
 export type StaffRole = keyof typeof ROLES;
 export type Job = (typeof ROLES)["owner"]["may"][number];
 export type Staff = { id: string; name: string; email: string; role: StaffRole; pin: string };
 export const VISITOR: Staff = { id: "visitor", name: "Visitor", email: "", role: "visitor", pin: "" };
 export const may = (s: Pick<Staff, "role">, job: Job) => (ROLES[s.role].may as readonly string[]).includes(job);
-export const refusal = (s: Pick<Staff, "role">) => (s.role === "visitor" ? "You're looking around, so nothing was changed. Log in as staff to make changes." : `Your role is ${ROLES[s.role].label.toLowerCase()}, which can't do that. Ask the owner.`);
+export const refusal = (s: Pick<Staff, "role">) => (s.role === "visitor" ? "Read-only access, so nothing was changed. Log in as staff to make changes." : `The ${ROLES[s.role].label.toLowerCase()} role doesn't have permission for this. Contact the owner.`);
 const isRole = (r: string): r is Exclude<StaffRole, "owner" | "visitor"> => r === "underwriter" || r === "finance";
 
 const hash = (password: string, salt = randomBytes(16).toString("base64url")) => `${salt}.${scryptSync(password, salt, 32).toString("base64url")}`;
@@ -39,18 +39,18 @@ export async function tooMany(what: string, max: number, minutes: number) {
 
 export async function signInStaff(email: string, password: string, from: string): Promise<{ id: string; pin: string }> {
   email = email.trim().toLowerCase();
-  must(!(await tooMany(`staff:${email}:${from}`, 5, 15)), "Too many tries. Wait 15 minutes, then try again.");
+  must(!(await tooMany(`staff:${email}:${from}`, 5, 15)), "Too many attempts. Try again in 15 minutes.");
   const set = ownerPassword();
   if (email === ownerEmail()) {
-    must(set, "Staff login isn't switched on yet. It needs an owner password in the settings.");
-    must(same(sign(password), sign(set)), "That email and password don't match.");
+    must(set, "Staff login isn't enabled. Set an owner password in the settings.");
+    must(same(sign(password), sign(set)), "Incorrect email or password.");
     await query("insert into staff (id,name,email,role,password_hash,created_at) values ('stf_owner','Owner',$1,'owner',null,$2) on conflict do nothing", [email, now()]);
     return { id: "stf_owner", pin: pinOf({ password_hash: null })! };
   }
   const [r] = await query("select * from staff where email=$1 and removed_at is null and password_hash is not null", [email]);
   // Does the same work for an unknown email, so timing doesn't give away who has an account.
   const good = fits(password, r?.password_hash ?? hash("nobody"));
-  must(r && good, "That email and password don't match.");
+  must(r && good, "Incorrect email or password.");
   return { id: r.id, pin: pinOf(r as any)! };
 }
 export async function getStaff(staffId: string, pin: string): Promise<Staff | null> {
@@ -62,9 +62,9 @@ export const listStaff = () => query<{ id: string; name: string; email: string; 
 /** Makes an account and returns its password, which is shown once. */
 export async function addStaff(i: { name: string; email: string; role: string }, actor: string): Promise<string> {
   const name = i.name.trim().slice(0, 60), email = i.email.trim().toLowerCase();
-  must(name, "Add their name.");
-  must(/^\S+@\S+\.\S+$/.test(email), "That email doesn't look right.");
-  must(isRole(i.role), "Choose a role.");
+  must(name, "Enter a name.");
+  must(/^\S+@\S+\.\S+$/.test(email), "Enter a valid email address.");
+  must(isRole(i.role), "Select a role.");
   must(email !== ownerEmail(), "That email is the owner's.");
   const password = randomBytes(12).toString("base64url");
   await tx(async (q) => {
@@ -80,9 +80,9 @@ async function change(staffId: string, q: Q) {
   return r;
 }
 export const setRole = (staffId: string, role: string, actor: string) => tx(async (q) => {
-  must(isRole(role), "Choose a role.");
+  must(isRole(role), "Select a role.");
   const r = await change(staffId, q);
-  must(r.role !== role, "They already have that role.");
+  must(r.role !== role, "That role is already assigned.");
   await q("update staff set role=$1 where id=$2", [role, staffId]);
   await note(null, "Staff role changed", `${r.name}: ${ROLES[r.role as StaffRole].label.toLowerCase()} changed to ${ROLES[role].label.toLowerCase()}.`, actor, q);
 });

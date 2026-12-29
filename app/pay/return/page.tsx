@@ -8,5 +8,5 @@ export default async function Return({ searchParams }: { searchParams: Promise<{
   if (!x) redirect("/cover");
   let paid = false;
   try { paid = (await syncSession(x.id))?.status === "succeeded"; } catch (e) { console.error(e); }
-  redirect(`/cover?ok=${encodeURIComponent(paid ? "Payment received." : "Your payment is still on its way. Refresh in a moment.")}`);
+  redirect(`/cover?ok=${encodeURIComponent(paid ? "Payment received." : "Payment processing. Refresh for the latest status.")}`);
 }

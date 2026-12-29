@@ -46,14 +46,14 @@ test("cancelling refunds across several payments, once", async () => {
   const v = (await s.getPolicy(pid))!;
   assert.equal(v.balance, 0);
   assert.equal(v.payments.filter((p) => p.direction === "refund").length, 2);
-  await assert.rejects(s.sendRefund(pid), /no refund due/);
-  await assert.rejects(s.cancelPolicy(pid, v0.policy.start_date, "again"), /already cancelled/);
+  await assert.rejects(s.sendRefund(pid), /No refund is due/);
+  await assert.rejects(s.cancelPolicy(pid, v0.policy.start_date, "again"), /already canceled/);
 });
 test("cancelling an unpaid policy leaves only the days used to pay", async () => {
   const pid = await s.issuePolicy({ business: "T", owner: "T", email: "t@example.com", start: s.today(), insuredValue: 5_000_000 });
   await s.cancelPolicy(pid, addDays(s.today(), 10), "Moved");
   assert.ok((await s.getPolicy(pid))!.balance > 0);
-  await assert.rejects(s.sendRefund(pid), /no refund due/);
+  await assert.rejects(s.sendRefund(pid), /No refund is due/);
 });
 test("the database itself refuses to edit history", async () => {
   await amara();
@@ -72,7 +72,7 @@ test("changing an amount charges only the days left, and keeps the first bill", 
   assert.deepEqual(v.ledger.slice(0, before.ledger.length), before.ledger);
   const now = v.coverages.find((c) => c.replaces === van.id)!;
   assert.equal(now.insured_value, 8_000_000);
-  await assert.rejects(s.changeCover(pid, van.id, { from: t, insuredValue: 1_000_000, reason: "x" }), /any more/);
+  await assert.rejects(s.changeCover(pid, van.id, { from: t, insuredValue: 1_000_000, reason: "x" }), /no longer on this policy/);
   await assert.rejects(s.correctDate(pid, now.id, addDays(t, 1), "x"), /dates are fixed/);
   // Changing it straight back leaves nothing to pay.
   await s.changeCover(pid, now.id, { from: t, insuredValue: 4_000_000, reason: "Changed back" });
@@ -107,7 +107,7 @@ test("cover can be added and removed, but never the last one", async () => {
 });
 test("a payment link can only be sent while something is owed", async () => {
   const pid = await amara();
-  await assert.rejects(s.sendBill(pid, "Dana Ruiz", "/signin"), /nothing to pay/);
+  await assert.rejects(s.sendBill(pid, "Dana Ruiz", "/signin"), /No balance is due/);
   await s.addCoverage(pid, { product: "cyber", name: "", insuredValue: 25_000_000, from: s.today() });
   await s.sendBill(pid, "Dana Ruiz", "/signin");
   assert.equal((await s.getPolicy(pid))!.events[0].title, "Payment link sent");

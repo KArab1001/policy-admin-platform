@@ -1,11 +1,9 @@
-import { Brand, Legal } from "./brand";
-import { Photo, type PhotoName } from "./photo";
-/** Sign-up, quote and change screens: the numbers on a card over a photo of the kind of business it is, one question beside it. */
-export function Flow({ photo = "vendor", links, line, slip, home = "/", tag, className = "", children }: { photo?: PhotoName; links?: React.ReactNode; line?: string; slip: React.ReactNode; home?: string; tag?: string; className?: string; children: React.ReactNode }) {
-  return (
-    <div className="flow">
-      <header className="top"><Brand href={home} tag={tag} /><nav className="pills" aria-label="Account">{links}</nav></header>
-      <div className="split"><section className="panel" aria-live="polite"><Photo name={photo} w={1300} h={867} decorative />{line && <p className="skyline">{line}</p>}<div className="slip">{slip}</div></section><main className={`pane ${className}`}>{children}<Legal /></main></div>
-    </div>
-  );
+import Link from "next/link";
+/** Quote and change screens: the form on the left, what it does to the premium on the right. */
+export function Flow({ back, step, title, sub, slip, wide, children }: { back: { href: string; label: string }; step?: string; title: string; sub?: string; slip: React.ReactNode; wide?: boolean; children: React.ReactNode }) {
+  return <>
+    <Link className="up" href={back.href}>{back.label}</Link>
+    <div className="head"><div><h1>{title}</h1>{(sub || step) && <p className="sub">{step ?? sub}</p>}</div></div>
+    <div className={wide ? "work wide" : "work"}><div className="job">{children}</div><aside className="slip" aria-live="polite">{slip}</aside></div>
+  </>;
 }

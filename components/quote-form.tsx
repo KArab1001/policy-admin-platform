@@ -1,14 +1,11 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { saveStep } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
-import { photoFor } from "./photo";
 import { Range } from "./range";
-import { PAYS } from "./ask";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd, type Rates } from "@/lib/pricing";
-import { COVERS, DEFAULTS, LIMITS, STATES, allowed, levels, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
+import { COVERS, DEFAULTS, LIMITS, PAYS, STATES, allowed, levels, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
 
 function Panel({ business, a, step, note, rates }: { rates: Rates; business: string; a: Answers; step: number; note?: string }) {
   const lines = linesFor(a, rates), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3, complete = priced && Boolean(a.claims) && (!a.covers?.includes("property") || Boolean(a.sprinklers));
@@ -17,12 +14,12 @@ function Panel({ business, a, step, note, rates }: { rates: Rates; business: str
       <div><h2>Quote summary</h2>{note && <p className="soft">{note}</p>}</div>
       <dl className="lines">
         <div><dt>Insured</dt><dd>{business || <i>Not entered</i>}</dd></div>
-        <div><dt>Address</dt><dd>{a.street ? <>{a.street}<br />{a.city}, {a.state} {a.zip}</> : <i>{step === 1 ? "Not entered" : "Not entered"}</i>}</dd></div>
+        <div><dt>Address</dt><dd>{a.street ? <>{a.street}<br />{a.city}, {a.state} {a.zip}</> : <i>Not entered</i>}</dd></div>
         {priced ? lines.map((l) => <div key={l.product}><dt>{l.name}</dt><dd>{complete && usd(l.annual)}<small>{basisOf(l.product)} {usd(l.insuredValue)}</small></dd></div>)
-          : <div><dt>Coverage</dt><dd>{step >= 2 && lines.length ? lines.map((l) => <span key={l.product}>{PRODUCTS[l.product].label}</span>) : <i>{step === 2 ? "Not selected" : "Not selected"}</i>}</dd></div>}
+          : <div><dt>Coverage</dt><dd>{step >= 2 && lines.length ? lines.map((l) => <span key={l.product}>{PRODUCTS[l.product].label}</span>) : <i>Not selected</i>}</dd></div>}
         <div><dt>Policy term</dt><dd>{priced && isDate(a.start) ? <>{niceDate(a.start)}<br />to {niceDate(termEnd(a.start))}</> : <i>Not selected</i>}</dd></div>
       </dl>
-      <div className="price" aria-live="polite"><span>Annual premium</span>{complete ? <b>{usd(total)}</b> : <em>Calculated at the end</em>}</div>
+      <div className="price" aria-live="polite"><span>Annual premium</span>{complete ? <b>{usd(total)}</b> : <em>Pending</em>}</div>
     </>
   );
 }
@@ -48,11 +45,10 @@ export function StepForm({ q, step, today, error, back, rates, blocked = [], cli
   );
   const Limit = ({ k, label }: { k: "liability" | "cyber"; label: string }) => <label>{label}<select value={a[k]} onChange={(e) => put({ [k]: Number(e.target.value) })}>{LIMITS[k].map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label>;
   return (
-    <Flow photo={photoFor(q.trade)} home={back} line={`Quote for ${q.business}`} links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel rates={rates} business={q.business} a={a} step={step} />}>
+    <Flow back={{ href: back, label: "Back" }} title={["Business address", "Coverage", "Limits, values and term"][step - 1]} step={`Step ${step} of 3, quote for ${q.business}`} slip={<Panel rates={rates} business={q.business} a={a} step={step} />}>
         <form action={saveStep} className="ask">
           <input type="hidden" name="quoteId" value={q.id} /><input type="hidden" name="step" value={step} /><input type="hidden" name="answers" value={JSON.stringify(a)} />
           {step === 1 && <>
-            <div><h1>{"Business address"}</h1></div>
             {error && <p className="note bad" role="alert">{error}</p>}
             <label>Street address<input required maxLength={100} autoComplete="street-address" value={a.street ?? ""} onChange={(e) => put({ street: e.target.value })} /></label>
             <div className="three"><label>City<input required maxLength={60} autoComplete="address-level2" value={a.city ?? ""} onChange={(e) => put({ city: e.target.value })} /></label>
@@ -64,18 +60,18 @@ export function StepForm({ q, step, today, error, back, rates, blocked = [], cli
               <small>The building itself is not covered.</small></fieldset>
             <Go disabled={a.state === "other"}>Next</Go></>}
           {step === 2 && <>
-            <div><h1>Coverage</h1><p className="sub">Typical coverage for a {q.trade.toLowerCase()} is preselected.</p></div>
+            <p className="sub">Typical coverage for a {q.trade.toLowerCase()} is preselected.</p>
             {error && <p className="note bad" role="alert">{error}</p>}
             <div className="covers">{COVERS.map((c) => { const no = blocked.includes(c); return <label key={c} className={has(c) ? "on" : ""}><input type="checkbox" checked={has(c)} disabled={no} onChange={() => flip(c)} /><span><b>{PRODUCTS[c].label}</b>{no ? `Not available in ${STATES[a.state as keyof typeof STATES]}.` : PAYS[c]}</span></label>; })}</div>
             <Go disabled={!covers.length}>Next</Go></>}
           {step === 3 && <>
-            <div><h1>Limits, values and term</h1><p className="sub">Estimates are accepted. These can be changed mid-term.</p></div>
+            <p className="sub">Estimates are accepted. These can be changed mid-term.</p>
             {error && <p className="note bad" role="alert">{error}</p>}
             {levels(a, rates).length > 0 && <fieldset className="levels"><legend>Compare limits</legend><div>{levels(a, rates).map((l) => <button type="button" key={l.name} aria-pressed={l.on} onClick={() => put(l.pick)}><b>{l.name}</b><small>{has("liability") && <>{usd(l.pick.liability)} liability</>}{has("liability") && has("cyber") && <br />}{has("cyber") && <>{usd(l.pick.cyber)} cyber</>}</small></button>)}</div></fieldset>}
             {has("property") && <div className="group"><Money key={key} label="Replacement cost of contents" value={a.property!} set={(n) => put({ property: n })} min={20000} max={500000} step={5000} />
               <div className="chips"><span>Typical</span>{([["Small office", 6_000_000], ["Retail or restaurant", 12_000_000], ["Large premises", 25_000_000]] as const).map(([t, n]) => <button type="button" key={t} onClick={() => { put({ property: n }); setKey(key + 1); }}>{t}</button>)}</div></div>}
             {has("liability") && <Limit k="liability" label="General liability, per-occurrence limit" />}
-            {has("auto") && <div className="group"><label>Vehicle<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="2023 Ford Transit" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="Current value" value={a.vehicle!} set={(n) => put({ vehicle: n })} min={5000} max={150000} step={1000} /></div>}
+            {has("auto") && <div className="group"><label>Vehicle<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="2023 Ford Transit" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="Vehicle value" value={a.vehicle!} set={(n) => put({ vehicle: n })} min={5000} max={150000} step={1000} /></div>}
             {has("workers") && <Money label="Annual payroll" value={a.payroll!} set={(n) => put({ payroll: n })} min={20000} max={1000000} step={10000} />}
             {has("cyber") && <Limit k="cyber" label="Cyber, per-claim limit" />}
             <label>Effective date<input type="date" required min={today} max={addDays(today, 60)} value={a.start} onChange={(e) => put({ start: e.target.value })} /><small>12-month term, starting up to 60 days from today.</small></label>

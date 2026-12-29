@@ -1,14 +1,13 @@
 "use client";
 import { Brand } from "./brand";
-import { Picture } from "./explain";
 import { useRef, useState } from "react";
-import { basisOf, money, niceDate, plural, type Calc } from "@/lib/pricing";
+import { basisOf, money, usd, niceDate, plural, type Calc } from "@/lib/pricing";
 import { owed, plain, verb } from "@/lib/explain";
 import type { Entry, Payment } from "@/lib/services";
 
 const signed = (e: Entry) => `${verb(e)} ${money(Math.abs(e.amount))}`;
 
-export function Statement({ ledger, payments, links, products, policy }: { policy: { start: string; end: string }; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string> }) {
+export function Statement({ open: due = [], ledger, payments, links, products, policy }: { open?: string[]; policy: { start: string; end: string }; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<Entry | null>(null);
   const show = (e: Entry) => { setOpen(e); if (!ref.current?.open) ref.current?.showModal(); };
@@ -20,22 +19,24 @@ export function Statement({ ledger, payments, links, products, policy }: { polic
           run += e.amount;
           return (
             <li key={e.id} className={e.corrects_id ? "linked" : ""}>
-              <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. View calculation`}>
+              <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. ${look(e)}`}>
                 <time>{niceDate(e.created_at)}</time>
-                <span className="what"><b>{e.title}</b><small>{plain(e)}</small><u>View calculation</u></span>
+                <span className="what"><b>{e.title}{due.includes(e.id) && <i className="tag pending">Unpaid</i>}</b><small>{plain(e)}</small><u>{look(e)}</u></span>
                 <span className={`amt ${e.amount < 0 ? "minus" : ""}`}><small>{verb(e)}</small>{money(Math.abs(e.amount))}<small>{owed(run)}</small></span>
               </button>
             </li>
           );
         })}
       </ol>
-      <dialog ref={ref} className="receipt" aria-label="Calculation" onClick={(ev) => ev.target === ref.current && ref.current?.close()}>
+      <dialog ref={ref} className="receipt" aria-label="Statement line" onClick={(ev) => ev.target === ref.current && ref.current?.close()}>
         {open && <Receipt e={open} ledger={ledger} payments={payments} links={links} products={products} policy={policy} show={show} close={() => ref.current?.close()} />}
       </dialog>
     </>
   );
 }
 
+/** A payment or refund has no calculation behind it, only its details. */
+const look = (e: Entry) => (e.calc ? "View calculation" : "View details");
 const L = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? "l strong" : "l"}><dt>{a}</dt><dd>{b}</dd></div>;
 
 function Receipt({ e, ledger, payments, links, products, policy, show, close }: { policy: { start: string; end: string }; e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string>; show: (e: Entry) => void; close: () => void }) {
@@ -53,27 +54,26 @@ function Receipt({ e, ledger, payments, links, products, policy, show, close }: 
       <h3>{e.title}</h3>
       <p className="when">Posted {niceDate(e.created_at)} by {e.actor}</p>
       <p className="say">{plain(e)}</p>
-      <Picture calc={c} policy={policy} />
       <dl>
         {c?.kind === "charge" && <>
-          <L a={basisOf(products[e.coverage_id ?? ""])} b={money(c.insuredValue)} />
+          <L a={basisOf(products[e.coverage_id ?? ""])} b={usd(c.insuredValue)} />
           <L a="Annual rate" b={`${(c.rateBps / 100).toFixed(2)}%`} />
-          <L a="Annual premium" b={money(c.annual)} />
+          <L a="Annual premium" b={usd(c.annual)} />
           <L a="Days in force" b={`${c.days} of ${c.termDays}`} />
-          <p className="sum">{money(c.annual)} × {c.days} ÷ {c.termDays}</p>
+          <p className="sum">{usd(c.annual)} × {c.days} ÷ {c.termDays}</p>
         </>}
         {c?.kind === "correction" && <>
-          <L a="Annual premium" b={money(c.annual)} />
+          <L a="Annual premium" b={usd(c.annual)} />
           <L a={`Was from ${niceDate(c.oldFrom)}`} b={plural(c.oldDays, "day")} />
           <L a={`Now from ${niceDate(c.newFrom)}`} b={plural(c.newDays, "day")} />
-          <p className="sum">{money(c.annual)} × {c.newDays} ÷ {c.termDays}</p>
+          <p className="sum">{usd(c.annual)} × {c.newDays} ÷ {c.termDays}</p>
           <L a="Corrected premium" b={money(c.newAmount)} />
           <L a="Already billed" b={money(-c.oldAmount)} />
         </>}
         {c?.kind === "cancel" && <>
-          <L a="Annual premium" b={money(c.annual)} />
+          <L a="Annual premium" b={usd(c.annual)} />
           <L a="Days in force" b={`${c.usedDays} of ${c.termDays}`} />
-          <p className="sum">{money(c.annual)} × {c.usedDays} ÷ {c.termDays}</p>
+          <p className="sum">{usd(c.annual)} × {c.usedDays} ÷ {c.termDays}</p>
           <L a="Earned premium" b={money(c.earned)} />
           <L a="Already billed" b={money(-c.charged)} />
         </>}
@@ -88,7 +88,7 @@ function Receipt({ e, ledger, payments, links, products, policy, show, close }: 
       {original && <><h4>Original charge</h4><Jump x={original} /></>}
       {corrections.length > 0 && <><h4>Adjusted by</h4>{corrections.map((x) => <Jump key={x.id} x={x} />)}</>}
       {covers.length > 0 && <><h4>Applied to</h4>{covers.map((x) => <Jump key={x.id} x={x} />)}</>}
-      {!own && <><h4>Paid by</h4>{settledBy.length ? settledBy.map((p) => { const x = ledger.find((l) => l.payment_id === p.id); return x && <Jump key={p.id} x={x} />; }) : <p className="why">Unpaid</p>}</>}
+      {!own && <><h4>{e.amount < 0 ? "Refund" : "Paid by"}</h4>{settledBy.length ? settledBy.map((p) => { const x = ledger.find((l) => l.payment_id === p.id); return x && <Jump key={p.id} x={x} />; }) : <p className="why">{e.amount < 0 ? "None issued" : "Unpaid"}</p>}</>}
       <button className="btn" onClick={close}>Close</button>
     </div>
   );

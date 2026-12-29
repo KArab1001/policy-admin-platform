@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { Covers } from "@/components/play";
-import { Lead, Manage, Site } from "@/components/site";
-import { Photo } from "@/components/photo";
+import { Art } from "@/components/art";
+import { Lead, Site } from "@/components/site";
+import { PRODUCTS } from "@/lib/pricing";
+import { COVERS, PAYS } from "@/lib/quote";
+const GO = [["Claims", "/signin?to=claims"], ["Certificates", "/signin?to=documents"], ["Billing", "/signin?to=billing"], ["Renewal", "/signin?to=renewal"], ["Broker login", "/signin?as=broker"]];
 export default function Home() {
   return (
     <Site>
-      <Lead title="Commercial insurance for your business" photo="Retail shop" film><p>Property, general liability, commercial auto, workers&rsquo; compensation and cyber, on one policy.</p><div className="acts"><Link className="btn" href="/get-started">Quote</Link></div></Lead>
-      <section className="band rise"><h2>What you can cover</h2><Covers /></section>
-      <section className="band rise"><Manage title="Manage your policy online" rows={[["Certificates", "Issue a certificate of insurance and share a link that's always current."], ["Changes", "Add coverage, change limits or correct an effective date mid-term."], ["Billing", "See every charge, credit and refund with its calculation."], ["Claims", "File a claim and track it through to a decision."]]} /></section>
-      <section className="band rise"><div className="billboard short"><Photo name="team" w={1600} h={900} decorative /><article><h2>For brokers</h2><p>Quote, issue and service your clients&rsquo; policies in one place.</p><div className="acts"><Link className="btn" href="/brokers">Brokers</Link></div></article></div></section>
+      <Lead title="Commercial insurance for your business"><p>Property, general liability, commercial auto, workers&rsquo; compensation and cyber, on one policy.</p><div className="acts"><Link className="btn" href="/get-started">Quote</Link><Link className="btn line" href="/insurance">Coverage</Link></div></Lead>
+      <nav className="direct" aria-label="Go directly to"><span>Go directly to</span>{GO.map(([t, h]) => <Link key={h} href={h}>{t}</Link>)}</nav>
+      <section className="band"><h2>What you can cover</h2><ul className="tiles">{COVERS.map((c) => <li key={c}><Link href={`/insurance#${c}`}><h3>{PRODUCTS[c].label}</h3><p>{PAYS[c]}</p><Art name={c} /></Link></li>)}</ul></section>
+      <section className="sand"><div className="band pairs">
+        <article><h2>For brokers</h2><p>Quote, issue and service policies for your clients.</p><Link className="btn" href="/brokers">Explore</Link><Art name="broker" /></article>
+        <article><h2>File a claim</h2><p>Report a loss and follow it through to a decision.</p><Link className="btn" href="/claims">Start</Link><Art name="claim" /></article></div></section>
     </Site>
   );
 }

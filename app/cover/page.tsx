@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Head, Portal } from "@/components/portal";
-import { Coverages } from "@/components/policy-parts";
+import { Coverages, RefundNote } from "@/components/policy-parts";
 import { Go } from "@/components/ui";
-import { pay } from "../actions";
+import { pay, requote } from "../actions";
 import { myPolicy } from "@/lib/load";
 import { getBrokerUser, quotesFor } from "@/lib/sales";
 import { syncPending, today } from "@/lib/services";
@@ -12,18 +12,19 @@ export const dynamic = "force-dynamic";
 
 const Row = ({ href, title, text }: { href: string; title: string; text: string }) => <li><Link href={href}><span><b>{title}</b><small>{text}</small></span><span aria-hidden="true">→</span></Link></li>;
 export default async function Cover({ searchParams }: { searchParams: Promise<any> }) {
-  let { me, v } = await myPolicy();
+  let { me, v, others: old } = await myPolicy();
   if (!v) {
     for (const q of await quotesFor(me.customer.id)) if (q.policy_id && q.status === "open") await syncPending(q.policy_id);
-    ({ me, v } = await myPolicy());
+    ({ me, v, others: old } = await myPolicy());
     if (!v) redirect("/cover/quotes");
   }
   const p = v.policy, t = today(), active = p.status === "active";
-  const status = !active ? (p.cancelled_on <= t ? "Cancelled" : `Cancels ${niceDate(p.cancelled_on)}`) : t < p.start_date ? "Not yet effective" : t >= p.end_date ? "Expired" : "Active";
+  const status = !active ? (p.cancelled_on <= t ? "Canceled" : `Cancels ${niceDate(p.cancelled_on)}`) : t < p.start_date ? "Not yet effective" : t >= p.end_date ? "Expired" : "Active";
   const agent = p.agent_id ? await getBrokerUser(p.agent_id) : null, annual = v.coverages.filter((c) => !c.ended_on).reduce((n, c) => n + c.annual, 0);
   return (
     <Portal me={me} at="/cover" notice={await searchParams}>
-      <Head title={me.customer.business} sub={`Policy ${p.number}`}>{v.balance > 0 && <form action={pay}><input type="hidden" name="policyId" value={p.id} /><Go>Pay</Go></form>}</Head>
+      <Head title={me.customer.business} sub={`Policy ${p.number}`}>{v.balance > 0 && <form action={pay}><input type="hidden" name="policyId" value={p.id} /><Go>Pay</Go></form>}{!active && <form action={requote}><Go className={v.balance > 0 ? "btn line" : "btn"}>Quote</Go></form>}</Head>
+      <RefundNote cents={v.balance} />
       <dl className="facts"><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Policy term</dt><dd>{niceDate(p.start_date)}</dd><small>to {niceDate(p.cancelled_on ?? p.end_date)}</small></div><div><dt>Annual premium</dt><dd>{usd(annual)}</dd></div>
         <div><dt>{v.balance < 0 ? "Refund due" : "Balance due"}</dt><dd>{money(Math.abs(v.balance))}</dd><small><Link href="/cover/billing">View billing</Link></small></div></dl>
       <section><h2>Coverage</h2><Coverages v={v} /></section>
@@ -34,15 +35,15 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
           <Row href={`/policies/${p.id}/start-date`} title="Correct effective date" text="If a coverage has the wrong start date" />
           <Row href={`/policies/${p.id}/cancel`} title="Cancel policy" text="Unearned premium is refunded" /></ul></section>}
         <section><h2>Documents</h2><ul className="links">
-          <Row href={`/policies/${p.id}/certificate`} title="Certificate of insurance" text="Proof of insurance for a landlord, lender or client" />
-          {v.coverages.some((c) => c.product === "auto") && <Row href={`/policies/${p.id}/cards`} title="Auto ID cards" text="Proof of insurance to keep in each covered vehicle" />}
-          <Row href="/cover/changes" title="Policy history" text="Every change, with its date and author" />
-          <Row href="/cover/renewal" title="Renewal" text="Renewal date and current premium" /></ul></section>
-        <section><h2>Support</h2><ul className="links">
-          <Row href="/cover/claims" title="Claims" text="File a claim or check its status" />
+          <Row href={`/policies/${p.id}/certificate`} title="Certificate of insurance" text="Issue to a landlord, lender or client" />
+          {active && v.coverages.some((c) => c.product === "auto" && !c.ended_on) && <Row href={`/policies/${p.id}/cards`} title="Auto ID cards" text="Proof of insurance to keep in each covered vehicle" />}
+          <Row href="/cover/changes" title="Policy history" text="Every change, with its date and author" /></ul></section>
+        <section><h2>Account</h2><ul className="links">
+          {active && <Row href="/cover/renewal" title="Renewal" text="Renewal date and current premium" />}
           <Row href="/cover/quotes" title="Quotes" text="Saved and past quotes" />
           <Row href="/cover/ai" title="AI access" text="Connect an assistant to this policy" />
-          {agent && <li><a href={`mailto:${agent.email}`}><span><b>{agent.name}</b><small>Your broker at {agent.broker}</small></span><span aria-hidden="true">→</span></a></li>}</ul></section></div>
+          {agent && <li><a href={`mailto:${agent.email}`}><span><b>{agent.name}</b><small>Broker, {agent.broker}</small></span><span aria-hidden="true">→</span></a></li>}</ul></section></div>
+      {old.length > 0 && <section><h2>Previous policies</h2><ul className="links">{old.map((x) => <Row key={x.id} href={`/cover/billing?policy=${x.id}`} title={x.number} text={`${x.status === "cancelled" ? "Canceled" : "Ended"} ${niceDate(x.cancelled_on ?? x.end_date)}${x.balance ? `, ${x.balance < 0 ? "refund" : "balance"} due ${money(Math.abs(x.balance))}` : ""}`} />)}</ul></section>}
     </Portal>
   );
 }

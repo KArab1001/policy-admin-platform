@@ -64,7 +64,7 @@ create trigger audit_no_change before update or delete on audit for each row exe
 alter table quotes add column if not exists rates jsonb;
 create table if not exists price_lists (id text primary key, version integer not null unique, rates jsonb not null, status text not null check (status in ('draft','approved','dropped')), reason text not null,
   made_by text not null, updated_at text not null, approved_by text, live_from text);
-insert into price_lists select 'prl_first', 1, '${JSON.stringify(BASE)}'::jsonb, 'approved', 'The first prices.', 'Automatic', to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'Automatic', to_char(now() at time zone 'utc', 'YYYY-MM-DD') on conflict do nothing;
+insert into price_lists select 'prl_first', 1, '${JSON.stringify(BASE)}'::jsonb, 'approved', 'Initial rates.', 'Automatic', to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'Automatic', to_char(now() at time zone 'utc', 'YYYY-MM-DD') on conflict do nothing;
 create or replace function approved_prices_stay() returns trigger as $$ begin if old.status='approved' and new.rates<>old.rates then raise exception 'approved prices cannot be edited'; end if; return new; end $$ language plpgsql;
 drop trigger if exists price_lists_stay on price_lists;
 create trigger price_lists_stay before update on price_lists for each row execute function approved_prices_stay();

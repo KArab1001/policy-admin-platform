@@ -13,8 +13,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const me = await requireAdmin(), sp = await searchParams, period: Period = isPeriod(sp.period) ? sp.period : "12m", m = await dashboard(period), t = m.todo;
   const most = Math.max(...m.byCover.map((c) => c.annual), 1), was = PERIODS[period].replace("Last ", "");
   const jobs = [
-    { n: t.claims, text: many(t.claims, "claim") + " to decide", why: "Customers are waiting to hear", to: "/admin/claims" },
-    { n: t.checks, text: many(t.checks, "thing") + " to check", why: "Prior claims referrals and backdated changes", to: "/admin/checks" },
+    { n: t.claims, text: many(t.claims, "claim") + " to decide", why: "Awaiting a decision", to: "/admin/claims" },
+    { n: t.checks, text: many(t.checks, "open review"), why: "Prior claims referrals and backdated changes", to: "/admin/checks" },
     { n: t.owing.n, text: `${usd(t.owing.amount)} balance due`, why: many(t.owing.n, "policy", "policies") + " with a balance", to: "/admin" },
     { n: t.refunds.n, text: `${usd(t.refunds.amount)} to refund`, why: many(t.refunds.n, "policy", "policies") + " in credit", to: "/admin" },
     { n: t.ending, text: many(t.ending, "policy", "policies") + " expiring soon", why: `In the next ${RENEW_SOON} days`, to: "/admin" },
@@ -28,10 +28,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <dl className="kpis">
       <div><dt>Net collected premium</dt><dd>{usd(m.now.kept)}</dd><small>After {usd(m.now.refunds)} of refunds. {usd(m.prior.kept)} in the {was} before.</small></div>
       <div><dt>New policies</dt><dd>{m.now.policies}</dd><small>{m.prior.policies} in the {was} before.</small></div>
-      <div><dt>Quotes bound</dt><dd>{pct(m.sales.bought, m.sales.started)}</dd><small>{m.sales.bought} of {many(m.sales.started, "business", "businesses")} that started a quote.</small></div>
+      <div><dt>Quotes bound</dt><dd>{pct(m.sales.bought, m.sales.started)}</dd><small>{m.sales.bought} of {many(m.sales.started, "quote", "quotes")} started.</small></div>
       <div><dt>Loss ratio</dt><dd>{m.now.claimShare === null ? "None yet" : `${Math.round(m.now.claimShare * 100)}%`}</dd><small>{usd(m.now.claims)} estimated losses, {usd(m.now.earned)} earned premium.</small></div>
     </dl>
     <section className="chart"><h2>Premium in force</h2><p className="sub">Since {niceDate(m.from)}. Annual premium on active coverage.</p><Line points={m.line} name="Premium" /></section>
     <div className="two dash"><section className="chart"><h2>Payments received</h2><p className="sub">By {period === "12m" ? "month" : "week"}, before refunds.</p><Columns bars={m.money} name="Received" monthly={period === "12m"} /></section>
-      <section><h2>Sales by source</h2><Table empty="Nobody started a quote in this period." cols={[["Source"], ["Started", "r"], ["Bought", "r"], ["Rate", "r"]]} rows={m.sources.map((s) => [s.name, s.started, s.bought, pct(s.bought, s.started)])} /></section></div></Portal>;
+      <section><h2>Sales by source</h2><Table empty="No quotes started in this period." cols={[["Source"], ["Started", "r"], ["Bound", "r"], ["Rate", "r"]]} rows={m.sources.map((s) => [s.name, s.started, s.bought, pct(s.bought, s.started)])} /></section></div></Portal>;
 }

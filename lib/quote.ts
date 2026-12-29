@@ -3,17 +3,16 @@ import { BASE, PRODUCTS, annualPremium, type ProductKey, type Rates } from "./pr
 
 export const COVERS = ["property", "liability", "auto", "workers", "cyber"] as const;
 export type CoverKey = (typeof COVERS)[number];
-/** Each trade, its plural, and the cover it usually needs, so nobody starts from an empty list. */
-const TRADE_INFO: Record<string, [string, CoverKey[]]> = {
-  "Contractor": ["Contractors", ["liability", "auto", "workers"]],
-  "Restaurant": ["Restaurants", ["property", "liability", "workers"]],
-  "Retail shop": ["Retail shops", ["property", "liability"]],
-  "Professional office": ["Professional offices", ["liability", "cyber"]],
-  "Delivery company": ["Delivery companies", ["liability", "auto", "workers"]],
+/** Each trade and the cover it usually needs, so nobody starts from an empty list. */
+const TRADE_INFO: Record<string, CoverKey[]> = {
+  "Contractor": ["liability", "auto", "workers"],
+  "Restaurant": ["property", "liability", "workers"],
+  "Retail shop": ["property", "liability"],
+  "Professional office": ["liability", "cyber"],
+  "Delivery company": ["liability", "auto", "workers"],
 };
 export const TRADES = Object.keys(TRADE_INFO);
-export const TRADE_PLURALS = Object.values(TRADE_INFO).map(([many]) => many);
-export const suggested = (trade: string): CoverKey[] => TRADE_INFO[trade]?.[1] ?? ["property", "liability"];
+export const suggested = (trade: string): CoverKey[] => TRADE_INFO[trade] ?? ["property", "liability"];
 export const STATES = { CA: "California", NY: "New York", TX: "Texas", FL: "Florida" } as const;
 export const STEPS = ["Started", "Business", "Coverage", "Limits"] as const;
 export type Answers = {
@@ -62,3 +61,11 @@ const WORDS: Record<string, RegExp> = {
 };
 /** Turns "I'm a plumber" into a trade. Null means ask again, because a wrong guess gives a wrong price. */
 export const tradeFrom = (text: string) => TRADES.find((t) => t.toLowerCase() === text.trim().toLowerCase()) ?? Object.keys(WORDS).find((t) => WORDS[t].test(text.toLowerCase())) ?? null;
+/** What each coverage is for, in one line. */
+export const PAYS: Record<CoverKey, string> = {
+  property: "Contents, stock and equipment at the insured premises.",
+  liability: "Third-party bodily injury and property damage.",
+  auto: "Physical damage and theft for vehicles used for business.",
+  workers: "Medical expenses and lost wages for injured employees.",
+  cyber: "Data breach response and recovery.",
+};

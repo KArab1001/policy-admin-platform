@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Brand } from "./brand";
 import { Seen } from "./seen";
-import { Film } from "./film";
-import { Photo, type PhotoName } from "./photo";
+import { Art, type ArtName } from "./art";
 import { PRODUCTS } from "@/lib/pricing";
 import { COVERS } from "@/lib/quote";
 
@@ -12,24 +11,21 @@ const covers = COVERS.map((c) => <Link key={c} href={`/insurance#${c}`}>{PRODUCT
 export function Site({ children }: { children: React.ReactNode }) {
   return (
     <div className="home">
-      <p className="banner">Unofficial demo for the Corgi work trial. Not a Corgi product or real insurance.</p>
+      <p className="banner">Unofficial trial demo. Not real insurance.</p>
       <header className="bar1"><Brand href="/" />
         <nav aria-label="Main"><Menu title="Coverage">{covers}</Menu><Link href="/brokers">Brokers</Link><Link href="/claims">Claims</Link><Link href="/help">Help</Link></nav>
         <div className="acts"><div className="onphone"><Menu title="Menu" className="btn line"><Link href="/insurance">Coverage</Link><Link href="/brokers">Brokers</Link><Link href="/claims">Claims</Link><Link href="/help">Help</Link><Link href="/signin">Customer login</Link><Link href="/signin?as=broker">Broker login</Link></Menu></div><div className="notphone"><Menu title="Login" className="btn line"><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link></Menu></div><Link className="btn" href="/get-started">Quote</Link></div></header>
       <main>{children}</main><Seen />
-      <footer><div className="feet"><nav aria-label="Coverage"><b>Coverage</b>{covers}</nav>
+      <footer className="sitefoot"><div className="maps"><nav aria-label="Coverage"><b>Coverage</b>{covers}</nav>
         <nav aria-label="Support"><b>Support</b><Link href="/help">Help</Link><Link href="/claims">Claims</Link><Link href="/contact">Contact</Link><Link href="/legal/complaints">Complaints</Link><Link href="/legal/accessibility">Accessibility</Link></nav>
         <nav aria-label="Legal"><b>Legal</b><Link href="/legal/terms">Terms</Link><Link href="/legal/policy">Policy wording</Link><Link href="/legal/refunds">Refunds</Link><Link href="/legal/privacy">Privacy</Link><Link href="/legal/licensing">Licensing</Link><Link href="/legal/security">Security</Link></nav>
         <nav aria-label="Login"><b>Login</b><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Staff</Link></nav></div>
-        <div className="feetend"><Brand href="/" tag="" /><p className="fine">Work trial demo with sample data. Logo used with Corgi&rsquo;s permission. Photos and clips from Pexels.</p></div></footer>
+        <div className="base"><Brand href="/" tag="" /><p>Work trial demo with sample data. Logo used with Corgi&rsquo;s permission. Not a Corgi product.</p></div></footer>
     </div>
   );
 }
-/** A headline over a real photo. With `film`, the photo is a short clip that freezes. */
-export const Lead = ({ title, photo, film, children }: { title: string; photo: PhotoName; film?: boolean; children?: React.ReactNode }) => (
-  <section className="lead"><div className="say1"><h1>{title}</h1><div>{children}</div></div><div className="frames wideshot"><Photo name={photo} w={1600} h={900} className="on settle" />{film && <Film trade={photo} />}</div></section>);
+/** A headline, one action, and the paperwork the page is about. The sheets settle once, then stay still. */
+export const Lead = ({ title, art = "desk", children }: { title: string; art?: ArtName; children?: React.ReactNode }) => (
+  <section className={art === "desk" ? "opening" : "opening beside2"}><div className="words"><h1>{title}</h1>{children}</div><Art name={art} /></section>);
 /** A heading with a short list of terms beside it. */
 export const Manage = ({ title, rows }: { title: string; rows: [string, string][] }) => <div className="beside"><h2>{title}</h2><dl>{rows.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></div>;
-/** The last thing on a page: one photo, one thing to do. */
-export const Finale = ({ title, text, photo, children }: { title: string; text: string; photo: PhotoName; children: React.ReactNode }) => (
-  <section className="band rise"><div className="billboard short"><Photo name={photo} w={1600} h={900} decorative /><article><h2>{title}</h2><p>{text}</p><div className="acts">{children}</div></article></div></section>);

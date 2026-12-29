@@ -2,7 +2,7 @@ import { Brand } from "@/components/brand";
 import Link from "next/link";
 import { readCode } from "@/lib/share";
 import { getPolicy, today } from "@/lib/services";
-import { basisOf, money, niceDate } from "@/lib/pricing";
+import { basisOf, money, usd, niceDate } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Certificate check: Corgi (unofficial trial demo)", referrer: "no-referrer" };
 /** Public on purpose: it shows only what a printed certificate shows, read fresh from the policy each time. */
@@ -14,6 +14,6 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
   return <main className="sheet"><Brand href="/" tag="unofficial trial demo, certificate check" />
     <p className={on ? "status on" : "status"}><b>{on ? "In force today" : t < p.start_date ? `Starts ${niceDate(p.start_date)}` : "Not in force"}</b><span>Checked {niceDate(t)}</span></p>
     <article className="cert"><header><h1 className="mid">{p.business}</h1><span>{p.number}</span></header>
-      <dl className="lines">{c.holder && <div><dt>Certificate holder</dt><dd>{c.holder}</dd></div>}{live.map((x) => <div key={x.id}><dt>{x.name}<small>until {niceDate(x.ended_on && x.ended_on < stop ? x.ended_on : stop)}, {basisOf(x.product).toLowerCase()}</small></dt><dd>{money(x.insured_value)}</dd></div>)}{!on && <div><dt>Coverage today</dt><dd>None</dd></div>}</dl>
+      <dl className="lines">{c.holder && <div><dt>Certificate holder</dt><dd>{c.holder}</dd></div>}{live.map((x) => <div key={x.id}><dt>{x.name}<small>until {niceDate(x.ended_on && x.ended_on < stop ? x.ended_on : stop)}, {basisOf(x.product).toLowerCase()}</small></dt><dd>{usd(x.insured_value)}</dd></div>)}{!on && <div><dt>Coverage today</dt><dd>None</dd></div>}</dl>
       <p className="fine">This page reads the policy each time it's opened, so it reflects any change to coverage. Unofficial sample for a work trial. Not issued by a real insurer, and not real insurance.</p></article></main>;
 }

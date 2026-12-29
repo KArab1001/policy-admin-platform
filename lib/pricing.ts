@@ -12,7 +12,7 @@ export const PRODUCTS = {
 export type ProductKey = keyof typeof PRODUCTS;
 /** Yearly rates in hundredths of a percent: 120 is 1.20%. `noSprinklers` is added to property. */
 export type Rates = Record<ProductKey, number> & { noSprinklers: number };
-/** Price list 1. The sample policies were sold with it, and so were quotes from before price lists existed. */
+/** Rate list 1. The sample policies were sold with it, and so were quotes from before price lists existed. */
 export const BASE: Rates = { property: 120, liability: 5, auto: 365, workers: 150, cyber: 30, noSprinklers: 10 };
 export const pct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 export const isProduct = (k: string): k is ProductKey => Object.hasOwn(PRODUCTS, k);

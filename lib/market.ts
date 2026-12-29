@@ -45,16 +45,16 @@ export const stopped = () => query("select * from audit where title=$1 order by 
 
 const WORD: Record<Status, string> = { yes: "Approved", review: "In review", no: "Not approved" };
 export async function setRule(state: string, product: string, status: string, actor = "Admin") {
-  must(isState(state) && Object.hasOwn(PRODUCTS, product) && Object.hasOwn(WORD, status), "Choose a state, a cover and a status.");
+  must(isState(state) && Object.hasOwn(PRODUCTS, product) && Object.hasOwn(WORD, status), "Select a state, coverage and status.");
   const [was] = await query("select status from state_rules where state=$1 and product=$2", [state, product]);
-  must(was?.status !== status, "It's already set to that.");
+  must(was?.status !== status, "No change to save.");
   await query("insert into state_rules values ($1,$2,$3) on conflict (state,product) do update set status=excluded.status", [state, product, status]);
   await note(null, "State rule changed", `${PRODUCTS[product as ProductKey].label} in ${STATES[state]}: ${was ? WORD[was.status as Status] : "Not approved"} changed to ${WORD[status as Status]}.`, actor);
 }
 export async function setLicense(userId: string, state: string, expires: string, actor = "Admin") {
   const [u] = await query("select name from broker_users where id=$1", [userId]);
-  must(u && isState(state), "Choose a person and a state.");
-  must(isDate(expires), "Choose the day the license runs out.");
+  must(u && isState(state), "Select a person and a state.");
+  must(isDate(expires), "Enter the license expiration date.");
   const [was] = await query<Row>("select expires_on from licenses where user_id=$1 and state=$2", [userId, state]);
   await query("insert into licenses values ($1,$2,$3,$4,$5) on conflict (user_id,state) do update set expires_on=excluded.expires_on", [id("lic"), userId, state, expires, now()]);
   await note(null, "License updated", `${u.name}, ${STATES[state]}: ${was ? `${niceDate(was.expires_on)} changed to ${niceDate(expires)}` : `added, valid until ${niceDate(expires)}`}.`, actor);
