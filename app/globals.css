@@ -535,19 +535,18 @@ div > .btn + .fine { margin-top: .5rem; }
 .menu > div a:hover { background: var(--hover); }
 .onphone { display: none; }
 
-/* The rocket. The word painted on it is the second word of the headline, so the text is placed around it by share of the picture. */
-.launch { padding: .75rem .75rem 1.25rem; }
-.sky { position: relative; container-type: inline-size; max-width: 1320px; margin: 0 auto; aspect-ratio: 2; overflow: hidden; border-radius: var(--r2); background: #101b3c; }
-.sky :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The rocket, framed like a photo. The headline is printed over it and runs past its edges, and the word on the rocket sits between the two lines. */
+.launch { padding: 1.5rem var(--gut) 2.25rem; }
+.print { container-type: inline-size; position: relative; max-width: 1040px; margin: 0 auto; }
+.sky { position: relative; width: 74cqw; margin: 5cqw auto 0; aspect-ratio: 2; overflow: hidden; border-radius: var(--r2); background: #101b3c; }
+.sky :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 50%; }
 .sky video { opacity: 0; }
 .launch:is(.fly, .land) video { opacity: 1; }
-.home .sky h1 { position: static; margin: 0; max-width: none; color: #fff; font-size: 6.4cqw; line-height: 1; letter-spacing: -.035em; text-align: center; }
-.sky h1 span { position: absolute; inset-inline: 0; top: 7.5%; animation: arrive .5s ease-out 6s both; }
-.sky h1 span:last-child { top: 70.5%; }
-.sky h1 .painted { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.launch:is(.land, .still) h1 span { animation-delay: 0s; }
-.sky .acts { position: absolute; inset-inline: 0; bottom: 6%; justify-content: center; }
-@keyframes appear { from { opacity: 0; visibility: hidden; } }
+.home .print h1 { position: static; margin: 0; max-width: none; color: var(--deed); font-size: 10cqw; line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
+.print h1 span { position: absolute; left: 5cqw; top: -1.2cqw; }
+.print h1 span:last-child { left: auto; right: 1cqw; top: 36.4cqw; }
+.print h1 .painted { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.print .acts { margin-top: 1.25rem; padding-left: 5cqw; min-height: 5cqw; align-items: flex-start; }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 /* An object floating in the sky, used at the top of a page and beside each coverage */
 .opening { display: grid; grid-template-columns: 1fr 1.25fr; align-items: center; gap: 2rem 4rem; padding: 2rem var(--gut); border-bottom: 1px solid var(--line); }
@@ -687,22 +686,14 @@ div > .btn + .fine { margin-top: .5rem; }
   .rate { grid-template-columns: minmax(0, 1fr) 104px; }
   .rate > small { grid-column: 2; text-align: right; }
 }
-@media (max-width: 960px) {
-  .sky h1 span { top: 6%; }
-  .sky h1 span:last-child { top: 67%; }
-  .sky .acts { bottom: 3.5%; }
-}
-/* Matches the picture swap in components/launch.tsx. */
+@media (max-width: 1040px) { .print .acts { margin-top: 3rem; } }
 @media (max-width: 640px) {
-  /* The rocket takes off where the buttons sit, so on phones they arrive with the words. */
-  .sky .acts { animation: appear .5s ease-out 6s both; }
-  .launch:is(.land, .still) .acts { animation-delay: 0s; }
-  .launch { padding: .5rem .5rem 1rem; }
-  .sky { aspect-ratio: 39 / 56; }
-  .home .sky h1 { font-size: 12.2cqw; }
-  .sky h1 span { top: 8%; }
-  .sky h1 span:last-child { top: 53%; }
-  .sky .acts { bottom: auto; top: 65%; }
+  .launch { padding: 1rem 1rem 1.5rem; }
+  .sky { width: 100%; margin-top: 9.5cqw; aspect-ratio: 1.45; }
+  .home .print h1 { font-size: 15cqw; }
+  .print h1 span { left: 2cqw; top: -1cqw; }
+  .print h1 span:last-child { left: 2cqw; right: auto; top: 71cqw; font-size: 12.6cqw; }
+  .print .acts { padding: 0; margin-top: 10cqw; }
 }
 @media (max-width: 520px) {
   .two2, .types { grid-template-columns: minmax(0, 1fr); }

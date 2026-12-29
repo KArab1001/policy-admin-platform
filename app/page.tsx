@@ -5,14 +5,13 @@ import { Climb } from "@/components/climb";
 import { Launch } from "@/components/launch";
 import { Lit } from "@/components/lit";
 import { Clip } from "@/components/motion";
+import { Reviews } from "@/components/reviews";
 import { Sheets } from "@/components/sheets";
 import { Site } from "@/components/site";
 import { PRODUCTS } from "@/lib/pricing";
 import { COVERS, PAYS, STATES, TRADES } from "@/lib/quote";
 
 const GO = [["Claims", "/signin?to=claims"], ["Certificates", "/signin?to=documents"], ["Billing", "/signin?to=billing"], ["Renewal", "/signin?to=renewal"], ["Broker login", "/signin?as=broker"]];
-/** The fictional businesses in the sample data. */
-const MARKS: [string, string, number][] = [["crown-builders", "Crown Builders", 148], ["harvest-house", "Harvest House Cafe", 235], ["velvet-chair", "Velvet Chair Furniture", 204], ["cole-electric", "Cole Electric", 213], ["amara", "Amara Foods", 114], ["hill-street", "Hill Street Books", 204], ["second-coat", "Second Coat Painting", 190], ["rao", "Rao Logistics", 163], ["peach-and-co", "Peach and Co", 142], ["maple-lane", "Maple Lane Deli", 189]];
 /** Each one starts a quote with the business type already chosen. The florist plays once and holds its last frame. The others loop. */
 const TRADE = [["retail", "Retail", "Retail shop", 1280, 720], ["restaurants", "Restaurants", "Restaurant", 960, 540], ["contractors", "Contractors", "Contractor", 960, 540]] as const;
 const Rows = ({ rows }: { rows: [string, string][] }) => <dl>{rows.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>;
@@ -24,11 +23,10 @@ const PAGES = [
   { name: "Claim", say: "Date of loss is checked against coverage when filed.", sheet: <><Head title="Notice of loss" no="Sample" /><Rows rows={[["Coverage", "Commercial auto"], ["Vehicle", "Pickup truck"], ["Description", "Rear bumper and tailgate, parking lot collision"], ["In force on date of loss", "Yes"]]} /><ol className="track3"><li className="done">Reported</li><li className="done">In review</li><li>Decided</li></ol></> },
 ];
 export default function Home() {
-  const strip = (hide?: boolean) => <ul aria-hidden={hide || undefined}>{MARKS.map(([f, n, w]) => <li key={f}><img src={`/marks/${f}.svg`} width={w} height={30} alt={hide ? "" : n} /></li>)}</ul>;
   return (
     <Site>
       <Launch><Link className="btn" href="/get-started">Quote</Link><Link className="btn line" href="/insurance">Coverage</Link></Launch>
-      <section className="marks" aria-label="Sample businesses in this demo"><p>Sample businesses in this demo</p><div className="belt">{strip()}{strip(true)}</div></section>
+      <Reviews />
       <nav className="direct" aria-label="Go directly to"><span>Go directly to</span>{GO.map(([t, h]) => <Link key={h} href={h}>{t}</Link>)}</nav>
 
       <section className="intro"><h2>Commercial insurance, from quote to claim</h2>
