@@ -40,7 +40,7 @@ There are three ways to a policy:
 2. **The broker invites the customer.** **Clients, Invite** sends a link. The customer completes the quote, accepts the terms and pays. They stay on that broker's client list.
 3. **The broker does it for them.** **Clients, Add** completes the quote. The broker then emails it for the customer to buy, or issues the policy and the customer is billed.
 
-Every line on a statement opens to its calculation. A test checks that each calculation adds up to the balance for every sample policy.
+Drag the rocket on the policy page to see the premium used and the refund on any day. Press Ctrl K on any portal page to search, or type "refund on Mar 3". Every line on a statement opens to its calculation. A test checks that each calculation adds up to the balance for every sample policy.
 
 ## Servicing a policy
 

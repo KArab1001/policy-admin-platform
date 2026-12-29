@@ -3,6 +3,7 @@ import { useState } from "react";
 import { addCover, cancel, changeCover, changeStart } from "@/app/actions";
 import { Go } from "./ui";
 import { Flow } from "./flow";
+import { Term } from "./term";
 import { PRODUCTS, basisOf, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, priceCancel, priceCharge, priceCorrection, usd, type ProductKey, type Rates } from "@/lib/pricing";
 import { limitsFor } from "@/lib/quote";
 
@@ -99,13 +100,13 @@ export function ChangeCover({ policy, covers, today, back, error }: { policy: Po
   );
 }
 
-export function Cancel({ policy, covers, today, back, error, renewal }: { renewal?: string; policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
-  const [on, setOn] = useState(today > policy.start ? today : policy.start);
+export function Cancel({ policy, covers, today, back, error, renewal, pick }: { renewal?: string; /** A day chosen before getting here. */ pick?: string; policy: Pol; covers: Cov[]; today: string; back: string; error?: string }) {
+  const [on, setOn] = useState(isDate(pick) && pick >= policy.start && pick < policy.end ? pick : today > policy.start ? today : policy.start);
   const ok = isDate(on) && on >= policy.start && on < policy.end;
   const lines = ok ? covers.map((c) => ({ c, x: priceCancel({ annual: c.annual, billed: c.billed, from: c.effective_date, cancelOn: on, termStart: policy.rated, termEnd: policy.end, to: c.ended_on ?? undefined }) })).filter((l) => l.x.amount || !l.c.ended_on) : [];
   const after = policy.balance + lines.reduce((n, l) => n + l.x.amount, 0);
   return (
-    <Flow back={{ href: back, label: "Policy" }} title="Cancel policy" sub="Unearned premium is refunded pro rata." slip={<><div><p className="soft">{after > 0 ? "Balance due" : "Refund"}</p><p className="huge">{money(Math.abs(after))}</p><p>No cancellation fee</p></div>
+    <Flow back={{ href: back, label: "Policy" }} title="Cancel policy" sub="Unearned premium is refunded pro rata." stage={today >= policy.start && today < policy.end && <Term policy={policy} covers={covers} today={today} day={ok ? on : today} onDay={setOn} />} slip={<><div><p className="soft">{after > 0 ? "Balance due" : "Refund"}</p><p className="huge">{money(Math.abs(after))}</p><p>No cancellation fee</p></div>
         <dl className="lines">{lines.map(({ c, x }) => <div key={c.id}><dt>{c.name}<small>{plural(x.usedDays, "day")} earned, {money(x.earned)}</small></dt><dd>{money(x.amount)}</dd></div>)}</dl></>}>
         <form action={cancel} className="ask"><input type="hidden" name="policyId" value={policy.id} />
           {error && <p className="note bad" role="alert">{error}</p>}

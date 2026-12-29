@@ -2,13 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Head, Portal } from "@/components/portal";
 import { Coverages, RefundNote } from "@/components/policy-parts";
+import { Term } from "@/components/term";
 import { Go } from "@/components/ui";
 import { Voyage } from "@/components/voyage";
 import { pay, requote } from "../actions";
 import { myPolicy } from "@/lib/load";
 import { getBrokerUser, quotesFor } from "@/lib/sales";
 import { canRenew } from "@/lib/renew";
-import { syncPending, today } from "@/lib/services";
+import { rated, syncPending, today } from "@/lib/services";
 import { money, niceDate, usd } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
     <>{paid && <Voyage leaving />}<Portal me={me} at="/cover" notice={sp}>
       <Head title={me.customer.business} sub={`Policy ${p.number}`}>{v.balance > 0 && <form action={pay}><input type="hidden" name="policyId" value={p.id} /><Go>Pay</Go></form>}{!active && <form action={requote}><Go className={v.balance > 0 ? "btn line" : "btn"}>Quote</Go></form>}</Head>
       <RefundNote cents={v.balance} />
+      {active && t >= p.start_date && t < p.end_date && <Term today={t} policy={{ start: p.start_date, rated: rated(p), end: p.end_date, balance: v.balance }} covers={v.coverages.map((c) => ({ id: c.id, name: c.name, product: c.product, annual: c.annual, billed: c.billed, effective_date: c.effective_date, ended_on: c.ended_on }))} />}
       <dl className="facts"><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Policy term</dt><dd>{niceDate(p.start_date)}</dd><small>to {niceDate(p.cancelled_on ?? p.end_date)}</small></div><div><dt>Annual premium</dt><dd>{usd(annual)}</dd></div>
         <div><dt>{v.balance < 0 ? "Refund due" : "Balance due"}</dt><dd>{money(Math.abs(v.balance))}</dd><small><Link href="/cover/billing">View billing</Link></small></div></dl>
       {renewing && <p className="note plain">This policy expires {niceDate(p.end_date)}. <Link href="/cover/renewal">Renew it</Link> to stay insured without a gap.</p>}

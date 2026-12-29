@@ -22,6 +22,6 @@ export function PhotoField({ max, label = "Photos (optional)", required }: { max
     } catch { el.value = ""; setSeen([]); setSay("That file couldn't be read. Use a JPEG, PNG or WebP photo."); }
     el.setCustomValidity("");
   };
-  return <div className="photofield"><label>{label}<input ref={box} type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple={max > 1} required={required} onChange={pick} /><small>Up to {max}. JPEG, PNG or WebP.</small></label>
+  return <div className="photofield"><label>{label}<span className="drop"><span aria-hidden="true"><b>Choose photos</b> or drop them here</span><input ref={box} type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple={max > 1} required={required} onChange={pick} /></span><small>Up to {max}. JPEG, PNG or WebP.</small></label>
     <p role="alert" className={say ? "bad" : "sr"}>{say}</p>{seen.length > 0 && <ul className="photos">{seen.map((u, i) => <li key={u}><img src={u} alt={`Selected photo ${i + 1}`} /></li>)}</ul>}</div>;
 }

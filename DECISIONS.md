@@ -232,3 +232,11 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - A claim can have up to 4 photos. They are made smaller in the browser, which also removes the location saved in a phone photo. The server checks what each file really is. The customer, their broker and staff can open them, and a visitor can't.
 - The broker's list and the staff dashboard now start with what needs doing. Each item opens the matching list or policy.
 - The loss ratio says how much of it is still undecided.
+
+**29 Dec 2026: The portals were rebuilt around time.** The homepage played like a film and the pages behind the login looked like a spreadsheet.
+- A policy is money used up day by day, so the customer's page opens on the policy year. The rocket sits on today. Dragging it to any day shows the premium used and the refund on that day, with the same sums as the cancel page. The cancel page uses it to pick the date.
+- The broker's list shows each client as a light on the day they renew, sized by premium. The staff dashboard shows premium in force in the same sky. To do stays first in both.
+- Search opens from every portal page with Ctrl K. It finds pages, clients, policies and changes by everyday words. A customer can type "refund on Mar 3" and read the amount. It is plain matching, not AI, so it never guesses a number.
+- `/api/find` returns only what the person asking can already open.
+- Billing opens with the whole statement as one sum. Documents are shown as sheets with the customer's details on them. A claim starts by picking a picture of what was affected, and nothing is picked in advance.
+- The horizon picture is taken from the last frame of the homepage film.
