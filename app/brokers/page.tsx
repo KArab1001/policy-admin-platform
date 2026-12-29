@@ -1,14 +1,11 @@
 import Link from "next/link";
-import { Finale, Lead, Site } from "@/components/site";
-import { BrokerDay, Earn } from "@/components/try";
-export const metadata = { title: "For brokers: Corgi (unofficial trial demo)" };
-const ROLES = [["Owner", "Sees every client and all the commission."], ["Agent", "Sees their own clients and their own commission."], ["Assistant", "Prepares quotes. Can't issue, change or cancel."]];
+import { Finale, Lead, Manage, Site } from "@/components/site";
+export const metadata = { title: "Brokers: Corgi (unofficial trial demo)" };
 export default function Brokers() {
   return <Site>
-    <Lead title="Look after every client in one place" photo="Professional office" film><p>You earn 10% of what each client pays.</p><div className="acts"><Link className="btn" href="/signin?as=broker">Broker login</Link><Link className="btn line" href="/insurance">What we cover</Link></div></Lead>
-    <section className="band rise"><h2>Follow one client</h2><BrokerDay /><p className="fine mid">Sample client and amounts.</p></section>
-    <section className="sand"><div className="band split2 rise"><div><h2>What could you earn?</h2><p>You're paid when your client pays. If they cancel, your share of the refund comes off.</p></div><Earn /></div></section>
-    <section className="band rise"><div className="beside"><h2>Your team sees what they need</h2><dl>{ROLES.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></div></section>
-    <Finale title="Have a look around" text="Open a sample broker account. No password." photo="team"><Link className="btn" href="/signin?as=broker">Broker login</Link></Finale>
+    <Lead title="Manage your book in one place" photo="Professional office" film><p>Quote, issue, endorse and cancel policies for your clients. Commission is 10% of collected premium.</p><div className="acts"><Link className="btn" href="/signin?as=broker">Login</Link></div></Lead>
+    <section className="band rise"><Manage title="What you can do" rows={[["Quote", "Select a client or add a new one, choose coverage, and email the quote."], ["Issue", "Bind the policy once your client accepts the terms. Prior claims go to an underwriter first."], ["Endorse", "Add coverage, change limits or correct an effective date. The premium change is shown before you save."], ["Cancel", "Unearned premium is returned pro rata, with no cancellation fee."]]} /></section>
+    <section className="sand"><div className="band rise"><Manage title="Roles" rows={[["Owner", "Views every client and all commission."], ["Agent", "Views assigned clients and their own commission."], ["Assistant", "Prepares quotes. Can't issue, endorse or cancel."]]} /></div></section>
+    <Finale title="Explore the broker portal" text="Sample broker accounts are available. No password." photo="team"><Link className="btn" href="/signin?as=broker">Login</Link></Finale>
   </Site>;
 }

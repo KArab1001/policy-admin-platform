@@ -94,8 +94,9 @@ export async function quick(_: { error?: string }, f: FormData): Promise<{ error
     s.must(a && typeof a === "object", "Those answers didn't come through. Please try again.");
     a = { ...a, street: str(f, "street"), city: str(f, "city"), zip: str(f, "zip") };
     s.must(/^\d{5}$/.test(a.zip!), "ZIP codes have 5 numbers.");
-    s.must(str(f, "list") === String((await prices.liveList()).version), "Our prices changed while you were here. Reload this page to see the new one. Your answers are kept.");
-    const r = await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") }, broker);
+    s.must(str(f, "list") === String((await prices.liveList()).version), "Rates changed while this page was open. Reload to update the quote. Your answers are saved.");
+    const old = broker && str(f, "customerId");
+    const r = old ? await v.quoteClient(old, broker) : await v.startQuote({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") }, broker);
     id = r.quoteId;
     if (!broker) await setSession({ role: "holder", id: r.customerId });
     await desk.tally("started");
@@ -123,7 +124,7 @@ export async function buy(f: FormData) {
   await requireHolder();
   const { me } = await quoteFor(id);
   await run(`/quote/${id}?step=4`, async () => {
-    s.must(f.get("agree") === "on", "Tick the box to say you agree to the terms.");
+    s.must(f.get("agree") === "on", "Accept the terms to continue.");
     await v.agreeTerms(id, TERMS, actor(me));
     return { to: await s.startPayment(await v.buyQuote(id, actor(me)), await origin(), `/quote/${id}?step=4`) };
   });
@@ -133,9 +134,9 @@ export async function issue(f: FormData) {
   const id = str(f, "quoteId"), { me } = await quoteFor(id, true);
   if (me.role === "holder") redirect(home(me));
   await run(`/quote/${id}?step=4`, async () => {
-    s.must(f.get("agree") === "on", "Tick the box to say your client agreed to the terms.");
+    s.must(f.get("agree") === "on", "Confirm that your client accepted the terms.");
     await v.agreeTerms(id, TERMS, actor(me), true);
-    return { to: `/policies/${await v.buyQuote(id, actor(me), true, seller(me))}`, ok: "Policy issued. The customer can see it and pay the premium." };
+    return { to: `/policies/${await v.buyQuote(id, actor(me), true, seller(me))}`, ok: "Policy issued and client billed." };
   });
 }
 export async function sendQuote(f: FormData) {
@@ -146,7 +147,7 @@ export async function sendQuote(f: FormData) {
 export async function nudge(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id, true);
   const back = me.role === "admin" ? `/admin/customers/${x.customer_id}` : `/broker/clients/${x.customer_id}`;
-  await run(back, async () => { await v.nudge(id, actor(me)); return { to: back, ok: `We emailed ${x.owner} a reminder to finish.` }; });
+  await run(back, async () => { await v.nudge(id, actor(me)); return { to: back, ok: `Reminder sent to ${x.owner}.` }; });
 }
 export async function copyQuote(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id);
@@ -156,11 +157,11 @@ export async function copyQuote(f: FormData) {
 export async function review(f: FormData) {
   const by = await staff("cover", "/admin/checks");
   const yes = f.get("decision") === "approved";
-  await run("/admin/checks", async () => { await v.reviewQuote(str(f, "quoteId"), yes ? "approved" : "declined", by); return { to: "/admin/checks", ok: yes ? "Approved. The customer can buy it now." : "Declined." }; });
+  await run("/admin/checks", async () => { await v.reviewQuote(str(f, "quoteId"), yes ? "approved" : "declined", by); return { to: "/admin/checks", ok: yes ? "Approved. The quote can now be bought." : "Declined." }; });
 }
 export async function checkChange(f: FormData) {
   const by = await staff("cover", "/admin/checks");
-  await run("/admin/checks", async () => { await v.markChecked(str(f, "entryId"), by); return { to: "/admin/checks", ok: "Marked as checked." }; });
+  await run("/admin/checks", async () => { await v.markChecked(str(f, "entryId"), by); return { to: "/admin/checks", ok: "Change accepted." }; });
 }
 
 export async function changeStart(f: FormData) {
@@ -169,21 +170,21 @@ export async function changeStart(f: FormData) {
     const target = str(f, "target"), opts = { actor: actor(me), noLosses: f.get("noLosses") === "on" };
     if (target === "policy") await s.correctStart(id, str(f, "from"), str(f, "reason"), opts);
     else await s.correctDate(id, target, str(f, "from"), str(f, "reason"), opts);
-    return { to: policyHome(me, id), ok: "Start date corrected. The first bill is still on the statement." };
+    return { to: policyHome(me, id), ok: "Effective date corrected." };
   });
 }
 export async function addCover(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id);
   await run(`/policies/${id}/add`, async () => {
     await s.addCoverage(id, { product: str(f, "product") as ProductKey, name: str(f, "name"), insuredValue: cents(f, "value"), from: str(f, "from"), rate: f.get("rate") === null ? undefined : Number(str(f, "rate")) }, actor(me), seller(me));
-    return { to: policyHome(me, id), ok: "The new cover is on the policy." };
+    return { to: policyHome(me, id), ok: "Coverage added." };
   });
 }
 export async function changeCover(f: FormData) {
   const id = str(f, "policyId"), me = await policyFor(id), removing = f.get("mode") === "remove";
   await run(`/policies/${id}/change`, async () => {
     await s.changeCover(id, str(f, "coverageId"), { from: str(f, "from"), reason: str(f, "reason"), insuredValue: removing ? undefined : cents(f, "value") }, actor(me));
-    return { to: policyHome(me, id), ok: removing ? "Cover removed." : "Cover amount changed." };
+    return { to: policyHome(me, id), ok: removing ? "Coverage removed." : "Limit changed." };
   });
 }
 export async function cancel(f: FormData) {
@@ -211,12 +212,12 @@ export async function claim(f: FormData) {
   await policyFor(id);
   await run("/cover/claims", async () => {
     const n = await v.reportLoss({ policyId: id, coverageId: str(f, "coverageId"), on: str(f, "on"), what: str(f, "what"), estimate: cents(f, "estimate") });
-    return { to: "/cover/claims", ok: `We have your claim, ${n}.` };
+    return { to: "/cover/claims", ok: `Claim submitted: ${n}.` };
   });
 }
 export async function moveClaim(f: FormData) {
   const by = await staff("cover", "/admin/claims");
-  await run("/admin/claims", async () => { await v.moveClaim(str(f, "claimId"), str(f, "to"), by); return { to: "/admin/claims", ok: "Claim updated. The customer has been told." }; });
+  await run("/admin/claims", async () => { await v.moveClaim(str(f, "claimId"), str(f, "to"), by); return { to: "/admin/claims", ok: "Claim updated and customer notified." }; });
 }
 /** Only for payments that were created without Stripe. */
 export async function simulate(f: FormData) {
@@ -229,7 +230,7 @@ export async function simulate(f: FormData) {
     s.must(p.status !== "expired", "That checkout has expired. Start a new payment.");
     await s.settle(p.id, good ? "succeeded" : "failed", "sim_" + p.id.slice(4));
     s.must(good, "The card was declined. Nothing was taken.");
-    return { to: "/cover", ok: x ? "Payment received. You're covered." : "Payment received." };
+    return { to: "/cover", ok: x ? "Payment received. Your policy is active." : "Payment received." };
   });
 }
 /** Asks Stripe again and records the payment only if Stripe confirms it. */
@@ -261,7 +262,7 @@ export async function decidePrices(f: FormData) {
       // A draft can be thrown away by whoever can write one. Stopping an approved change is the owner's call.
       if ((await prices.nextList())?.status === "approved") await staff("rules", "/admin/products");
       await prices.dropList(id, by);
-      return { to: "/admin/products", ok: "Done. Your live prices haven't changed." };
+      return { to: "/admin/products", ok: "Done. Live rates haven't changed." };
     }
     const from = str(f, "from"), n = await prices.approveList(id, str(f, "seen"), from, f.get("checked") === "on", by);
     return { to: "/admin/products", ok: from <= s.today() ? `Price list ${n} is live.` : `Approved. Price list ${n} goes live on ${niceDate(from)}.` };
@@ -288,14 +289,14 @@ export async function makeKey(_: { key?: string; error?: string }, f: FormData):
 }
 export async function dropKey(f: FormData) {
   const me = await requireHolder();
-  await run("/cover/ai", async () => { await ai.dropKey(me.customer, str(f, "keyId")); return { to: "/cover/ai", ok: "Switched off. It stops working now." }; });
+  await run("/cover/ai", async () => { await ai.dropKey(me.customer, str(f, "keyId")); return { to: "/cover/ai", ok: "Connection revoked." }; });
 }
 export async function sendDraft(f: FormData) {
   const me = await requireHolder(), id = str(f, "draftId");
   await run("/cover/claims", async () => {
-    if (f.get("do") === "remove") { await ai.dropDraft(me.customer.id, id); return { to: "/cover/claims", ok: "Draft removed. Nothing was sent." }; }
-    s.must(f.get("checked") === "on", "Read it, then tick the box to say it's right.");
-    return { to: "/cover/claims", ok: `We have your claim, ${await ai.sendDraft(me.customer.id, id, { coverageId: str(f, "coverageId"), on: str(f, "on"), what: str(f, "what"), estimate: cents(f, "estimate") })}.` };
+    if (f.get("do") === "remove") { await ai.dropDraft(me.customer.id, id); return { to: "/cover/claims", ok: "Draft deleted." }; }
+    s.must(f.get("checked") === "on", "Confirm the claim is accurate before submitting.");
+    return { to: "/cover/claims", ok: `Claim submitted: ${await ai.sendDraft(me.customer.id, id, { coverageId: str(f, "coverageId"), on: str(f, "on"), what: str(f, "what"), estimate: cents(f, "estimate") })}.` };
   });
 }
 
@@ -314,15 +315,15 @@ export async function newStaff(_: { password?: string; email?: string; error?: s
 export async function changeStaff(f: FormData) {
   const by = await staff("people", "/admin/people");
   await run("/admin/people", async () => {
-    if (f.get("do") === "remove") { await removeStaff(str(f, "staffId"), by); return { to: "/admin/people", ok: "Switched off. They're signed out now." }; }
+    if (f.get("do") === "remove") { await removeStaff(str(f, "staffId"), by); return { to: "/admin/people", ok: "Account disabled and signed out." }; }
     await setRole(str(f, "staffId"), str(f, "role"), by);
     return { to: "/admin/people", ok: "Role changed." };
   });
 }
 export async function contact(f: FormData) {
-  await run("/contact", async () => ({ to: "/contact", ok: `Thank you. We have your message, ${await desk.sendMessage({ email: str(f, "email"), topic: str(f, "topic"), body: String(f.get("body") ?? "").slice(0, 3000) }, await from())}.` }));
+  await run("/contact", async () => ({ to: "/contact", ok: `Message received, reference ${await desk.sendMessage({ email: str(f, "email"), topic: str(f, "topic"), body: String(f.get("body") ?? "").slice(0, 3000) }, await from())}.` }));
 }
 export async function answer(f: FormData) {
   const by = await staff("messages", "/admin/checks");
-  await run("/admin/checks", async () => { await desk.answered(str(f, "messageId"), by); return { to: "/admin/checks", ok: "Marked as answered." }; });
+  await run("/admin/checks", async () => { await desk.answered(str(f, "messageId"), by); return { to: "/admin/checks", ok: "Message resolved." }; });
 }

@@ -4,13 +4,13 @@ import type { Entry } from "./services.ts";
 /** What a statement line means to the person paying it. */
 export function plain(e: Entry): string {
   const c = e.calc as Calc | null;
-  if (!c) return e.type === "refund" ? `We sent ${money(e.amount)} back to the card.` : `${money(-e.amount)} was received.`;
-  if (c.kind === "charge") return `Cover from ${niceDate(c.from)}, for the ${plural(c.days, "day")} to ${niceDate(c.to)}.`;
-  if (c.kind === "cancel" && e.type === "change") return `The old amount stopped on ${niceDate(c.cancelOn)}, so only ${plural(c.usedDays, "day")} of it ${c.usedDays === 1 ? "is" : "are"} charged.`;
-  if (c.kind === "cancel" && e.type === "removal") return `This cover was removed from ${niceDate(c.cancelOn)}, so only ${plural(c.usedDays, "day")} ${c.usedDays === 1 ? "is" : "are"} charged.`;
-  if (c.kind === "cancel") return `Cover ended ${niceDate(c.cancelOn)}, so only ${plural(c.usedDays, "day")} ${c.usedDays === 1 ? "is" : "are"} charged.`;
+  if (!c) return e.type === "refund" ? `${money(e.amount)} was refunded to the card on file.` : `${money(-e.amount)} was received.`;
+  if (c.kind === "charge") return `Coverage from ${niceDate(c.from)} to ${niceDate(c.to)}, ${plural(c.days, "day")}.`;
+  if (c.kind === "cancel" && e.type === "change") return `The previous limit ended ${niceDate(c.cancelOn)}. Premium is charged for ${plural(c.usedDays, "day")}.`;
+  if (c.kind === "cancel" && e.type === "removal") return `Removed ${niceDate(c.cancelOn)}. Premium is charged for ${plural(c.usedDays, "day")}.`;
+  if (c.kind === "cancel") return `Cancelled ${niceDate(c.cancelOn)}. Premium is charged for ${plural(c.usedDays, "day")}.`;
   const d = c.newDays - c.oldDays;
-  return `Cover started ${plural(Math.abs(d), "day")} ${d > 0 ? "earlier" : "later"} than we recorded, so this ${d > 0 ? `adds ${money(e.amount)}` : `takes off ${money(-e.amount)}`}.`;
+  return `Effective date moved ${plural(Math.abs(d), "day")} ${d > 0 ? "earlier" : "later"}. ${d > 0 ? `Adds ${money(e.amount)}` : `Reduces premium by ${money(-e.amount)}`}.`;
 }
 /** Words instead of plus and minus signs. */
 export const verb = (e: Entry) =>

@@ -14,6 +14,6 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
   return <main className="sheet"><Brand href="/" tag="unofficial trial demo, certificate check" />
     <p className={on ? "status on" : "status"}><b>{on ? "In force today" : t < p.start_date ? `Starts ${niceDate(p.start_date)}` : "Not in force"}</b><span>Checked {niceDate(t)}</span></p>
     <article className="cert"><header><h1 className="mid">{p.business}</h1><span>{p.number}</span></header>
-      <dl className="lines">{c.holder && <div><dt>Certificate holder</dt><dd>{c.holder}</dd></div>}{live.map((x) => <div key={x.id}><dt>{x.name}<small>until {niceDate(x.ended_on && x.ended_on < stop ? x.ended_on : stop)}, {basisOf(x.product).toLowerCase()}</small></dt><dd>{money(x.insured_value)}</dd></div>)}{!on && <div><dt>Cover today</dt><dd>None</dd></div>}</dl>
-      <p className="fine">This page reads the policy each time it's opened, so it changes if the cover does. Unofficial sample for a work trial. Not issued by a real insurer, and not real insurance.</p></article></main>;
+      <dl className="lines">{c.holder && <div><dt>Certificate holder</dt><dd>{c.holder}</dd></div>}{live.map((x) => <div key={x.id}><dt>{x.name}<small>until {niceDate(x.ended_on && x.ended_on < stop ? x.ended_on : stop)}, {basisOf(x.product).toLowerCase()}</small></dt><dd>{money(x.insured_value)}</dd></div>)}{!on && <div><dt>Coverage today</dt><dd>None</dd></div>}</dl>
+      <p className="fine">This page reads the policy each time it's opened, so it reflects any change to coverage. Unofficial sample for a work trial. Not issued by a real insurer, and not real insurance.</p></article></main>;
 }

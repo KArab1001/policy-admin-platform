@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Head, Portal } from "@/components/portal";
-import { Due, Timeline, WhyDue } from "@/components/policy-parts";
+import { Coverages } from "@/components/policy-parts";
 import { Go } from "@/components/ui";
 import { pay } from "../actions";
 import { myPolicy } from "@/lib/load";
 import { getBrokerUser, quotesFor } from "@/lib/sales";
 import { syncPending, today } from "@/lib/services";
-import { money, niceDate } from "@/lib/pricing";
+import { money, niceDate, usd } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 
 const Row = ({ href, title, text }: { href: string; title: string; text: string }) => <li><Link href={href}><span><b>{title}</b><small>{text}</small></span><span aria-hidden="true">→</span></Link></li>;
@@ -19,31 +19,30 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
     if (!v) redirect("/cover/quotes");
   }
   const p = v.policy, t = today(), active = p.status === "active";
-  const title = !active ? (p.cancelled_on <= t ? "Your cover has ended" : `Your cover ends ${niceDate(p.cancelled_on)}`) : t < p.start_date ? `Your cover starts ${niceDate(p.start_date)}` : t >= p.end_date ? "Your cover has ended" : `You're covered until ${niceDate(p.end_date)}`;
-  const agent = p.agent_id ? await getBrokerUser(p.agent_id) : null;
+  const status = !active ? (p.cancelled_on <= t ? "Cancelled" : `Cancels ${niceDate(p.cancelled_on)}`) : t < p.start_date ? "Not yet effective" : t >= p.end_date ? "Expired" : "Active";
+  const agent = p.agent_id ? await getBrokerUser(p.agent_id) : null, annual = v.coverages.filter((c) => !c.ended_on).reduce((n, c) => n + c.annual, 0);
   return (
     <Portal me={me} at="/cover" notice={await searchParams}>
-      <Head title={title} sub={`${me.customer.business}, policy ${p.number}`}>
-        <Due cents={v.balance} />{v.balance > 0 && <form action={pay}><input type="hidden" name="policyId" value={p.id} /><Go>{`Pay ${money(v.balance)}`}</Go></form>}</Head>
-      <WhyDue v={v} />
-      <section className="yearcard"><Timeline v={v} today={t} /></section>
+      <Head title={me.customer.business} sub={`Policy ${p.number}`}>{v.balance > 0 && <form action={pay}><input type="hidden" name="policyId" value={p.id} /><Go>Pay</Go></form>}</Head>
+      <dl className="facts"><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Policy term</dt><dd>{niceDate(p.start_date)}</dd><small>to {niceDate(p.cancelled_on ?? p.end_date)}</small></div><div><dt>Annual premium</dt><dd>{usd(annual)}</dd></div>
+        <div><dt>{v.balance < 0 ? "Refund due" : "Balance due"}</dt><dd>{money(Math.abs(v.balance))}</dd><small><Link href="/cover/billing">View billing</Link></small></div></dl>
+      <section><h2>Coverage</h2><Coverages v={v} /></section>
       <div className="todo">
-        {active && <section><h2>Change my cover</h2><ul className="links">
-          <Row href={`/policies/${p.id}/start-date`} title="A start date is wrong" text="See the cost first" />
-          <Row href={`/policies/${p.id}/add`} title="I need more cover" text="Pay only for the days left" />
-          <Row href={`/policies/${p.id}/change`} title="An amount should change" text="Raise, lower or remove" />
-          <Row href={`/policies/${p.id}/cancel`} title="I want to cancel" text="Get unused days back" /></ul></section>}
-        <section><h2>Prove I'm covered</h2><ul className="links">
-          <Row href={`/policies/${p.id}/certificate`} title="Certificate" text="Print it, or send a live link" />
-          {v.coverages.some((c) => c.product === "auto") && <Row href={`/policies/${p.id}/cards`} title="Vehicle cards" text="One for each vehicle" />}
-          <Row href="/cover/documents" title="All documents" text="Always up to date" />
-          <Row href="/cover/renewal" title="Renewal" text="When your year ends" /></ul></section>
-        <section><h2>Money and claims</h2><ul className="links">
-          <Row href="/cover/billing" title="Explain my charges" text="Every line, with a picture" />
-          <Row href="/cover/claims" title="Report a claim" text="And follow it" />
-          <Row href="/cover/changes" title="What's changed" text="Everything, in order" />
-          {agent && <li><a href={`mailto:${agent.email}`}><span><b>Ask {agent.name}</b><small>Your broker at {agent.broker}</small></span><span aria-hidden="true">→</span></a></li>}</ul></section></div>
-      <p className="alsohere">Also here: <Link href="/cover/quotes">quotes you've started</Link> and <Link href="/cover/ai">letting your own AI read your cover</Link>.</p>
+        {active && <section><h2>Change policy</h2><ul className="links">
+          <Row href={`/policies/${p.id}/add`} title="Add coverage" text="Prorated to the end of the term" />
+          <Row href={`/policies/${p.id}/change`} title="Change limits" text="Increase, reduce or remove a coverage" />
+          <Row href={`/policies/${p.id}/start-date`} title="Correct effective date" text="If a coverage has the wrong start date" />
+          <Row href={`/policies/${p.id}/cancel`} title="Cancel policy" text="Unearned premium is refunded" /></ul></section>}
+        <section><h2>Documents</h2><ul className="links">
+          <Row href={`/policies/${p.id}/certificate`} title="Certificate of insurance" text="Proof of insurance for a landlord, lender or client" />
+          {v.coverages.some((c) => c.product === "auto") && <Row href={`/policies/${p.id}/cards`} title="Auto ID cards" text="Proof of insurance to keep in each covered vehicle" />}
+          <Row href="/cover/changes" title="Policy history" text="Every change, with its date and author" />
+          <Row href="/cover/renewal" title="Renewal" text="Renewal date and current premium" /></ul></section>
+        <section><h2>Support</h2><ul className="links">
+          <Row href="/cover/claims" title="Claims" text="File a claim or check its status" />
+          <Row href="/cover/quotes" title="Quotes" text="Saved and past quotes" />
+          <Row href="/cover/ai" title="AI access" text="Connect an assistant to this policy" />
+          {agent && <li><a href={`mailto:${agent.email}`}><span><b>{agent.name}</b><small>Your broker at {agent.broker}</small></span><span aria-hidden="true">→</span></a></li>}</ul></section></div>
     </Portal>
   );
 }

@@ -42,7 +42,7 @@ test("a rule that changes after the quote still stops the sale", async () => {
 });
 test("a broker needs their own license, and renewing it is enough", async () => {
   const ny = await quote("NY", ["liability"]), tx = await quote("TX", ["liability"]);
-  await assert.rejects(v.buyQuote(ny, dana.name, true, dana), /Dana Ruiz's New York license ran out/);
+  await assert.rejects(v.buyQuote(ny, dana.name, true, dana), /Dana Ruiz's New York license expired/);
   await assert.rejects(v.sendQuote(tx, leo.name, leo), /Leo Park has no Texas license/);
   await m.setLicense(dana.id, "NY", addDays(s.today(), 365));
   const pid = await v.buyQuote(ny, dana.name, true, dana);
@@ -96,4 +96,13 @@ test("a reset puts the sample rules and licenses back", async () => {
   assert.deepEqual(await m.blockedIn("CA"), []);
   assert.equal((await m.licenses()).length, 6);
   assert.ok((await activity({ who: "staff" })).some((r) => r.title === "Sample data reset"));
+});
+
+test("a broker quotes a client already in their book, and nobody else's", async () => {
+  const leo = await person("leo@bayside.example"), dana = await person("dana@bayside.example"), omar = await person("omar@harbor.example");
+  const [deli] = await query("select id from customers where business=$1", ["Maple Lane Deli"]) as any, [crown] = await query("select id from customers where business=$1", ["Crown Builders"]) as any;
+  const made = await v.quoteClient(deli.id, leo);
+  assert.equal((await query("select customer_id from quotes where id=$1", [made.quoteId]) as any)[0].customer_id, deli.id);
+  await assert.rejects(v.quoteClient(deli.id, omar));
+  await assert.rejects(v.quoteClient(crown.id, dana));
 });

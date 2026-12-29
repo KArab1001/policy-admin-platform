@@ -15,7 +15,7 @@ export const TRADES = Object.keys(TRADE_INFO);
 export const TRADE_PLURALS = Object.values(TRADE_INFO).map(([many]) => many);
 export const suggested = (trade: string): CoverKey[] => TRADE_INFO[trade]?.[1] ?? ["property", "liability"];
 export const STATES = { CA: "California", NY: "New York", TX: "Texas", FL: "Florida" } as const;
-export const STEPS = ["Started", "Business", "Cover", "Values"] as const;
+export const STEPS = ["Started", "Business", "Coverage", "Limits"] as const;
 export type Answers = {
   street?: string; city?: string; state?: string; zip?: string; tenure?: "rent" | "own" | "none";
   covers?: CoverKey[]; property?: number; liability?: number; vehicleName?: string; vehicle?: number; payroll?: number; cyber?: number;

@@ -21,10 +21,10 @@ export async function blockedIn(state?: string | null): Promise<CoverKey[]> {
 /** The three things that must all be true before a sale: the insurer, the person and the cover are allowed in that state. */
 export async function checkSale(state: string, covers: CoverKey[], seller?: Seller): Promise<Check[]> {
   const place = isState(state) ? STATES[state] : state, here = (await rules()).filter((r) => r.state === state), open = here.some((r) => r.status === "yes");
-  const out: Check[] = [{ ok: open, what: `We can sell in ${place}`, why: open ? "Approved." : `We aren't approved to sell in ${place} yet.` }];
+  const out: Check[] = [{ ok: open, what: `Corgi is approved in ${place}`, why: open ? "Approved." : `We aren't approved to sell in ${place} yet.` }];
   if (seller) {
     const [l] = await query("select expires_on from licenses where user_id=$1 and state=$2", [seller.id, state]), ok = Boolean(l && l.expires_on >= today());
-    out.push({ ok, what: `${seller.name} is licensed in ${place}`, why: ok ? `Valid until ${niceDate(l.expires_on)}.` : l ? `${seller.name}'s ${place} license ran out on ${niceDate(l.expires_on)}.` : `${seller.name} has no ${place} license on file.` });
+    out.push({ ok, what: `${seller.name} is licensed in ${place}`, why: ok ? `Valid until ${niceDate(l.expires_on)}.` : l ? `${seller.name}'s ${place} license expired on ${niceDate(l.expires_on)}.` : `${seller.name} has no ${place} license on file.` });
   }
   for (const c of covers) {
     const s = here.find((r) => r.product === c)?.status ?? "no", name = PRODUCTS[c].label;
