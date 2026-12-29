@@ -2,21 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 process.env.PGLITE_DIR = "memory://";
 for (const k of ["DATABASE_URL", "STRIPE_SECRET_KEY", "RESEND_API_KEY"]) delete process.env[k];
-const { bandsOf, cellsOf, sliceOf } = await import("../lib/line.ts");
-const { daysBetween } = await import("../lib/pricing.ts");
+const { sliceOf } = await import("../lib/line.ts");
 const v = await import("../lib/sales.ts");
 const s = await import("../lib/services.ts");
 const { query } = await import("../lib/db.ts");
 
-const area = (bands: any[], span: number, term: number) => cellsOf(bands, span).reduce((n, c) => n + c.parts.filter((p) => p.kind === "on").reduce((m, p) => m + (p.annual * (c.to - c.from)) / term, 0), 0);
-test("cells cover the whole year once, and stack what's on under what's given back", () => {
-  const bands = [{ key: "a", label: "A", annual: 100, from: 0, to: 100, until: 365 }, { key: "b", label: "B", annual: 50, from: 40, to: 365, until: 365 }];
-  const cells = cellsOf(bands, 365, [200]);
-  assert.deepEqual(cells.map((c) => [c.from, c.to]), [[0, 40], [40, 100], [100, 200], [200, 365]]);
-  assert.deepEqual(cells[2].parts.map((p) => p.key + p.kind), ["bon", "aback"]);
-  assert.deepEqual(cellsOf([], 365), [{ from: 0, to: 365, parts: [] }]);
-});
-test("the picture always adds up to the bill, for every sample policy and after every kind of change", async () => {
+test("every piece is worth its line on the bill, for every sample policy and after every kind of change", async () => {
   await v.ensureSample();
   const pols = await query("select id from policies where status='active' order by created_at");
   assert.ok(pols.length >= 5);
@@ -31,9 +22,7 @@ test("the picture always adds up to the bill, for every sample policy and after 
   await s.cancelPolicy(pols[2].id, t, "Closed", "Test");
   let lines = 0;
   for (const { id } of pols) {
-    const x = (await s.getPolicy(id))!, p = x.policy as any, term = daysBetween(p.rated_from ?? p.start_date, p.end_date), span = daysBetween(p.start_date, p.end_date);
-    const billed = x.ledger.filter((l) => l.coverage_id).reduce((n, l) => n + l.amount, 0);
-    assert.ok(Math.abs(area(bandsOf(p, x.coverages as any), span, term) - billed) <= x.ledger.length, `${p.number}: picture and bill differ`);
+    const x = (await s.getPolicy(id))!, p = x.policy as any;
     for (const l of x.ledger) {
       const c = sliceOf(l.calc as any, p.end_date);
       if (!c) continue;
@@ -47,8 +36,8 @@ test("the picture always adds up to the bill, for every sample policy and after 
 test("help: every link leads somewhere, and the search finds the usual questions", async () => {
   const { FAQS, GUIDES, search } = await import("../lib/help.ts");
   for (const g of [...FAQS.flatMap((f) => f.guide ?? []), ...Object.values(GUIDES).flatMap((x) => x.more ?? [])]) assert.ok(GUIDES[g], g);
-  assert.equal(search("Why did my price change?")[0].title, "Why did my price change?");
-  assert.ok(search("second charge").some((x) => x.title.includes("second charge")));
+  assert.equal(search("Why did my premium change?")[0].title, "Why did my premium change?");
+  assert.ok(search("second charge").some((x) => x.title.includes("premium change")));
   assert.ok(search("refund").length >= 3);
   assert.ok(search("landlord proof").some((x) => x.href.includes("prove")));
   assert.deepEqual([search(""), search("zebra")], [[], []]);

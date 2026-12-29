@@ -3,10 +3,10 @@
 
 /** The five kinds of commercial insurance. Each price is an amount times a yearly rate; `basis` says what the amount is. The rates live in price lists (lib/prices.ts). */
 export const PRODUCTS = {
-  property: { label: "Commercial property", basis: "Insured for" },
+  property: { label: "Commercial property", basis: "Insured value" },
   liability: { label: "General liability", basis: "Limit" },
   auto: { label: "Commercial auto", basis: "Vehicle value" },
-  workers: { label: "Workers' compensation", basis: "Yearly payroll" },
+  workers: { label: "Workers' compensation", basis: "Annual payroll" },
   cyber: { label: "Cyber", basis: "Limit" },
 } as const;
 export type ProductKey = keyof typeof PRODUCTS;
@@ -16,7 +16,7 @@ export type Rates = Record<ProductKey, number> & { noSprinklers: number };
 export const BASE: Rates = { property: 120, liability: 5, auto: 365, workers: 150, cyber: 30, noSprinklers: 10 };
 export const pct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 export const isProduct = (k: string): k is ProductKey => Object.hasOwn(PRODUCTS, k);
-export const basisOf = (k: string) => (isProduct(k) ? PRODUCTS[k].basis : "Insured for");
+export const basisOf = (k: string) => (isProduct(k) ? PRODUCTS[k].basis : "Insured value");
 
 export type Calc =
   | { kind: "charge"; insuredValue: number; rateBps: number; annual: number; termDays: number; from: string; to: string; days: number; amount: number }

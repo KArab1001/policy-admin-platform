@@ -75,11 +75,11 @@ test("start dates can only go back so far", async () => {
 });
 test("past claims wait for an underwriter", async () => {
   const q = await priced({ claims: "yes" });
-  await assert.rejects(v.buyQuote(q.quoteId, "Customer"), /still checking/);
+  await assert.rejects(v.buyQuote(q.quoteId, "Customer"), /still in underwriting/);
   await v.reviewQuote(q.quoteId, "approved");
   await v.buyQuote(q.quoteId, "Customer");
   await v.saveStep(q.quoteId, 3, { ...values, claims: "yes", property: 20_000_000 }, "Customer");
-  await assert.rejects(v.buyQuote(q.quoteId, "Customer"), /still checking/);
+  await assert.rejects(v.buyQuote(q.quoteId, "Customer"), /still in underwriting/);
 });
 test("one email is a customer or a broker, never both", async () => {
   const t = { trade: "Restaurant", business: "X", owner: "Y" };
@@ -110,7 +110,7 @@ test("a broker can issue a policy, and the customer owes the premium", async () 
 });
 test("issuing still needs an underwriter after a past claim", async () => {
   const q = await priced({ claims: "yes" });
-  await assert.rejects(v.buyQuote(q.quoteId, "Leo Park", true), /still checking/);
+  await assert.rejects(v.buyQuote(q.quoteId, "Leo Park", true), /still in underwriting/);
 });
 test("a loss must fall inside the cover", async () => {
   const [p] = await query("select p.*, c.id as cov from policies p join customers k on k.id=p.customer_id join coverages c on c.policy_id=p.id where k.email='amara@example.com' and c.product='auto'");
@@ -124,7 +124,7 @@ test("sample data is added once, and the funnel adds up", async () => {
   await v.resetAll();
   const list = await v.customers(), f = v.funnel(list);
   assert.equal(f.started, f.bought + f.steps.reduce((t, x) => t + x.stopped, 0));
-  assert.equal(f.worst.name, "Values");
+  assert.equal(f.worst.name, "Limits");
   assert.equal(list.filter((c) => c.broker === "Bayside Brokers").length, 5);
 });
 test("only quotes that can be paid for today count as ready to buy", async () => {

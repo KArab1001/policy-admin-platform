@@ -120,3 +120,12 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **28 Dec 2026: The example years are small businesses.** Lower totals are more encouraging, but only if they're true. So the examples insure less, at the same rates as everyone else. Each says what it insures, and the page says bigger businesses pay more.
 
 **29 Dec 2026: Brokers quote the same way customers do.** A broker's new quote used the older pages, one step at a time, and saved a client before there was a price. It's now the same four questions customers get, worded about the client and kept inside the broker's portal. Owners and agents see their commission as the price changes. Assistants don't, as before. Moving on to another page clears the answers, so one client's details can't end up in the next client's quote.
+
+**29 Dec 2026: Rebuilt after a review from Corgi.** The feedback was that the site read as childlike, showed prices nobody had asked for, and explained the same thing several times. This replaces several decisions above:
+- **No price before a quote.** The example years, the policy builder with a running total and the drawn year are gone. A price appears only at the end of a quote.
+- **Brokers start with the client.** They pick one from their book or add a name, contact and address. Before, the client came last, so it wasn't clear who the quote was for.
+- **Insurance terms.** Effective date, limit, deductible, endorsement, prorated and unearned premium replace the everyday wording. Auto ID cards say what they're for.
+- **Each fact once.** The customer's page is status, term, premium and balance, a coverage table, then what they can do. Payments are only in Billing.
+- **One word on every button.** Longer actions are links with a short description.
+- **Orange and white.** The brighter Corgi orange, with bold white text large enough to pass the contrast rules. Small text never sits on orange.
+- **Help follows the login.** Customers see customer help, brokers see broker help.

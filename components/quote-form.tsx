@@ -6,37 +6,26 @@ import { Go } from "./ui";
 import { Flow } from "./flow";
 import { photoFor } from "./photo";
 import { Range } from "./range";
-import { PolicyLine } from "./policy-line";
+import { PAYS } from "./ask";
 import { PRODUCTS, addDays, basisOf, isDate, niceDate, termEnd, usd, type Rates } from "@/lib/pricing";
 import { COVERS, DEFAULTS, LIMITS, STATES, allowed, levels, linesFor, suggested, type Answers, type CoverKey, type Line } from "@/lib/quote";
 
-/** A quote as a full year: every cover from the first day to the last. */
-export const YearOf = ({ lines, max }: { lines: Line[]; max?: number }) => <PolicyLine bands={lines.map((l) => ({ key: l.product, tone: l.product, label: l.name, annual: l.annual, from: 0, to: 365, until: 365 }))} span={365} max={max} className="small" label={`A full year of ${lines.map((l) => l.name.toLowerCase()).join(", ")}`} />;
 function Panel({ business, a, step, note, rates }: { rates: Rates; business: string; a: Answers; step: number; note?: string }) {
-  const lines = linesFor(a, rates), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3;
+  const lines = linesFor(a, rates), total = lines.reduce((n, l) => n + l.annual, 0), priced = step >= 3, complete = priced && Boolean(a.claims) && (!a.covers?.includes("property") || Boolean(a.sprinklers));
   return (
     <>
-      <div><h2>Your policy</h2>{note && <p className="soft">{note}</p>}</div>
+      <div><h2>Quote summary</h2>{note && <p className="soft">{note}</p>}</div>
       <dl className="lines">
-        <div><dt>Who's insured</dt><dd>{business || <i>You</i>}</dd></div>
-        <div><dt>Where</dt><dd>{a.street ? <>{a.street}<br />{a.city}, {a.state} {a.zip}</> : <i>{step === 1 ? "This step" : "Next step"}</i>}</dd></div>
-        {priced ? lines.map((l) => <div key={l.product}><dt>{l.name}</dt><dd>{usd(l.annual)}<small>{basisOf(l.product)} {usd(l.insuredValue)}</small></dd></div>)
-          : <div><dt>What's covered</dt><dd>{step >= 2 && lines.length ? lines.map((l) => <span key={l.product}>{PRODUCTS[l.product].label}</span>) : <i>{step === 2 ? "Nothing chosen" : "Not chosen yet"}</i>}</dd></div>}
-        <div><dt>When</dt><dd>{priced && isDate(a.start) ? <>{niceDate(a.start)}<br />to {niceDate(termEnd(a.start))}</> : <i>Not chosen yet</i>}</dd></div>
+        <div><dt>Insured</dt><dd>{business || <i>Not entered</i>}</dd></div>
+        <div><dt>Address</dt><dd>{a.street ? <>{a.street}<br />{a.city}, {a.state} {a.zip}</> : <i>{step === 1 ? "Not entered" : "Not entered"}</i>}</dd></div>
+        {priced ? lines.map((l) => <div key={l.product}><dt>{l.name}</dt><dd>{complete && usd(l.annual)}<small>{basisOf(l.product)} {usd(l.insuredValue)}</small></dd></div>)
+          : <div><dt>Coverage</dt><dd>{step >= 2 && lines.length ? lines.map((l) => <span key={l.product}>{PRODUCTS[l.product].label}</span>) : <i>{step === 2 ? "Not selected" : "Not selected"}</i>}</dd></div>}
+        <div><dt>Policy term</dt><dd>{priced && isDate(a.start) ? <>{niceDate(a.start)}<br />to {niceDate(termEnd(a.start))}</> : <i>Not selected</i>}</dd></div>
       </dl>
-      {step >= 2 && lines.length > 0 && <YearOf lines={lines} />}
-      <div className="price" aria-live="polite"><span>Price for the year</span>{priced ? <b>{usd(total)}<small>About ${(total / 36500).toFixed(2)} a day</small></b> : <em>{["", "After 2 steps", "Next step"][step]}</em>}</div>
+      <div className="price" aria-live="polite"><span>Annual premium</span>{complete ? <b>{usd(total)}</b> : <em>Calculated at the end</em>}</div>
     </>
   );
 }
-
-const COVER_TEXT: Record<CoverKey, string> = {
-  property: "Fire, theft, burst pipes.",
-  liability: "Someone's hurt, or their property is damaged.",
-  auto: "Your main vehicle. Add more later.",
-  workers: "Your team gets hurt at work.",
-  cyber: "Hacks and data leaks.",
-};
 
 export function Money({ label, value, set, min, max, step }: { label: string; value: number; set: (n: number) => void; min: number; max: number; step: number }) {
   const [text, setText] = useState((value / 100).toLocaleString("en-US"));
@@ -59,40 +48,40 @@ export function StepForm({ q, step, today, error, back, rates, blocked = [], cli
   );
   const Limit = ({ k, label }: { k: "liability" | "cyber"; label: string }) => <label>{label}<select value={a[k]} onChange={(e) => put({ [k]: Number(e.target.value) })}>{LIMITS[k].map((n) => <option key={n} value={n}>{usd(n)}</option>)}</select></label>;
   return (
-    <Flow photo={photoFor(q.trade)} home={back} line={client ? `Quote for ${q.business}` : "Your instant quote"} links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel rates={rates} business={q.business} a={a} step={step} />}>
+    <Flow photo={photoFor(q.trade)} home={back} line={`Quote for ${q.business}`} links={<><span>Step {step} of 3</span><Link href={back}>Back</Link></>} slip={<Panel rates={rates} business={q.business} a={a} step={step} />}>
         <form action={saveStep} className="ask">
           <input type="hidden" name="quoteId" value={q.id} /><input type="hidden" name="step" value={step} /><input type="hidden" name="answers" value={JSON.stringify(a)} />
           {step === 1 && <>
-            <div><h1>{client ? "Where is their business?" : "Where is your business?"}</h1></div>
+            <div><h1>{"Business address"}</h1></div>
             {error && <p className="note bad" role="alert">{error}</p>}
             <label>Street address<input required maxLength={100} autoComplete="street-address" value={a.street ?? ""} onChange={(e) => put({ street: e.target.value })} /></label>
             <div className="three"><label>City<input required maxLength={60} autoComplete="address-level2" value={a.city ?? ""} onChange={(e) => put({ city: e.target.value })} /></label>
               <label>State<select value={a.state} onChange={(e) => put({ state: e.target.value })}>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}<option value="other">Another state</option></select></label>
               <label>ZIP code<input required inputMode="numeric" pattern="\d{5}" title="5 numbers" maxLength={5} autoComplete="postal-code" value={a.zip ?? ""} onChange={(e) => put({ zip: e.target.value })} /></label></div>
-            {a.state === "other" && <p className="note bad">We don't sell in other states yet.</p>}
-            <fieldset className="opts"><legend>{client ? "Do they rent or own the space?" : "Do you rent or own the space?"}</legend>
-              {((client ? [["rent", "They rent it"], ["own", "They own the building"]] : [["rent", "I rent it"], ["own", "I own the building"]]) as ["rent" | "own", string][]).map(([k, t]) => <label key={k} className={a.tenure === k ? "on" : ""}><input type="radio" name="tenure" required checked={a.tenure === k} onChange={() => put({ tenure: k })} />{t}</label>)}
-              <small>{a.tenure === "own" ? "Covers what's inside. Not the building." : `Covers what's inside. ${client ? "Their" : "Your"} landlord covers the building.`}</small></fieldset>
-            <Go disabled={a.state === "other"}>{client ? "Choose their cover" : "Choose my cover"}</Go></>}
+            {a.state === "other" && <p className="note bad">Coverage isn't available in other states yet.</p>}
+            <fieldset className="opts"><legend>{"Premises"}</legend>
+              {([["rent", "Leased"], ["own", "Owned"]] as ["rent" | "own", string][]).map(([k, t]) => <label key={k} className={a.tenure === k ? "on" : ""}><input type="radio" name="tenure" required checked={a.tenure === k} onChange={() => put({ tenure: k })} />{t}</label>)}
+              <small>The building itself is not covered.</small></fieldset>
+            <Go disabled={a.state === "other"}>Next</Go></>}
           {step === 2 && <>
-            <div><h1>{client ? "What do they need covered?" : "What do you need covered?"}</h1><p className="sub">We've ticked what a {q.trade.toLowerCase()} usually needs.</p></div>
+            <div><h1>Coverage</h1><p className="sub">Typical coverage for a {q.trade.toLowerCase()} is preselected.</p></div>
             {error && <p className="note bad" role="alert">{error}</p>}
-            <div className="covers">{COVERS.map((c) => { const no = blocked.includes(c); return <label key={c} className={has(c) ? "on" : ""}><input type="checkbox" checked={has(c)} disabled={no} onChange={() => flip(c)} /><span><b>{PRODUCTS[c].label}</b>{no ? `Not sold in ${STATES[a.state as keyof typeof STATES]} yet.` : COVER_TEXT[c]}</span></label>; })}</div>
-            <Go disabled={!covers.length}>Add the details</Go></>}
+            <div className="covers">{COVERS.map((c) => { const no = blocked.includes(c); return <label key={c} className={has(c) ? "on" : ""}><input type="checkbox" checked={has(c)} disabled={no} onChange={() => flip(c)} /><span><b>{PRODUCTS[c].label}</b>{no ? `Not available in ${STATES[a.state as keyof typeof STATES]}.` : PAYS[c]}</span></label>; })}</div>
+            <Go disabled={!covers.length}>Next</Go></>}
           {step === 3 && <>
-            <div><h1>{client ? "How much cover do they need?" : "How much cover do you need?"}</h1><p className="sub">A rough guess is fine.</p></div>
+            <div><h1>Limits, values and term</h1><p className="sub">Estimates are accepted. These can be changed mid-term.</p></div>
             {error && <p className="note bad" role="alert">{error}</p>}
-            {levels(a, rates).length > 0 && <fieldset className="levels"><legend>Compare limits</legend><div>{levels(a, rates).map((l) => <button type="button" key={l.name} aria-pressed={l.on} onClick={() => put(l.pick)}><b>{l.name}</b><span>{usd(l.total)} a year</span><small>{has("liability") && <>{usd(l.pick.liability)} liability</>}{has("liability") && has("cyber") && <br />}{has("cyber") && <>{usd(l.pick.cyber)} cyber</>}</small></button>)}</div></fieldset>}
-            {has("property") && <div className="group"><Money key={key} label="Cost to replace everything inside" value={a.property!} set={(n) => put({ property: n })} min={20000} max={500000} step={5000} />
-              <div className="chips"><span>Not sure?</span>{([["Small office", 6_000_000], ["Shop or kitchen", 12_000_000], ["Bigger", 25_000_000]] as const).map(([t, n]) => <button type="button" key={t} onClick={() => { put({ property: n }); setKey(key + 1); }}>{t}</button>)}</div></div>}
-            {has("liability") && <Limit k="liability" label="Liability limit, per claim" />}
-            {has("auto") && <div className="group"><label>Which vehicle?<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="Delivery van" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="What it's worth" value={a.vehicle!} set={(n) => put({ vehicle: n })} min={5000} max={150000} step={1000} /></div>}
-            {has("workers") && <Money label="Yearly payroll" value={a.payroll!} set={(n) => put({ payroll: n })} min={20000} max={1000000} step={10000} />}
-            {has("cyber") && <Limit k="cyber" label="Cyber limit, per claim" />}
-            <label>When should cover start?<input type="date" required min={today} max={addDays(today, 60)} value={a.start} onChange={(e) => put({ start: e.target.value })} /><small>You can fix this later.</small></label>
-            {has("property") && <Pick k="sprinklers" label="Sprinklers in the building?" />}<Pick k="claims" label="Any claims in the last 3 years?" />
-            {a.claims === "yes" && <p className="note plain">That's fine. An underwriter checks it before you buy.</p>}
-            <Go>{client ? "See their quote" : "See my quote"}</Go></>}
+            {levels(a, rates).length > 0 && <fieldset className="levels"><legend>Compare limits</legend><div>{levels(a, rates).map((l) => <button type="button" key={l.name} aria-pressed={l.on} onClick={() => put(l.pick)}><b>{l.name}</b><small>{has("liability") && <>{usd(l.pick.liability)} liability</>}{has("liability") && has("cyber") && <br />}{has("cyber") && <>{usd(l.pick.cyber)} cyber</>}</small></button>)}</div></fieldset>}
+            {has("property") && <div className="group"><Money key={key} label="Replacement cost of contents" value={a.property!} set={(n) => put({ property: n })} min={20000} max={500000} step={5000} />
+              <div className="chips"><span>Typical</span>{([["Small office", 6_000_000], ["Retail or restaurant", 12_000_000], ["Large premises", 25_000_000]] as const).map(([t, n]) => <button type="button" key={t} onClick={() => { put({ property: n }); setKey(key + 1); }}>{t}</button>)}</div></div>}
+            {has("liability") && <Limit k="liability" label="General liability, per-occurrence limit" />}
+            {has("auto") && <div className="group"><label>Vehicle<input required maxLength={60} value={a.vehicleName ?? ""} placeholder="2023 Ford Transit" onChange={(e) => put({ vehicleName: e.target.value })} /></label><Money label="Current value" value={a.vehicle!} set={(n) => put({ vehicle: n })} min={5000} max={150000} step={1000} /></div>}
+            {has("workers") && <Money label="Annual payroll" value={a.payroll!} set={(n) => put({ payroll: n })} min={20000} max={1000000} step={10000} />}
+            {has("cyber") && <Limit k="cyber" label="Cyber, per-claim limit" />}
+            <label>Effective date<input type="date" required min={today} max={addDays(today, 60)} value={a.start} onChange={(e) => put({ start: e.target.value })} /><small>12-month term, starting up to 60 days from today.</small></label>
+            {has("property") && <Pick k="sprinklers" label="Automatic sprinkler system" />}<Pick k="claims" label="Claims in the last 3 years" />
+            {a.claims === "yes" && <p className="note plain">Prior claims are referred to an underwriter before the policy can be issued.</p>}
+            <Go>Quote</Go></>}
         </form>
     </Flow>
   );

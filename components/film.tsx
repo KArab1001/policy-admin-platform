@@ -26,7 +26,7 @@ const file = (s: Shot, size: string) => `https://videos.pexels.com/video-files/$
 /** Plays once, under five seconds, with no sound, then holds the last frame. The photo underneath stays if the clips can't load or less motion is asked for. */
 export function Film({ trade }: { trade: string }) {
   const film = FILMS[trade], videos = useRef<(HTMLVideoElement | null)[]>([]);
-  const [shot, setShot] = useState(-1), [frozen, setFrozen] = useState(false), [run, setRun] = useState(0);
+  const [shot, setShot] = useState(-1), [frozen, setFrozen] = useState(false);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let gone = false; const timers: ReturnType<typeof setTimeout>[] = [];
@@ -47,8 +47,7 @@ export function Film({ trade }: { trade: string }) {
       if (!gone) setFrozen(true);
     })();
     return () => { gone = true; timers.forEach(clearTimeout); };
-  }, [film, run]);
-  const again = () => { setFrozen(false); setShot(-1); setRun(run + 1); };
+  }, [film]);
   return (
     <div className={`film ${shot >= 0 ? "on" : ""} ${frozen ? "frozen" : ""}`} data-shot={shot}>
       <div className="wide" aria-hidden="true" style={{ left: `calc((100% - var(--w)) * ${film.focus})` }}>
@@ -58,7 +57,7 @@ export function Film({ trade }: { trade: string }) {
             {film.hole && i === film.shots.length - 1 && <i className="hole" style={{ left: `${film.hole[0] * 100}%`, top: `${film.hole[1] * 100}%` }} />}
           </div>))}
       </div>
-      {frozen && <><i className="flash" /><button type="button" className="again" onClick={again}>Replay</button></>}
+      {frozen && <i className="flash" />}
     </div>
   );
 }

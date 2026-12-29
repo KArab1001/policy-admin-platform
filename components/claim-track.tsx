@@ -1,7 +1,7 @@
 import { money, niceDate } from "@/lib/pricing";
 import type { Row } from "@/lib/db";
-const STEPS = ["Reported", "Being looked at", "Decided"];
-const NOW: Record<string, string> = { New: "We have it. Someone will read it next.", Reviewing: "Someone is reading it now.", Approved: "We agreed to pay this claim. Sending the money isn't built in this demo.", Declined: "We can't pay this claim. Contact us if you think that's wrong." };
+const STEPS = ["Reported", "In review", "Decided"];
+const NOW: Record<string, string> = { New: "Received and waiting for review.", Reviewing: "An adjuster is reviewing this claim.", Approved: "Approved for payment. Claim payments aren't part of this demo.", Declined: "Not covered under this policy. Contact us to appeal." };
 export function ClaimTrack({ k }: { k: Row }) {
   const at = k.status === "New" ? 0 : k.status === "Reviewing" ? 1 : 2;
   return <li className="claim"><div className="cover-top"><b>{k.cover}</b><span>{k.number}</span></div><p className="sub">{niceDate(k.happened_on)}, about {money(k.estimate)}. {k.what}</p>

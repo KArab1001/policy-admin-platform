@@ -2,7 +2,7 @@
 import { Brand } from "./brand";
 import { Picture } from "./explain";
 import { useRef, useState } from "react";
-import { basisOf, daysBetween, money, niceDate, plural, type Calc } from "@/lib/pricing";
+import { basisOf, money, niceDate, plural, type Calc } from "@/lib/pricing";
 import { owed, plain, verb } from "@/lib/explain";
 import type { Entry, Payment } from "@/lib/services";
 
@@ -20,31 +20,22 @@ export function Statement({ ledger, payments, links, products, policy }: { polic
           run += e.amount;
           return (
             <li key={e.id} className={e.corrects_id ? "linked" : ""}>
-              <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. Explain this`}>
+              <button onClick={() => show(e)} aria-label={`${e.title}. ${signed(e)}. View calculation`}>
                 <time>{niceDate(e.created_at)}</time>
-                <span className="what"><b>{e.title}</b><small>{plain(e)}</small><Strip e={e} product={products[e.coverage_id ?? ""]} policy={policy} /><u>Explain this</u></span>
+                <span className="what"><b>{e.title}</b><small>{plain(e)}</small><u>View calculation</u></span>
                 <span className={`amt ${e.amount < 0 ? "minus" : ""}`}><small>{verb(e)}</small>{money(Math.abs(e.amount))}<small>{owed(run)}</small></span>
               </button>
             </li>
           );
         })}
       </ol>
-      <dialog ref={ref} className="receipt" aria-label="What this line means" onClick={(ev) => ev.target === ref.current && ref.current?.close()}>
+      <dialog ref={ref} className="receipt" aria-label="Calculation" onClick={(ev) => ev.target === ref.current && ref.current?.close()}>
         {open && <Receipt e={open} ledger={ledger} payments={payments} links={links} products={products} policy={policy} show={show} close={() => ref.current?.close()} />}
       </dialog>
     </>
   );
 }
 
-/** Which days of the year this line is about. The receipt says the same in words. */
-function Strip({ e, product, policy }: { e: Entry; product?: string; policy: { start: string; end: string } }) {
-  const c = e.calc as Calc | null, span = daysBetween(policy.start, policy.end);
-  if (!c || !product) return null;
-  const at = (d: string) => (daysBetween(policy.start, d) / span) * 100;
-  const [from, to, back] = c.kind === "charge" ? [c.from, c.to, false] : c.kind === "cancel" ? [c.cancelOn > c.from ? c.cancelOn : c.from, policy.end, true] : c.newFrom < c.oldFrom ? [c.newFrom, c.oldFrom, false] : [c.oldFrom, c.newFrom, true];
-  const a = at(from), b = at(to);
-  return b > a ? <span className={`strip t-${product}`} aria-hidden="true"><i className={back ? "back" : ""} style={{ left: `${a}%`, width: `${b - a}%` }} /></span> : null;
-}
 const L = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? "l strong" : "l"}><dt>{a}</dt><dd>{b}</dd></div>;
 
 function Receipt({ e, ledger, payments, links, products, policy, show, close }: { policy: { start: string; end: string }; e: Entry; ledger: Entry[]; payments: Payment[]; links: { payment_id: string; entry_id: string }[]; products: Record<string, string>; show: (e: Entry) => void; close: () => void }) {
@@ -66,38 +57,38 @@ function Receipt({ e, ledger, payments, links, products, policy, show, close }: 
       <dl>
         {c?.kind === "charge" && <>
           <L a={basisOf(products[e.coverage_id ?? ""])} b={money(c.insuredValue)} />
-          <L a="Yearly rate" b={`${(c.rateBps / 100).toFixed(2)}%`} />
-          <L a="Yearly premium" b={money(c.annual)} />
-          <L a="Days covered" b={`${c.days} of ${c.termDays}`} />
+          <L a="Annual rate" b={`${(c.rateBps / 100).toFixed(2)}%`} />
+          <L a="Annual premium" b={money(c.annual)} />
+          <L a="Days in force" b={`${c.days} of ${c.termDays}`} />
           <p className="sum">{money(c.annual)} × {c.days} ÷ {c.termDays}</p>
         </>}
         {c?.kind === "correction" && <>
-          <L a="Yearly premium" b={money(c.annual)} />
+          <L a="Annual premium" b={money(c.annual)} />
           <L a={`Was from ${niceDate(c.oldFrom)}`} b={plural(c.oldDays, "day")} />
           <L a={`Now from ${niceDate(c.newFrom)}`} b={plural(c.newDays, "day")} />
           <p className="sum">{money(c.annual)} × {c.newDays} ÷ {c.termDays}</p>
-          <L a="Should have been" b={money(c.newAmount)} />
+          <L a="Corrected premium" b={money(c.newAmount)} />
           <L a="Already billed" b={money(-c.oldAmount)} />
         </>}
         {c?.kind === "cancel" && <>
-          <L a="Yearly premium" b={money(c.annual)} />
-          <L a="Days used" b={`${c.usedDays} of ${c.termDays}`} />
+          <L a="Annual premium" b={money(c.annual)} />
+          <L a="Days in force" b={`${c.usedDays} of ${c.termDays}`} />
           <p className="sum">{money(c.annual)} × {c.usedDays} ÷ {c.termDays}</p>
-          <L a="Cost of days used" b={money(c.earned)} />
+          <L a="Earned premium" b={money(c.earned)} />
           <L a="Already billed" b={money(-c.charged)} />
         </>}
         {own && <>
-          <L a="Handled by" b={own.provider === "stripe" ? "Stripe (test mode)" : "Simulated"} />
+          <L a="Processor" b={own.provider === "stripe" ? "Stripe (test mode)" : "Simulated"} />
           <L a="Reference" b={own.provider_ref ?? own.id} />
-          {source && <L a="Back to payment" b={source.provider_ref ?? source.id} />}
+          {source && <L a="Original payment" b={source.provider_ref ?? source.id} />}
         </>}
         <L strong a={verb(e)} b={money(Math.abs(e.amount))} />
       </dl>
-      {e.reason && <p className="why">Reason given: {e.reason}</p>}
+      {e.reason && <p className="why">Reason: {e.reason}</p>}
       {original && <><h4>Original charge</h4><Jump x={original} /></>}
-      {corrections.length > 0 && <><h4>Changed later by</h4>{corrections.map((x) => <Jump key={x.id} x={x} />)}</>}
-      {covers.length > 0 && <><h4>This settled</h4>{covers.map((x) => <Jump key={x.id} x={x} />)}</>}
-      {!own && <><h4>Settled by</h4>{settledBy.length ? settledBy.map((p) => { const x = ledger.find((l) => l.payment_id === p.id); return x && <Jump key={p.id} x={x} />; }) : <p className="why">Not settled yet</p>}</>}
+      {corrections.length > 0 && <><h4>Adjusted by</h4>{corrections.map((x) => <Jump key={x.id} x={x} />)}</>}
+      {covers.length > 0 && <><h4>Applied to</h4>{covers.map((x) => <Jump key={x.id} x={x} />)}</>}
+      {!own && <><h4>Paid by</h4>{settledBy.length ? settledBy.map((p) => { const x = ledger.find((l) => l.payment_id === p.id); return x && <Jump key={p.id} x={x} />; }) : <p className="why">Unpaid</p>}</>}
       <button className="btn" onClick={close}>Close</button>
     </div>
   );

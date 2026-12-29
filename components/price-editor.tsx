@@ -23,8 +23,8 @@ export function PriceEditor({ live, start, reason = "", book, held }: { live: Ra
   const next = Object.fromEntries(Object.entries(text).map(([k, t]) => [k, read(t) ?? live[k as keyof Rates]])) as Rates;
   const Rate = (k: keyof Rates, name: string, hint: string) => <label key={k} className="rate"><span>{name}<small>{hint}</small></span><span className="pc"><input name={k} required inputMode="decimal" pattern="\d{1,2}(\.\d{1,2})?" title="A number with up to 2 decimals, like 1.25" value={text[k]} onChange={(e) => setText({ ...text, [k]: e.target.value })} aria-describedby={`was-${k}`} /><i aria-hidden="true">%</i></span><small id={`was-${k}`} className={next[k] !== live[k] ? "changed" : ""}>{next[k] !== live[k] ? `Was ${pct(live[k])}` : "Same as now"}</small></label>;
   return <form action={savePrices} className="pricer"><div className="stack">
-      {COVERS.map((c) => Rate(c, PRODUCTS[c].label, `Yearly, on ${basisOf(c) === "Insured for" ? "the amount insured" : `the ${basisOf(c).toLowerCase()}`}`))}
+      {COVERS.map((c) => Rate(c, PRODUCTS[c].label, `Yearly, on ${basisOf(c) === "Insured value" ? "the insured value" : `the ${basisOf(c).toLowerCase()}`}`))}
       {Rate("noSprinklers", "Extra for no sprinklers", "Added to commercial property")}
-      <label>Why is it changing?<textarea name="reason" required maxLength={300} rows={2} defaultValue={reason} placeholder="Repairs cost more this year" /></label><Go>Save draft</Go></div>
+      <label>Why is it changing?<textarea name="reason" required maxLength={300} rows={2} defaultValue={reason} placeholder="Repairs cost more this year" /></label><Go>Save</Go></div>
     <PriceTest live={live} next={next} book={book} held={held} /></form>;
 }

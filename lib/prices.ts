@@ -6,7 +6,7 @@ import { id, must, now, today } from "./services.ts";
 /** A numbered price list. A draft can change. Once approved, its prices never do: a new price is always a new list. */
 export type PriceList = { id: string; version: number; rates: Rates; status: "draft" | "approved" | "dropped"; reason: string; made_by: string; updated_at: string; approved_by: string | null; live_from: string | null };
 export const RATE_KEYS = [...Object.keys(PRODUCTS), "noSprinklers"] as (keyof Rates)[];
-export const rateName = (k: keyof Rates) => (k === "noSprinklers" ? "Extra for no sprinklers" : PRODUCTS[k as ProductKey].label);
+export const rateName = (k: keyof Rates) => (k === "noSprinklers" ? "No sprinkler surcharge" : PRODUCTS[k as ProductKey].label);
 export const changes = (a: Rates, b: Rates) => RATE_KEYS.filter((k) => a[k] !== b[k]);
 const said = (a: Rates, b: Rates) => changes(a, b).map((k) => `${rateName(k)} ${pct(a[k])} to ${pct(b[k])}`).join(", ");
 
@@ -27,7 +27,7 @@ export function readRates(get: (k: string) => string): Rates {
     const t = get(k).trim().replace(/%$/, "");
     must(/^\d{1,2}(\.\d{1,2})?$/.test(t), `${rateName(k)} needs a number with up to 2 decimals, like 1.25.`);
     const n = Math.round(Number(t) * 100);
-    must(k === "noSprinklers" ? n <= 500 : n >= 1 && n <= 2000, k === "noSprinklers" ? "The extra for no sprinklers can be 0% to 5%." : `${rateName(k)} can be 0.01% to 20%.`);
+    must(k === "noSprinklers" ? n <= 500 : n >= 1 && n <= 2000, k === "noSprinklers" ? "The no sprinkler surcharge can be 0% to 5%." : `${rateName(k)} can be 0.01% to 20%.`);
     return [k, n];
   })) as Rates;
 }
