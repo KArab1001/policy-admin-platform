@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Head, Portal } from "@/components/portal";
 import { Coverages, RefundNote } from "@/components/policy-parts";
 import { Go } from "@/components/ui";
+import { Voyage } from "@/components/voyage";
 import { pay, requote } from "../actions";
 import { myPolicy } from "@/lib/load";
 import { getBrokerUser, quotesFor } from "@/lib/sales";
@@ -18,11 +19,11 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
     ({ me, v, others: old } = await myPolicy());
     if (!v) redirect("/cover/quotes");
   }
-  const p = v.policy, t = today(), active = p.status === "active";
+  const sp = await searchParams, p = v.policy, t = today(), active = p.status === "active";
   const status = !active ? (p.cancelled_on <= t ? "Canceled" : `Cancels ${niceDate(p.cancelled_on)}`) : t < p.start_date ? "Not yet effective" : t >= p.end_date ? "Expired" : "Active";
   const agent = p.agent_id ? await getBrokerUser(p.agent_id) : null, annual = v.coverages.filter((c) => !c.ended_on).reduce((n, c) => n + c.annual, 0);
   return (
-    <Portal me={me} at="/cover" notice={await searchParams}>
+    <>{String(sp.ok ?? "").startsWith("Payment received") && <Voyage leaving />}<Portal me={me} at="/cover" notice={sp}>
       <Head title={me.customer.business} sub={`Policy ${p.number}`}>{v.balance > 0 && <form action={pay}><input type="hidden" name="policyId" value={p.id} /><Go>Pay</Go></form>}{!active && <form action={requote}><Go className={v.balance > 0 ? "btn line" : "btn"}>Quote</Go></form>}</Head>
       <RefundNote cents={v.balance} />
       <dl className="facts"><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Policy term</dt><dd>{niceDate(p.start_date)}</dd><small>to {niceDate(p.cancelled_on ?? p.end_date)}</small></div><div><dt>Annual premium</dt><dd>{usd(annual)}</dd></div>
@@ -44,6 +45,6 @@ export default async function Cover({ searchParams }: { searchParams: Promise<an
           <Row href="/cover/ai" title="AI access" text="Connect an assistant to this policy" />
           {agent && <li><a href={`mailto:${agent.email}`}><span><b>{agent.name}</b><small>Broker, {agent.broker}</small></span><span aria-hidden="true">→</span></a></li>}</ul></section></div>
       {old.length > 0 && <section><h2>Previous policies</h2><ul className="links">{old.map((x) => <Row key={x.id} href={`/cover/billing?policy=${x.id}`} title={x.number} text={`${x.status === "cancelled" ? "Canceled" : "Ended"} ${niceDate(x.cancelled_on ?? x.end_date)}${x.balance ? `, ${x.balance < 0 ? "refund" : "balance"} due ${money(Math.abs(x.balance))}` : ""}`} />)}</ul></section>}
-    </Portal>
+    </Portal></>
   );
 }

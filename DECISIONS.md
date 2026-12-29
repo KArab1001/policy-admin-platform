@@ -209,3 +209,9 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - Phones have their own square film, because the words would be too small in the wide one.
 - The handwriting is EMS Felix, a free single-line font, so the flame can follow every letter. It rises at the same angle as the rocket.
 - The review bubbles are white with dark writing and orange names. Peach bubbles on a cream page were too much of the same color.
+
+**29 Dec 2026: The homepage rocket flies through the application.** It crosses the sky at the top of the quote, one hop for each step, and leaves the picture once the policy is paid for. It drifts up and down as it flies, and its steam sets white like the headline, then fades.
+- It only shows on the customer's own application. A broker quotes all day, so they keep the plain screen.
+- The step number and the list of answers stay. The rocket adds to them, so nobody has to read a picture to know where they are.
+- It has a Pause button, and stays still on a device that asks for less motion.
+- The application screens have larger type, larger fields, one main button and a short slide between steps.
