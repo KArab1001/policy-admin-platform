@@ -18,7 +18,7 @@ function stamps() {
   return { clouds, fire: make((c) => { blob(c, 48, 48, 48, "255,112,24", 0.9); blob(c, 48, 48, 26, "255,214,130", 1); }) };
 }
 
-/** The homepage rocket, crossing the top of the application. Each step moves it on, its steam sets white and fades, and it leaves the picture once the policy is paid for.
+/** The homepage rocket, crossing the top of the application. Each step moves it on, its smoke fades behind it, and it leaves the picture once the policy is paid for.
  *  `at` is the stop it is flying to. `leaving` is the page after payment: it only shows for someone who was on the journey. */
 export function Voyage({ at = 0, leaving, children }: { at?: number; leaving?: boolean; children?: React.ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null), goal = useRef(at), from = useRef<number | null | undefined>(undefined), spot = useRef<number | null>(null), on = useMoving(), [gone, setGone] = useState(Boolean(leaving)), [shut, setShut] = useState(false);
@@ -32,7 +32,6 @@ export function Voyage({ at = 0, leaving, children }: { at?: number; leaving?: b
     const stop = () => (leaving ? 1.25 : STOPS[goal.current]), first = from.current ?? null;
     // It comes in from the left the first time, and from the last stop after a page change.
     let place = on ? (spot.current ?? (leaving ? STOPS[5] : first !== null && first < at ? STOPS[first] : first === at && at ? STOPS[at] : -0.25)) : stop(), speed = 0, y = 0, tilt = 0;
-    const stars = Array.from({ length: 46 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: (i * 0.7548776) % 1, r: 0.4 + ((i * 0.5698402) % 1) ** 3 * 1.3, d: 0.25 + ((i * 0.41421) % 1) * 0.75 }));
     const fit = () => { const b = el.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); W = b.width; H = b.height; lane = Math.min(H, 104); mid = H - lane / 2; L = W < 700 ? 74 : 112; el.width = W * k; el.height = H * k; c.setTransform(k, 0, 0, k, 0, 0); if (!on) draw(); };
     const drift = (at: number) => Math.sin(at * 1.15) * lane * 0.08 + Math.sin(at * 0.47 + 1.3) * lane * 0.055;
     const tailX = () => place * (W - L * 1.1);
@@ -54,7 +53,6 @@ export function Voyage({ at = 0, leaving, children }: { at?: number; leaving?: b
     };
     const draw = () => {
       c.clearRect(0, 0, W, H);
-      for (const s of stars) { const x = (((s.x * W - t * 9 * s.d - place * 90 * s.d) % W) + W) % W; c.globalAlpha = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * (1 + s.d) + s.x * 40)); c.fillStyle = "#fff"; c.beginPath(); c.arc(x, s.y * H, s.r, 0, 6.283); c.fill(); }
       const nx = tailX(), ny = mid + y;
       for (const p of puffs) {
         const u = p.age / p.life; if (u >= 1) continue;
