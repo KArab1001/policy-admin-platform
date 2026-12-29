@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Brand } from "./brand";
 import { Seen } from "./seen";
 import { Art, type ArtName } from "./art";
+import { MotionButton } from "./motion";
 import { PRODUCTS } from "@/lib/pricing";
 import { COVERS } from "@/lib/quote";
 
@@ -20,7 +21,7 @@ export function Site({ children }: { children: React.ReactNode }) {
         <nav aria-label="Support"><b>Support</b><Link href="/help">Help</Link><Link href="/claims">Claims</Link><Link href="/contact">Contact</Link><Link href="/legal/complaints">Complaints</Link><Link href="/legal/accessibility">Accessibility</Link></nav>
         <nav aria-label="Legal"><b>Legal</b><Link href="/legal/terms">Terms</Link><Link href="/legal/policy">Policy wording</Link><Link href="/legal/refunds">Refunds</Link><Link href="/legal/privacy">Privacy</Link><Link href="/legal/licensing">Licensing</Link><Link href="/legal/security">Security</Link></nav>
         <nav aria-label="Login"><b>Login</b><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Staff</Link></nav></div>
-        <div className="base"><Brand href="/" tag="" /><p>Work trial demo with sample data. Logo used with Corgi&rsquo;s permission. Not a Corgi product.</p></div></footer>
+        <div className="base"><Brand href="/" tag="" /><p>Work trial demo with sample data. Logo used with Corgi&rsquo;s permission. Not a Corgi product.</p><MotionButton /></div></footer>
     </div>
   );
 }
