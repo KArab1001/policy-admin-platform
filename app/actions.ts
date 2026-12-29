@@ -10,6 +10,7 @@ import { setLicense, setRule } from "@/lib/market";
 import { query } from "@/lib/db";
 import { actor, canChange, canSee, clearSession, getMe, home, requireAdmin, requireBroker, requireHolder, place, requireMe, setSession, type Me } from "@/lib/session";
 import { addStaff, may, refusal, removeStaff, setRole, signInStaff, type Job } from "@/lib/staff";
+import { inviteCode, readInvite } from "@/lib/share";
 import * as desk from "@/lib/desk";
 import { TERMS } from "@/lib/legal";
 import { niceDate, type ProductKey } from "@/lib/pricing";
@@ -36,6 +37,7 @@ async function origin() {
   const h = await headers();
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 }
+const inviteLink = async (quoteId: string) => `${await origin()}/invite/${inviteCode(quoteId)}`;
 /** Someone's address, only to slow down guessing. It's scrambled before it's stored. */
 const from = async () => (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 /** Staff whose role covers the job. Everyone else goes back with the reason. */
@@ -139,15 +141,32 @@ export async function issue(f: FormData) {
     return { to: `/policies/${await v.buyQuote(id, actor(me), true, seller(me))}`, ok: "Policy issued and client billed." };
   });
 }
+/** The broker enters who the client is. The client gets a link and completes the quote. */
+export async function invite(f: FormData) {
+  const { user } = await requireBroker(), base = await origin();
+  await run("/broker/invite", async () => {
+    const r = await v.inviteClient({ trade: str(f, "trade"), business: str(f, "business"), owner: str(f, "owner"), email: str(f, "email") }, user, (id) => `${base}/invite/${inviteCode(id)}`);
+    await desk.tally("started");
+    return { to: `/broker/clients/${r.customerId}`, ok: `Invitation sent to ${str(f, "owner")}.` };
+  });
+}
+/** Opens the client's own account from the link their broker sent. */
+export async function acceptInvite(f: FormData) {
+  const id = readInvite(str(f, "code")), x = id && (await v.getQuote(id));
+  if (!x || x.status !== "open") redirect("/signin");
+  await setSession({ role: "holder", id: x.customer_id });
+  const open = (await v.quotesFor(x.customer_id)).filter((q) => q.status === "open");
+  redirect(open.length > 1 ? "/cover/quotes" : `/quote/${x.id}`);
+}
 export async function sendQuote(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id, true);
   const back = me.role === "admin" ? `/admin/customers/${x.customer_id}` : `/broker/clients/${x.customer_id}`;
-  await run(back, async () => { await v.sendQuote(id, actor(me), seller(me)); return { to: back, ok: `Quote ${x.number} sent to ${x.owner}.` }; });
+  await run(back, async () => { await v.sendQuote(id, actor(me), seller(me), await inviteLink(id)); return { to: back, ok: `Quote ${x.number} sent to ${x.owner}.` }; });
 }
 export async function nudge(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id, true);
   const back = me.role === "admin" ? `/admin/customers/${x.customer_id}` : `/broker/clients/${x.customer_id}`;
-  await run(back, async () => { await v.nudge(id, actor(me)); return { to: back, ok: `Reminder sent to ${x.owner}.` }; });
+  await run(back, async () => { await v.nudge(id, actor(me), await inviteLink(id)); return { to: back, ok: `Reminder sent to ${x.owner}.` }; });
 }
 export async function copyQuote(f: FormData) {
   const id = str(f, "quoteId"), { me, x } = await quoteFor(id);
@@ -234,7 +253,7 @@ export async function moveClaim(f: FormData) {
 }
 /** Only for payments that were created without Stripe. */
 export async function simulate(f: FormData) {
-  const [p] = await query("select x.*, l.status as policy_status from payments x join policies l on l.id=x.policy_id where x.id=$1", [str(f, "paymentId")]);
+  const [p] = await query("select x.*, l.start_date from payments x join policies l on l.id=x.policy_id where x.id=$1", [str(f, "paymentId")]);
   if (!p || p.provider !== "simulated" || p.direction !== "payment") redirect("/");
   await policyFor(p.policy_id);
   const good = str(f, "result") === "succeeded";
@@ -243,7 +262,7 @@ export async function simulate(f: FormData) {
     s.must(p.status !== "expired", "That checkout has expired. Start a new payment.");
     await s.settle(p.id, good ? "succeeded" : "failed", "sim_" + p.id.slice(4));
     s.must(good, "The card was declined. Nothing was taken.");
-    return { to: "/cover", ok: x ? "Payment received. Your policy is active." : "Payment received." };
+    return { to: "/cover", ok: x ? `Payment received. ${p.start_date > s.today() ? `Coverage starts ${niceDate(p.start_date)}.` : "Your policy is active."}` : "Payment received." };
   });
 }
 /** Asks Stripe again and records the payment only if Stripe confirms it. */

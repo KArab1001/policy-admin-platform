@@ -19,3 +19,10 @@ export function readCode(code: string): { policyId: string; holder: string } | n
   const [policyId, holder] = JSON.parse(Buffer.from(v, "base64url").toString());
   return { policyId, holder };
 }
+
+/** The link in a broker's email to a client. It names one quote and stops working once that quote is bought or closed. */
+export const inviteCode = (quoteId: string) => `${quoteId}.${sign("invite:" + quoteId)}`;
+export function readInvite(code: string): string | null {
+  const [id, sig] = code.split(".");
+  return id && sig && same(sig, sign("invite:" + id)) ? id : null;
+}

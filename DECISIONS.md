@@ -175,3 +175,5 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - A thin bar shows while a page loads. I didn't use Next.js loading screens because they make redirects and missing pages answer as if they had loaded.
 - The main button keeps Corgi's #ff5c00. White on it only passes the contrast rules when it is large and bold, so the word on a main button is larger than the text around it.
 - Two layered stylesheets are now one, ordered by purpose, with one scale for spacing, type and corners.
+
+**29 Dec 2026: Brokers can invite a client.** A broker could finish a quote and email it, but couldn't hand the questions to the client, and the email had no link. Clients now has Invite. The link is signed, names one quote and stops working once that quote is bought or closed. Every quote email and reminder carries the same link. The client page shows it too, because demo emails only reach a test inbox.

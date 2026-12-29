@@ -160,19 +160,26 @@ export async function reviewQuote(quoteId: string, decision: "approved" | "decli
   await tx((q) => mark(q, quoteId, decision === "approved" ? "Approved by underwriting" : "Declined by underwriting", actor));
 }
 
-export async function sendQuote(quoteId: string, actor: string, seller?: Seller) {
+/** A broker sets the client up and the client answers the questions. The client stays with the broker who invited them. */
+export async function inviteClient(i: { trade: string; business: string; owner: string; email: string }, by: BrokerUser, link: (quoteId: string) => string = () => "") {
+  const r = await startQuote(i, by), x = (await getQuote(r.quoteId))!;
+  await tx((q) => mark(q, r.quoteId, `Invited ${x.owner}`, by.name));
+  await notify(r.quoteId, `${by.broker} invited you to get a quote`, `Hi ${x.owner}, ${by.name} at ${by.broker} has started a quote for ${x.business}. Complete it here: ${link(r.quoteId)}`);
+  return r;
+}
+export async function sendQuote(quoteId: string, actor: string, seller?: Seller, link = "") {
   const x = await getQuote(quoteId);
   must(x && x.status === "open" && x.step >= 3, "Finish the quote before sending it.");
   must(x.review === "none" || x.review === "approved", "This quote is in underwriting.");
   await mustBeAllowed(x.answers.state, x.answers.covers ?? [], { business: x.business, actor, seller });
   await tx((q) => mark(q, quoteId, `Sent to ${x.owner}`, actor));
-  await notify(quoteId, `Your quote for ${x.business}`, `Hi ${x.owner}, your quote ${x.number} has an annual premium of ${money(quoteTotal(x))}. It is valid until ${niceDate(x.expires_on!)}.`);
+  await notify(quoteId, `Your quote for ${x.business}`, `Hi ${x.owner}, your quote ${x.number} has an annual premium of ${money(quoteTotal(x))}. It is valid until ${niceDate(x.expires_on!)}.${link && ` Review and buy it here: ${link}`}`);
 }
-export async function nudge(quoteId: string, actor: string) {
+export async function nudge(quoteId: string, actor: string, link = "") {
   const x = await getQuote(quoteId);
   must(x && x.status === "open", "This quote is no longer open.");
   await tx((q) => mark(q, quoteId, "Reminder emailed", actor));
-  await notify(quoteId, `Complete your quote for ${x.business}`, `Hi ${x.owner}, your quote is saved. Log in to complete it.`);
+  await notify(quoteId, `Complete your quote for ${x.business}`, `Hi ${x.owner}, your quote is saved. ${link ? `Complete it here: ${link}` : "Log in to complete it."}`);
 }
 
 export type Loss = { policyId: string; coverageId: string; on: string; what: string; estimate: number };

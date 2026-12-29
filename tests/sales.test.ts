@@ -6,6 +6,7 @@ const s = await import("../lib/services.ts");
 const v = await import("../lib/sales.ts");
 const { query } = await import("../lib/db.ts");
 const { addDays } = await import("../lib/pricing.ts");
+const { inviteCode, readInvite } = await import("../lib/share.ts");
 const { quoteTotal, quoteLines } = await import("../lib/quote.ts");
 
 let n = 0;
@@ -165,4 +166,20 @@ test("staff, brokers and customers see the same annual premium, and only a broke
 test("a new quote starts with nothing chosen for the customer", async () => {
   const [q] = await query("select answers from quotes where id=$1", [(await start()).quoteId]);
   assert.deepEqual(q.answers, {});
+});
+
+test("a client invited by a broker answers the questions, buys, and stays with that broker", async () => {
+  const [leo] = await query("select u.*, b.name as broker, b.commission_bps from broker_users u join brokers b on b.id=u.broker_id where u.name='Leo Park'");
+  let sent = "";
+  const r = await v.inviteClient({ trade: "Contractor", business: "Invited Co", owner: "Ivy", email: "ivy@example.com" }, leo as any, (id) => (sent = inviteCode(id)));
+  assert.equal(readInvite(sent), r.quoteId);
+  assert.equal(readInvite(sent.replace(/.$/, (c) => (c === "A" ? "B" : "A"))), null);
+  assert.equal(readInvite(inviteCode("other").replace("other", r.quoteId)), null);
+  await v.saveStep(r.quoteId, 1, place, "Ivy");
+  await v.saveStep(r.quoteId, 2, { covers: ["property", "auto"] }, "Ivy");
+  await v.saveStep(r.quoteId, 3, values, "Ivy");
+  await payFor(await v.buyQuote(r.quoteId, "Ivy"));
+  const mine = (await v.customers({ brokerId: leo.broker_id, agentId: leo.id })).find((c) => c.id === r.customerId)!;
+  assert.equal(mine.active.length, 1);
+  assert.equal(mine.collected, 290_000);
 });

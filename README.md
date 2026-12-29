@@ -34,6 +34,12 @@ Customer and broker accounts have no password, because they're samples. Staff do
 
 A customer goes through business, coverage, limits, term, then the quote. A broker starts with the client's name, contact and address, or opens an existing client. No page shows a price before a quote has been rated.
 
+There are three ways to a policy:
+
+1. **The customer buys directly.** They select **Quote** on the public site, or log in, and pay.
+2. **The broker invites the customer.** **Clients, Invite** sends a link. The customer completes the quote, accepts the terms and pays. They stay on that broker's client list.
+3. **The broker does it for them.** **Clients, Add** completes the quote. The broker then emails it for the customer to buy, or issues the policy and the customer is billed.
+
 Every line on a statement opens to its calculation. A test checks that each calculation adds up to the balance for every sample policy.
 
 ## Servicing a policy
