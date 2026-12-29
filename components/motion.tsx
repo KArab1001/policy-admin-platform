@@ -23,3 +23,14 @@ export function Loop({ still, loop, ...img }: { still: string; loop: string } & 
   useEffect(() => { if (!play || ready) return; let gone = false; const i = new Image(); i.src = loop; i.decode().then(() => { if (!gone) setReady(true); }, () => {}); return () => { gone = true; }; }, [play, ready, loop]);
   return <img ref={ref} {...img} src={play && ready ? loop : still} alt="" />;
 }
+
+/** A silent clip over its still. `once` plays a single time and holds its last frame, which is the still. */
+export function Clip({ name, w, h, once }: { name: string; w: number; h: number; once?: boolean }) {
+  const [ref, seen] = useInView<HTMLDivElement>(0.4), video = useRef<HTMLVideoElement>(null), on = useMoving(), [shown, setShown] = useState(false);
+  useEffect(() => {
+    const v = video.current!;
+    if (seen && on) { if (!v.ended) v.play().catch(() => {}); } else v.pause();
+  }, [seen, on]);
+  return <div ref={ref} className="clip" aria-hidden="true"><img src={`/film/${name}.webp`} width={w} height={h} alt="" loading="lazy" />
+    <video ref={video} className={shown ? "on" : ""} src={`/film/${name}.mp4`} width={w} height={h} muted playsInline loop={!once} preload="none" disablePictureInPicture tabIndex={-1} onPlaying={() => setShown(true)} /></div>;
+}
