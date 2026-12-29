@@ -535,18 +535,15 @@ div > .btn + .fine { margin-top: .5rem; }
 .menu > div a:hover { background: var(--hover); }
 .onphone { display: none; }
 
-/* The rocket, framed like a photo. The headline is printed over it and runs past its edges, and the word on the rocket sits between the two lines. */
+/* The rocket film, framed like a photo. It writes the headline itself, so the page's own copy of it is only for screen readers and search. */
 .launch { padding: 1.5rem var(--gut) 2.25rem; }
 .print { container-type: inline-size; position: relative; max-width: 1040px; margin: 0 auto; }
-.sky { position: relative; width: 74cqw; margin: 5cqw auto 0; aspect-ratio: 2; overflow: hidden; border-radius: var(--r2); background: #101b3c; }
-.sky :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 50%; }
+.sky { position: relative; width: 88cqw; margin: 0 auto; aspect-ratio: 2; overflow: hidden; border-radius: var(--r2); background: #101b3c; }
+.sky :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sky video { opacity: 0; }
 .launch:is(.fly, .land) video { opacity: 1; }
-.home .print h1 { position: static; margin: 0; max-width: none; color: var(--deed); font-size: 10cqw; line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
-.print h1 span { position: absolute; left: 5cqw; top: -1.2cqw; }
-.print h1 span:last-child { left: auto; right: 1cqw; top: 36.4cqw; }
-.print h1 .painted { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.print .acts { margin-top: 1.25rem; padding-left: 5cqw; min-height: 5cqw; align-items: flex-start; }
+.home .print h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.print .acts { margin-top: 1.25rem; padding-left: 6cqw; }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 /* An object floating in the sky, used at the top of a page and beside each coverage */
 .opening { display: grid; grid-template-columns: 1fr 1.25fr; align-items: center; gap: 2rem 4rem; padding: 2rem var(--gut); border-bottom: 1px solid var(--line); }
@@ -686,14 +683,10 @@ div > .btn + .fine { margin-top: .5rem; }
   .rate { grid-template-columns: minmax(0, 1fr) 104px; }
   .rate > small { grid-column: 2; text-align: right; }
 }
-@media (max-width: 1040px) { .print .acts { margin-top: 3rem; } }
 @media (max-width: 640px) {
   .launch { padding: 1rem 1rem 1.5rem; }
-  .sky { width: 100%; margin-top: 9.5cqw; aspect-ratio: 1.45; }
-  .home .print h1 { font-size: 15cqw; }
-  .print h1 span { left: 2cqw; top: -1cqw; }
-  .print h1 span:last-child { left: 2cqw; right: auto; top: 71cqw; font-size: 12.6cqw; }
-  .print .acts { padding: 0; margin-top: 10cqw; }
+  .sky { width: 100%; aspect-ratio: 1; }
+  .print .acts { padding: 0; }
 }
 @media (max-width: 520px) {
   .two2, .types { grid-template-columns: minmax(0, 1fr); }
