@@ -26,7 +26,6 @@ export default function Home() {
   return (
     <Site>
       <Launch><Link className="btn" href="/get-started">Quote</Link><Link className="btn line" href="/insurance">Coverage</Link></Launch>
-      <Reviews />
       <nav className="direct" aria-label="Go directly to"><span>Go directly to</span>{GO.map(([t, h]) => <Link key={h} href={h}>{t}</Link>)}</nav>
 
       <section className="intro"><h2>Commercial insurance, from quote to claim</h2>
@@ -34,6 +33,8 @@ export default function Home() {
         <dl className="figures"><div><dt>Coverages on one policy</dt><dd>5</dd></div><div><dt>Days a quote is held</dt><dd>30</dd></div><div><dt>Cancellation fee</dt><dd>$0</dd></div><div><dt>States open for sale</dt><dd>{Object.keys(STATES).length}</dd></div></dl></section>
 
       <section className="filing"><h2>The policy file</h2><Sheets pages={PAGES} /></section>
+
+      <Reviews />
 
       <Climb />
 

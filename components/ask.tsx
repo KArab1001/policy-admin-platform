@@ -8,6 +8,7 @@ import { Brand, Legal } from "./brand";
 import { Money } from "./quote-form";
 import { count } from "./seen";
 import { Go } from "./ui";
+import { Voyage } from "./voyage";
 
 /** A client the broker already looks after, with the address from their last quote. */
 export type Client = { id: string; business: string; owner: string; email: string; trade: string; street: string; city: string; state: string; zip: string };
@@ -45,10 +46,10 @@ export function Ask({ trade: first, need, today, blocked, list, client }: { clie
   // The portal already has a main, and a page can only have one.
   const Body = client ? "div" : "main";
   const back = step > 0 && <button type="button" className="link up" onClick={() => go(step - 1)}>Back</button>;
-  const head = <>{back}<div className="head"><div><h1 ref={top} tabIndex={-1}>{heads[step][0]}</h1><p className="sub">Step {step + 1} of 5{client && step > 0 && `, quote for ${who.business}`}</p></div></div></>;
+  const head = <>{back}<div className="head"><div><h1 key={step} ref={top} tabIndex={-1}>{step === 4 ? <><span className="sr">{heads[4][0]}</span><span aria-hidden="true"><span className="roll">{[...usd(total)].map((d, i) => <i key={i} style={{ "--n": i } as React.CSSProperties}>{d}</i>)}</span> annual premium</span></> : heads[step][0]}</h1><p className="sub">Step {step + 1} of 5{client && step > 0 && `, quote for ${who.business}`}</p></div></div></>;
   return (
     <div className={client ? "askpage inside" : "askpage"}>
-      {!client && <header className="top"><Brand href="/" /><nav className="pills" aria-label="Account"><Link href="/help/get-a-price">Help</Link><Link href="/signin">Login</Link></nav></header>}
+      {!client && <Voyage at={step}><header className="top"><Brand href="/" /><nav className="pills" aria-label="Account"><Link href="/help/get-a-price">Help</Link><Link href="/signin">Login</Link></nav></header></Voyage>}
       {client && head}
       <div className="asksplit"><Body className="askbody">{!client && head}{heads[step][1] && <p className="sub">{heads[step][1]}</p>}
         {step === 0 && !client && <div className="ask">

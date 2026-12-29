@@ -202,10 +202,16 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 
 **29 Dec 2026: The opening is a framed picture, not a full screen.** The rocket film took up the whole first screen. It is now about half that size, and the headline is printed over it in orange, running past the edges of the frame. The headline shows from the start instead of waiting for the rocket. Phones use the same film, so the separate tall one is gone.
 
-**29 Dec 2026: The sliding strip shows sample reviews.** It replaces the sliding business names, which copied corgi.com too closely. The reviews are written for the demo, and the strip is headed "Sample reviews" so nobody takes them for real customers. Each speaker is a policyholder in the sample data. The portraits are drawn, not photos of real people.
+**29 Dec 2026: The sliding strip shows sample reviews.** It replaces the sliding business names, which copied corgi.com too closely. The reviews are written for the demo, and the strip is headed "Sample reviews" so nobody takes them for real customers. Each speaker is a policyholder in the sample data. The portraits are drawn, not photos of real people. It sits between the policy file and "Coverage for every stage", so the opening leads straight into what the product does.
 
 **29 Dec 2026: The rocket writes the headline.** The orange headline printed over the frame is gone. The rocket now glides along each line and its flame writes "Commercial." and "for your business" in handwriting. Each letter is fire at first and sets white, like the stars. It first flew the shape of every letter, which was too much movement to read. The rocket then loops, stops in the middle with "insurance" on its side, and freezes there.
 - The headline is still text in the page for screen readers and search. Paused, on a device that asks for less motion, or without scripts, the finished picture shows straight away.
 - Phones have their own square film, because the words would be too small in the wide one.
 - The handwriting is EMS Felix, a free single-line font, so the flame can follow every letter. It rises at the same angle as the rocket.
 - The review bubbles are white with dark writing and orange names. Peach bubbles on a cream page were too much of the same color.
+
+**29 Dec 2026: The homepage rocket flies through the application.** It crosses the sky at the top of the quote, one hop for each step, and leaves the picture once the policy is paid for. It drifts up and down as it flies, and its steam sets white like the headline, then fades.
+- It only shows on the customer's own application. A broker quotes all day, so they keep the plain screen.
+- The step number and the list of answers stay. The rocket adds to them, so nobody has to read a picture to know where they are.
+- It has a Pause button, and stays still on a device that asks for less motion.
+- The application screens have larger type, larger fields, one main button and a short slide between steps.
