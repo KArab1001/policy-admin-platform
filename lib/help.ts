@@ -5,14 +5,14 @@ export type Guide = { title: string; for: Reader; intro: string; steps: [string,
 export const GUIDES: Record<string, Guide> = {
   "get-a-price": { title: "Get a quote", for: "customers", intro: "Five steps, then the annual premium.", steps: [
     ["Business", "Select a business type."],
-    ["Coverage", "Typical coverage is preselected. Add or remove any of it."],
+    ["Coverage", "Select one or more coverages."],
     ["Limits", "Enter property values, vehicle value, payroll and limits. Estimates are accepted."],
     ["Term", "Select the state and effective date, and disclose claims from the last 3 years."],
     ["Quote", "Review the premium and save it with your contact details. A saved quote is valid for 30 days."],
     ["Buy", "Accept the terms and pay by card. The policy is issued once payment clears."]], go: ["Quote", "/get-started"], more: ["read-my-bill", "prove-i-am-covered"] },
   "read-my-bill": { title: "Read your statement", for: "customers", intro: "Each charge, credit, payment and refund has its own line.", steps: [
     ["Open Billing", "The balance or refund due is at the top."],
-    ["Select a line", "View calculation shows the annual premium, the days in force and the result."],
+    ["Select a line", "Calculation shows the annual premium, the days in force and the result."],
     ["Check adjustments", "A change posts as a new line linked to the original charge. Posted lines are never edited."]], go: ["Billing", "/cover/billing"], more: ["change-cover", "cancel-and-refunds"] },
   "change-cover": { title: "Change a policy", for: "customers", intro: "The premium change is shown before you confirm.", steps: [
     ["Open Policy", "Go to Change policy."],
@@ -80,11 +80,11 @@ export const GUIDES: Record<string, Guide> = {
 };
 export type Faq = { q: string; a: string; guide: string };
 export const FAQS: Faq[] = [
-  { q: "What coverage does my business need?", a: "Most shops carry property and general liability. Employees usually require workers' compensation, and business vehicles need commercial auto. The quote preselects typical coverage by business type.", guide: "get-a-price" },
+  { q: "What coverage does my business need?", a: "Most shops carry property and general liability. Employees usually require workers' compensation, and business vehicles need commercial auto.", guide: "get-a-price" },
   { q: "When does coverage start?", a: "On the effective date, once payment clears. It can be up to 60 days ahead.", guide: "get-a-price" },
   { q: "Why did my premium change?", a: "Coverage, a limit or an effective date changed. The adjustment posts as a second charge or a credit, and the original charge stays as it was.", guide: "read-my-bill" },
   { q: "How is a refund calculated?", a: "Annual premium × days in force ÷ days in the term is earned. Anything billed above that is refunded, with no fee.", guide: "cancel-and-refunds" },
-  { q: "What is a deductible?", a: "The part of a claim you pay. It's $1,000 on property, commercial auto and cyber.", guide: "make-a-claim" },
+  { q: "What is the deductible?", a: "$1,000 per claim on property, commercial auto and cyber. General liability and workers' compensation have none.", guide: "make-a-claim" },
   { q: "How do I send a landlord proof of insurance?", a: "Open Certificate of insurance, issue one with the landlord as certificate holder, then print it or send the link.", guide: "prove-i-am-covered" },
 ];
 /** Finds guides and answers that share words with what someone typed. */

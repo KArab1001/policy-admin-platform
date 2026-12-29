@@ -144,3 +144,16 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - Limits and annual premium are in whole dollars unless there are cents. Anything billed, paid or refunded always shows cents.
 - Annual premium means the full-year price of current coverage. Staff and brokers used to see the billed amount under that name, so a customer's $2,900 read as $2,744. A test now compares the two.
 - A direct customer's records never name a broker. The sample policies did, and a test now checks it.
+
+**29 Dec 2026: Less white.** Nearly every page was white boxes on a near-white page. White is now only for cards and fields. Pages sit on sand, the top of each public page and the key figures are peach, and the homepage has one solid orange band. There are no black blocks, because the review said orange and black don't work together.
+
+**29 Dec 2026: Standard controls.** Rereading the review showed two points applied only in part and one missed.
+- Rows of small filter pills are now dropdowns, on Clients, Customers, Activity and Dashboard. Help has a link instead.
+- The one-word rule covers every button, including small ones such as Calculation, Duplicate and Logout. Business types and account names are choices, so they keep their full names.
+- The grid of date buttons, the sliders and the preset limit boxes are gone. Dates use a date field, amounts a text field and limits a dropdown. The test for the preset boxes went with them.
+
+**29 Dec 2026: The quote assumes nothing.** The review said the site read as if it already knew the customer.
+- Coverage, values, payroll, limits and state all start blank. The customer or broker enters each one, and only then is there a premium.
+- Adding or changing coverage shows a dash, not $0.00, until there is something to price.
+- Liability and cyber limits are the same fixed choices in a quote and on a policy change, checked on the server.
+- Policy history lists changes to the policy. Payments and refunds are only in the statement.

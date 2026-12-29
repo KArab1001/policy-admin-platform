@@ -3,7 +3,7 @@ import { BASE, PRODUCTS, annualPremium, type ProductKey, type Rates } from "./pr
 
 export const COVERS = ["property", "liability", "auto", "workers", "cyber"] as const;
 export type CoverKey = (typeof COVERS)[number];
-/** Each trade and the cover it usually needs, so nobody starts from an empty list. */
+/** Each trade and the cover it usually needs. Used for sample data and rate comparisons, never to fill in a quote. */
 const TRADE_INFO: Record<string, CoverKey[]> = {
   "Contractor": ["liability", "auto", "workers"],
   "Restaurant": ["property", "liability", "workers"],
@@ -24,6 +24,8 @@ export type Line = { product: ProductKey; name: string; insuredValue: number; ra
 
 export const LIMITS = { liability: [100_000_000, 200_000_000], cyber: [25_000_000, 50_000_000, 100_000_000] } as const;
 export const DEFAULTS = { property: 12_000_000, vehicle: 4_000_000, payroll: 20_000_000, liability: 100_000_000, cyber: 25_000_000 };
+/** Liability and cyber are sold at set limits. Everything else is insured for its value. */
+export const limitsFor = (product: string): readonly number[] | undefined => LIMITS[product as keyof typeof LIMITS];
 /** No sprinklers means a bigger fire, so the building's contents cost more to insure. */
 export const propertyRate = (a: Answers, r: Rates) => r.property + (a.sprinklers === "no" ? r.noSprinklers : 0);
 /** Always in the same order, and only covers we sell. */
@@ -35,14 +37,6 @@ export function linesFor(a: Answers, r: Rates): Line[] {
     const rateBps = product === "property" ? propertyRate(a, r) : r[product];
     const name = (product === "auto" && a.vehicleName?.trim()) || PRODUCTS[product].label;
     return { product, name, insuredValue: amount[product], rateBps, annual: annualPremium(amount[product], rateBps) };
-  });
-}
-/** Limits are a real choice, so they're priced side by side. Values and payroll are facts, so they stay as they are. */
-export function levels(a: Answers, r: Rates) {
-  const has = (k: CoverKey) => a.covers?.includes(k), most = has("cyber") ? 3 : has("liability") ? 2 : 0;
-  return ["Standard", "More", "Most"].slice(0, most).map((name, i) => {
-    const pick = { liability: LIMITS.liability[Math.min(i, 1)], cyber: LIMITS.cyber[i] };
-    return { name, pick, total: totalFor({ ...a, ...pick }, r), on: (!has("liability") || a.liability === pick.liability) && (!has("cyber") || a.cyber === pick.cyber) };
   });
 }
 export const totalFor = (a: Answers, r: Rates) => linesFor(a, r).reduce((n, l) => n + l.annual, 0);

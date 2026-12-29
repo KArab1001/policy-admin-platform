@@ -10,8 +10,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   const reader: Reader = !me && f === "brokers" ? "brokers" : me?.role === "broker" ? "brokers" : me?.role === "admin" ? "staff" : "customers";
   // Someone logged in only needs help for their own account.
   return <Chrome><div className="helpdesk"><h1>Help</h1><HelpSearch />
-    {!me && <nav className="seg" aria-label="Account type">{(["customers", "brokers"] as const).map((k) => <Link key={k} href={`/help?for=${k}`} aria-current={k === reader ? "page" : undefined}>{READERS[k]}</Link>)}</nav>}
     {reader === "customers" && <section className="faq"><h2>Common questions</h2>{FAQS.map((x) => <details key={x.q}><summary>{x.q}</summary><p>{x.a} <Link href={`/help/${x.guide}`}>View guide</Link></p></details>)}</section>}
     <section><h2>Guides</h2><ul className="links">{Object.entries(GUIDES).filter(([, g]) => g.for === reader).map(([k, g]) => <li key={k}><Link href={`/help/${k}`}><span><b>{g.title}</b></span><span aria-hidden="true">→</span></Link></li>)}</ul></section>
-    <p><Link href="/contact">Contact support</Link></p></div></Chrome>;
+    <p className="acts left"><Link href="/contact">Contact support</Link>{!me && (reader === "brokers" ? <Link href="/help">Customer help</Link> : <Link href="/help?for=brokers">Broker help</Link>)}</p></div></Chrome>;
 }

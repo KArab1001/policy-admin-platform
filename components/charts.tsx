@@ -16,7 +16,7 @@ function Grid({ ticks, top }: { ticks: number[]; top: number }) {
   return <>{ticks.map((t) => <span key={t} className="gridline" style={{ bottom: `${(t / top) * 100}%` }}><small>{short(t)}</small></span>)}</>;
 }
 function Numbers({ head, rows }: { head: [string, string]; rows: [string, number][] }) {
-  return <details className="numbers"><summary>View data</summary><table><thead><tr><th scope="col">{head[0]}</th><th scope="col" className="r">{head[1]}</th></tr></thead>
+  return <details className="numbers"><summary>Data</summary><table><thead><tr><th scope="col">{head[0]}</th><th scope="col" className="r">{head[1]}</th></tr></thead>
     <tbody>{rows.map(([a, b]) => <tr key={a}><th scope="row">{a}</th><td className="r">{usd(b)}</td></tr>)}</tbody></table></details>;
 }
 

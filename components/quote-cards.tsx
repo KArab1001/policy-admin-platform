@@ -18,6 +18,6 @@ export function QuoteCards({ quotes, me }: { quotes: Quote[]; me: Me }) {
         {done && <p className="fine">Valid until {niceDate(q.expires_on!)}</p>}{done && cut > 0 && <p className="earn">Commission {usd(Math.round((total * cut) / 10000))}</p>}
         <Link className={mine || !done ? "btn" : "btn line"} href={`/quote/${q.id}`}>{done ? "Open" : "Continue"}</Link>
         {!mine && canChange(me) && <form action={done ? sendQuote : nudge}><input type="hidden" name="quoteId" value={q.id} /><Go className={done ? "btn" : "btn line"}>{done ? "Email" : "Remind"}</Go></form>}
-        {q.step >= 2 && <details><summary>Duplicate this quote</summary><form action={copyQuote} className="stack"><input type="hidden" name="quoteId" value={q.id} /><label>Quote name<input name="label" required maxLength={60} placeholder="With general liability" /></label><Go className="btn line">Copy</Go></form></details>}</div></article>;
+        {q.step >= 2 && <details><summary>Duplicate</summary><form action={copyQuote} className="stack"><input type="hidden" name="quoteId" value={q.id} /><label>Quote name<input name="label" required maxLength={60} placeholder="With general liability" /></label><Go className="btn line">Copy</Go></form></details>}</div></article>;
   })}</div>;
 }

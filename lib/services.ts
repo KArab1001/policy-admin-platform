@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { query, tx, type Q, type Row } from "./db.ts";
 import { mustBeAllowed, stateOf, type Seller } from "./market.ts";
 import { log, notify, stripe } from "./integrations.ts";
+import { limitsFor } from "./quote.ts";
 import { liveRates } from "./prices.ts";
 import { BASE, PRODUCTS, isProduct, addDays, daysBetween, isDate, money, niceDate, plural, usd, priceCancel, priceCharge, priceCorrection, termEnd, type Calc, type ProductKey } from "./pricing.ts";
 
@@ -46,6 +47,8 @@ export function checkValue(cents: number) {
   must(Number.isInteger(cents) && cents >= VALUES.min && cents <= VALUES.max, `Insured value must be between ${usd(VALUES.min)} and ${usd(VALUES.max)}.`);
 }
 
+const checkAmount = (product: string, cents: number) => { const set = limitsFor(product); if (set) must(set.includes(cents), `Select a ${product === "cyber" ? "cyber" : "general liability"} limit.`); else checkValue(cents); };
+
 export async function insertCoverage(q: Q, policy: Row, product: ProductKey, name: string, insuredValue: number, from: string, actor: string, at?: string, rateBps: number = BASE[product], replaces: string | null = null) {
   const calc = priceCharge({ insuredValue, rateBps, from, termStart: rated(policy), termEnd: policy.end_date });
   const cid = id("cov");
@@ -82,7 +85,7 @@ export async function addCoverage(policyId: string, i: { product: ProductKey; na
   must(isProduct(i.product), "Select a coverage.");
   must(i.product !== "auto" || i.name.trim(), "Enter the vehicle.");
   i = { ...i, name: i.product === "auto" ? i.name : PRODUCTS[i.product].label };
-  checkValue(i.insuredValue);
+  checkAmount(i.product, i.insuredValue);
   const [who] = await query("select c.business, c.address from customers c join policies p on p.customer_id=c.id where p.id=$1", [policyId]);
   await mustBeAllowed(stateOf(who?.address), [i.product], { business: who?.business, actor, seller });
   const calc = await tx(async (q) => {
@@ -169,12 +172,12 @@ export async function changeCover(policyId: string, coverageId: string, i: Cover
   must(i.reason.trim(), "Enter a reason for the change. It appears on the statement.");
   must(isDate(i.from), "Enter a valid date.");
   const value = i.insuredValue;
-  if (value !== undefined) checkValue(value);
   const { name, net } = await tx(async (q) => {
     const p = await lockPolicy(q, policyId);
     must(p.status === "active", "This policy is canceled, so its coverage can't be changed.");
     const live = await q("select * from coverages where policy_id=$1 and ended_on is null", [policyId]), c = live.find((x) => x.id === coverageId);
     must(c, "That coverage is no longer on this policy.");
+    if (value !== undefined) checkAmount(c.product, value);
     must(value !== c.insured_value, "That is the current limit or value.");
     must(value !== undefined || live.length > 1, "The last coverage can't be removed, so cancel the policy instead.");
     const first = c.effective_date > today() ? c.effective_date : today();

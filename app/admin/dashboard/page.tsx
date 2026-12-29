@@ -1,3 +1,4 @@
+import { Pick } from "@/components/pick";
 import Link from "next/link";
 import { Columns, Line } from "@/components/charts";
 import { Head, Portal, Table } from "@/components/portal";
@@ -24,7 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <Head title="Dashboard" sub={`${many(m.businesses, "insured business", "insured businesses")}, ${usd(m.premium)} premium in force`} />
     <div className="two dash"><section><h2>Open items</h2>{jobs.length ? <ul className="rows">{jobs.map((j) => <li key={j.text}><span><Link href={j.to}><b>{j.text}</b></Link><small>{j.why}</small></span></li>)}</ul> : <p className="sub">None.</p>}</section>
       <section><h2>Premium by coverage</h2><ul className="hbars">{m.byCover.map((c) => <li key={c.name} className={`t-${c.product}`}><span>{c.name}</span><b>{usd(c.annual)}</b><i style={{ width: `${(c.annual / most) * 100}%` }} /></li>)}</ul></section></div>
-    <div className="bar period"><h2>Performance</h2><nav aria-label="Period" className="seg">{Object.entries(PERIODS).map(([k, label]) => <Link key={k} href={`/admin/dashboard?period=${k}`} scroll={false} aria-current={k === period ? "true" : undefined}>{label}</Link>)}</nav></div>
+    <div className="bar period"><h2>Performance</h2><Pick name="period" label="Period" value={period} options={Object.entries(PERIODS)} /></div>
     <dl className="kpis">
       <div><dt>Net collected premium</dt><dd>{usd(m.now.kept)}</dd><small>After {usd(m.now.refunds)} of refunds. {usd(m.prior.kept)} in the {was} before.</small></div>
       <div><dt>New policies</dt><dd>{m.now.policies}</dd><small>{m.prior.policies} in the {was} before.</small></div>
