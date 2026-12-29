@@ -215,3 +215,11 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - The step number and the list of answers stay. The rocket adds to them, so nobody has to read a picture to know where they are.
 - It has a Pause button, and stays still on a device that asks for less motion.
 - The application screens have larger type, larger fields, one main button and a short slide between steps.
+
+**29 Dec 2026: More in the customer menu, and a new homepage order.**
+- The customer menu went from four pages to ten, in three groups: the policy, the account and support. A phone keeps five along the bottom and lists the rest under Policy.
+- Contact and the certificate keep the customer inside their account, with the right menu item marked.
+- After a payment, the policy page lists what to do next: certificate, auto ID cards, statement.
+- The homepage now goes: what is covered, who it is for, what you receive, reviews, choosing coverage, pricing, how it works, claims, brokers, quote.
+- Pricing has its own section. It shows what each premium is worked out from and still no amounts, because a price only appears at the end of a quote. It replaces the formula quotation and the slider under Our advantage.
+- The altitude readout is gone, and refunds and claim steps are each explained once.

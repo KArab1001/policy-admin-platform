@@ -188,6 +188,7 @@ td.detail { color: var(--soft); max-width: 26rem; }
 .side nav a[aria-current] { background: #e4dad0; color: var(--head); }
 .side nav h2 { padding: 0 .625rem; margin: 1rem 0 .25rem; font-size: .75rem; font-weight: 500; letter-spacing: 0; color: var(--soft); }
 .navbtn { display: none; }
+@media (min-width: 861px) { .onlyphone { display: none; } }
 .who { font-size: .8125rem; color: var(--soft); }
 .who > span { display: block; color: var(--ink); font-weight: 500; }
 .who small { display: block; font-size: .75rem !important; }
@@ -484,6 +485,7 @@ div > .btn + .fine { margin-top: .5rem; }
 /* help and legal */
 .helpdesk { display: grid; gap: 1.5rem; align-content: start; max-width: 760px; }
 .helpdesk .helpsearch { display: grid; gap: .5rem; max-width: 480px; }
+.portal .doc { padding: 0; }
 .portal .helpdesk h1 { padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
 .portal .helpdesk h1 + .sub { margin-top: -1rem; }
 .home .helpdesk { padding: 2.5rem 0 4rem; margin: 0 var(--gut); }
@@ -623,8 +625,9 @@ div > .btn + .fine { margin-top: .5rem; }
   .admin .side nav a[aria-current] { background: #e4dad0; box-shadow: none; }
   .holder .side { padding-bottom: .125rem; }
   .holder .side nav { position: fixed; inset: auto 0 0; z-index: 9; margin: 0; padding: 0 .5rem env(safe-area-inset-bottom); background: var(--rail); border-top: 1px solid var(--line); }
-  .holder .side nav a { flex: 1; justify-content: center; min-height: 52px; font-size: .875rem; }
-  .holder .side nav a[aria-current] { box-shadow: inset 0 2px 0 var(--brand); }
+  .holder .side nav a.more { display: none; }
+  .holder .side nav a { flex: 1; justify-content: center; min-height: 52px; padding: 0 .25rem; font-size: .8125rem; }
+  .holder .side nav a:is([aria-current], .within) { color: var(--head); box-shadow: inset 0 2px 0 var(--brand); }
   .portal main { padding: 1.25rem 1rem 3rem; }
   .portal.holder main { padding-bottom: 6rem; }
   .due { text-align: left; }
