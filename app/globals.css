@@ -255,9 +255,6 @@ td.detail { color: var(--soft); max-width: 26rem; }
 .drop input { position: absolute; inset: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
 .claimdesk { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 2rem 4rem; align-items: start; }
 .claimdesk .stack { max-width: none; }
-.none { display: grid; justify-items: center; gap: .75rem; padding: 2.5rem 1.5rem; border-radius: 16px; background: #22344f url(/sky/c1.webp) 50% 70% / cover; color: #fff; text-align: center; }
-.none img { width: min(230px, 60%); }
-.none p { padding: .5rem .875rem; border-radius: 8px; background: #14224de0; max-width: 22rem; }
 /* what a claim is about, picked by its picture */
 .things { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .625rem; }
 .things legend { grid-column: 1 / -1; }
@@ -289,8 +286,8 @@ td.detail { color: var(--soft); max-width: 26rem; }
 .equation :nth-child(n+2) dt { padding-left: 2.05rem; }
 .equation .total dd { color: var(--deed); }
 
-/* ---------- the sky inside the portals ---------- */
-/* One dark panel at the top of each portal: the policy year for a customer, the renewals for a broker, the premium for staff. */
+/* ---------- the policy year ---------- */
+/* One dark panel, and only here: the policy year, on the customer’s page, on the cancel page and on the policy record. Nothing else after login uses it. */
 .term { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 16px; background: #000; color: #fff; border: 0 !important; padding: 1.5rem 1.75rem 3.75rem !important; isolation: isolate; container-type: inline-size; }
 /* The picture hangs from the bottom edge, so the horizon is always the same height, and the night above it turns the navy of the rocket film. */
 .term::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 0; width: max(100%, 1000px); height: calc(max(100cqw, 1000px) * .165 + 46px); transform: translateX(-50%); background: url(/sky/term.webp) 50% 0 / 100% auto no-repeat; }
@@ -325,38 +322,22 @@ td.detail { color: var(--soft); max-width: 26rem; }
 .months { position: relative; height: 1.25rem; margin: .25rem -1.75rem 0; font-size: .75rem; color: #dfe8f7; }
 .months span { position: absolute; transform: translateX(-50%); }
 .portal main > :is(.term + .facts, .stage + .kpis) { margin-top: .25rem; }
+/* The premium chart leads the staff dashboard, with its figure above it. */
+.lead2 { display: flex; flex-direction: column; }
+.lead2 .readout p { color: var(--soft); }
+.lead2 .readout b { color: var(--head); }
+.lead2 .plot { flex: 1; height: auto; min-height: 230px; margin-top: 1.5rem; }
+.lead2 .stroke { stroke-width: 3; }
 .stage { display: grid; grid-template-columns: minmax(270px, 1fr) minmax(0, 2.6fr); gap: 2rem; align-items: stretch; }
 .stage > :only-child { grid-column: 1 / -1; }
 .stage .jobs .links { grid-template-columns: minmax(0, 1fr); }
 .stage .jobs .links li:first-child { border-top: 0; }
-.lights { position: relative; height: 230px; margin: .5rem -1.75rem 0; }
-.lights li { position: absolute; }
-.lights .window { left: 3%; top: 0; bottom: 0; border-right: 1px dashed #ffffff66; background: linear-gradient(90deg, #ff5c0000, #ff5c0033); }
-.lights .window small { position: absolute; right: .5rem; bottom: .25rem; white-space: nowrap; font-size: .75rem !important; }
-.lights a { position: absolute; display: flex; align-items: center; gap: .625rem; translate: 0 -50%; min-height: 44px; color: #fff; text-decoration: none; white-space: nowrap; }
-.lights .l a { right: 0; flex-direction: row-reverse; text-align: right; }
-.lights i { flex: none; border-radius: 50%; background: #ffb37d; box-shadow: 0 0 0 3px #ff5c0040, 0 0 22px 5px #ff5c00a6; transition: transform .15s; }
-.lights a:hover i { transform: scale(1.25); }
-.lights a:hover b { text-decoration: underline; text-decoration-color: var(--brand); text-underline-offset: 3px; }
-.lights span b, .lights span small { display: block; line-height: 1.3; }
-.term .plot { flex: 1; height: auto; min-height: 190px; margin: 1.25rem 0 0 3rem; }
-.term .gridline { border-color: #ffffff26; }
-.term .gridline small { color: #dfe8f7; }
-.term .plot .wash { opacity: .28; }
-.term .plot .stroke { stroke-width: 3; }
-.term .dot { background: #fff; outline: 0; box-shadow: 0 0 0 4px #ff5c0080, 0 0 22px 6px #ff5c00; }
-.term .hair { border-color: #ffffff80; }
-.term .xlabels { margin-left: 3rem; color: #dfe8f7; }
-.term .numbers summary { color: #dfe8f7 !important; }
-.term .numbers table { color: #fff; }
-.term .numbers :is(th, td) { color: #fff; border-color: #ffffff33; background: none !important; box-shadow: none !important; }
 
 /* documents: each one is shown as the paper it is, filled in */
 .papers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.5rem; }
 .papers a { display: block; text-decoration: none; }
-.papers .on2 { position: relative; display: block; height: 300px; overflow: hidden; border-radius: 16px; background: #22344f var(--sky) 50% 60% / cover; }
-.papers .sheet3 { position: absolute; left: 50%; top: 2.25rem; width: min(270px, 78%); min-height: 330px; padding: 1.125rem 1.25rem; transform: translateX(-50%) rotate(-1.5deg); background: #fffdfb; border-radius: 3px; box-shadow: 0 1px 1px #40200a1f, 0 24px 48px -12px #2a180a8c; transition: transform .35s cubic-bezier(.2, .8, .2, 1); font-size: .8125rem; }
-.papers a:hover .sheet3 { transform: translate(-50%, -.875rem) rotate(0deg); }
+.papers .sheet3 { display: block; min-height: 270px; padding: 1.25rem 1.375rem; background: #fffdfb; border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 2px #40200a14, 0 10px 24px -14px #40200a40; font-size: .8125rem; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.papers a:hover .sheet3 { transform: translateY(-4px); }
 .sheet3 > b { display: block; padding-bottom: .5rem; margin-bottom: .25rem; border-bottom: 2px solid var(--brand); color: var(--head); }
 .sheet3 > span { display: flex; justify-content: space-between; gap: .75rem; padding: .4375rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .sheet3 i { color: var(--soft); }
@@ -633,8 +614,6 @@ div > .btn + .fine { margin-top: .5rem; }
   .scene { position: relative; display: block; grid-area: 1 / 2 / 3 / 3; margin: .75rem .75rem .75rem 0; overflow: hidden; border-radius: 20px; background: #22344f url(/sky/dawn.webp) 50% 60% / cover; }
   .broker .scene { background-image: url(/sky/morning.webp); }
   .admin .scene { background-image: url(/sky/c4.webp); }
-  .scene img { position: absolute; left: 50%; top: 40%; width: min(42%, 360px); transform: translate(-50%, -50%) rotate(-24deg); animation: hover 7s ease-in-out 3 alternate; }
-  @keyframes hover { to { transform: translate(-50%, calc(-50% - 14px)) rotate(-22deg); } }
 }
 
 /* help and legal */
@@ -806,7 +785,6 @@ div > .btn + .fine { margin-top: .5rem; }
   .stop > small, .stop:not(.later) > span { display: none; }
   .claimdesk { grid-template-columns: minmax(0, 1fr); }
   .months span:nth-child(even) { display: none; }
-  .stage > .term:has(.lights) { display: none; }
   .equation { display: grid; gap: .25rem; }
   .equation > div { display: flex; justify-content: space-between; align-items: baseline; }
   .equation :nth-child(n+2) dt { padding-left: 0; }

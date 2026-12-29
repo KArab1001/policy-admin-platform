@@ -24,7 +24,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return <Portal me={me} at="/admin/dashboard" notice={sp}>
     <Head title="Dashboard" sub={`${many(m.businesses, "insured business", "insured businesses")}`}><Pick name="period" label="Period" value={period} options={Object.entries(PERIODS)} /></Head>
     <div className="stage"><section className="jobs"><h2>To do</h2>{jobs.length ? <ul className="links">{jobs.map((j) => <li key={j.text}><Link href={j.to}><span><b>{j.text}</b><small>{j.why}</small></span><span aria-hidden="true">→</span></Link></li>)}</ul> : <p className="empty">No open items.</p>}</section>
-      <section className="term chart sky2" aria-label="Premium in force"><Line points={m.line} name="Premium in force" /></section></div>
+      <section className="chart lead2" aria-label="Premium in force"><Line points={m.line} name="Premium in force" /></section></div>
     <dl className="kpis">
       <div><dt>Net collected premium</dt><dd>{usd(m.now.kept)}</dd><small>After {usd(m.now.refunds)} of refunds. {usd(m.prior.kept)} in the {was} before.</small></div>
       <div><dt>New policies</dt><dd>{m.now.policies}</dd><small>{m.prior.policies} in the {was} before.</small></div>

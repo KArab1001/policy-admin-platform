@@ -30,7 +30,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           <form action={signIn} className="stack"><input type="hidden" name="as" value={as} />{!broker && to && <input type="hidden" name="to" value={to} />}<label>Email<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><Go>Continue</Go></form>
           <div className="people"><h2>{broker ? "Sample broker accounts" : "Sample customer accounts"}</h2>{people.map((p) => <form action={signIn} key={p.email}><input type="hidden" name="as" value={as} />{!broker && to && <input type="hidden" name="to" value={to} />}<input type="hidden" name="email" value={p.email} /><button><b>{p.name}</b><span>{p.place}{p.role ? `, ${p.role}` : ""}</span></button></form>)}</div></>}
         <p className="fine">{as === "customer" ? <Link href="/signin?as=broker">Broker login</Link> : <Link href="/signin">Customer login</Link>}{as === "customer" && <Link href="/get-started">Get a quote</Link>}</p></div><Legal /></main>
-      <div className="scene" aria-hidden="true"><img src="/film/voyage-rocket.webp" alt="" /></div>
+      <div className="scene" aria-hidden="true" />
     </div>
   );
 }

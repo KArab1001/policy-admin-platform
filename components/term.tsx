@@ -1,7 +1,6 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { addDays, daysBetween, money, niceDate, plural, priceCancel, usd } from "@/lib/pricing";
+import { addDays, daysBetween, money, niceDate, plural, priceCancel } from "@/lib/pricing";
 
 export type Flown = { id: string; name: string; product: string; annual: number; billed: number; effective_date: string; ended_on: string | null };
 export type Flight = { start: string; rated: string; end: string; balance: number };
@@ -50,18 +49,5 @@ export function Term({ policy: p, covers, today, day: held, onDay }: { policy: F
       <input type="range" min={0} max={days - 1} value={at} onChange={(e) => set(Number(e.target.value))} aria-label={onDay ? "Cancellation date" : "Day of the policy term"} aria-valuetext={`${niceDate(on)}. ${money(s.earned)} used. ${money(Math.abs(s.after))} ${s.after > 0 ? "due" : "refund"} if canceled.`} />
     </div>
     <div className="months" aria-hidden="true">{months.map((d) => <span key={d} style={{ left: `${xOf(daysBetween(p.start, d) / days)}%` }}>{short(d)}</span>)}</div>
-  </section>;
-}
-
-/** The broker's book for the next year. Each client is a light on the day their policy renews. The bigger the premium, the bigger and higher the light. */
-export function Book({ clients, today, open }: { clients: { id: string; name: string; on: string; premium: number }[]; today: string; open: number }) {
-  const list = [...clients].sort((a, b) => b.premium - a.premium), top = list[0]?.premium ?? 1, total = list.reduce((n, c) => n + c.premium, 0), span = 366;
-  const x = (d: string) => 3 + 90 * Math.min(1, Math.max(0, daysBetween(today, d) / span));
-  const [y0, m0] = today.split("-").map(Number), months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(y0, m0 + i, 1)).toISOString().slice(0, 10));
-  return <section className="term sky2" aria-label="Renewals in the next 12 months">
-    <div className="readout"><div className="lead"><p>Annual premium on your book</p><b>{usd(total)}</b><small>{list.length} {list.length === 1 ? "policy" : "policies"} renewing in the next 12 months</small></div></div>
-    <ul className="lights"><li className="window" aria-hidden="true" style={{ width: `${x(addDays(today, open)) - 3}%` }}><small>Open to renew</small></li>
-      {list.map((c, i) => { const r = 7 + 13 * Math.sqrt(c.premium / top), px = x(c.on); return <li key={c.id} className={px > 72 ? "l" : ""} style={{ left: `${px}%`, top: `${list.length < 2 ? 40 : 14 + (66 * i) / (list.length - 1)}%` }}><Link href={`/broker/clients/${c.id}`}><i style={{ width: r, height: r }} />{i < 7 ? <span><b>{c.name}</b><small>{niceDate(c.on)}, {usd(c.premium)}</small></span> : <span className="sr">{c.name}, {niceDate(c.on)}</span>}</Link></li>; })}</ul>
-    <div className="months" aria-hidden="true">{months.map((d) => <span key={d} style={{ left: `${x(d)}%` }}>{short(d)}</span>)}</div>
   </section>;
 }
