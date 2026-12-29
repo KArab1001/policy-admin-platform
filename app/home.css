@@ -4,7 +4,7 @@
 .home :is(.filing, .work3, .claimflow, .agency, .intro) { padding: clamp(3.5rem, 7vw, 6rem) var(--gut); }
 
 /* Sliding reviews. The list is printed twice, so moving by its own width joins up. */
-.reviews { padding: .5rem 0 2.5rem; }
+.reviews { margin-top: -1.5rem; padding: 0 0 4.5rem; }
 .home .reviews h2 { padding: 0 var(--gut); margin-bottom: .75rem; color: var(--soft); font-size: .875rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; }
 .belt { display: flex; overflow: hidden; padding-top: 2px; }
 .belt ul { display: flex; flex: none; gap: 1.25rem; padding-right: 1.25rem; animation: slide 70s linear infinite; }
