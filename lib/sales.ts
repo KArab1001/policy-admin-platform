@@ -267,6 +267,9 @@ export async function customers(filter: { brokerId?: string; agentId?: string } 
   });
 }
 
+/** Customers with a policy in force on a day, the same count the dashboard shows. A canceled policy counts until its last day. */
+export const insured = (list: Row[], t = today()) => list.filter((c) => c.policies.some((p: any) => p.start_date <= t && t < (p.cancelled_on && p.cancelled_on < p.end_date ? p.cancelled_on : p.end_date) && ["active", "cancelled"].includes(p.status))).length;
+
 /** How far each customer's furthest quote got. The gap between two steps is where the sale was lost. */
 export function funnel(list: Row[]) {
   const far = list.filter((c) => c.quotes.length).map((c) => (c.quotes.some((q: Quote) => q.status === "bought") ? 4 : Math.max(...c.quotes.map((q: Quote) => q.step))));

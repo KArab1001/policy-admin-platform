@@ -6,7 +6,7 @@ import { Go } from "@/components/ui";
 import { reset } from "../actions";
 import { tallies } from "@/lib/desk";
 import { requireAdmin } from "@/lib/session";
-import { customers, funnel } from "@/lib/sales";
+import { customers, funnel, insured } from "@/lib/sales";
 export const dynamic = "force-dynamic";
 export default async function Admin({ searchParams }: { searchParams: Promise<any> }) {
   const me = await requireAdmin(), sp = await searchParams, from = ["direct", "broker"].includes(sp.from) ? sp.from : "all";
@@ -15,10 +15,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<an
   const shown = all.filter((c) => from === "all" || (from === "broker") === Boolean(c.broker_id)).filter((c) => !find || `${c.business} ${c.owner} ${c.broker ?? ""} ${c.stage.label}`.toLowerCase().includes(find.toLowerCase()));
   const brokers = [...new Set(all.map((c) => c.broker).filter(Boolean))].map((b) => { const m = all.filter((c) => c.broker === b); return { b, n: m.length, won: m.filter((c) => c.policies.length).length, paid: m.reduce((t, c) => t + c.collected, 0) }; });
   return <Portal me={me} at="/admin" notice={sp}>
-    <Head title="Customers" sub={`${f.bought} insured, ${ready} with an open quote worth ${usd(waiting)}`} />
+    <Head title="Customers" sub={`${insured(all)} insured, ${ready} with an open quote worth ${usd(waiting)}`} />
     <section><div className="bar"><Pick name="from" label="Source" value={from} options={[["all", "All sources"], ["direct", "Direct"], ["broker", "Broker"]]} keep={{ find }} />
       <form className="find" role="search"><input type="hidden" name="from" value={from} /><input name="find" defaultValue={find} maxLength={80} aria-label="Find a customer" placeholder="Business, contact or status" /><button className="btn line">Find</button></form></div>
-      <Table empty={find ? "No customers match." : "No customers."} cols={[["Business"], ["Source"], ["Status"], ["Annual premium", "r"]]} rows={shown.map((c) => { const pr = c.active.reduce((n: number, p: any) => n + p.premium, 0); return [<Link key="a" href={`/admin/customers/${c.id}`}>{c.business}</Link>, c.broker ?? "Direct", c.stage.label, pr ? usd(pr) : c.waiting ? `${usd(c.waiting)} quoted` : "Not quoted"]; })} /></section>
+      <Table empty={find ? "No customers match." : "No customers."} cols={[["Business"], ["Source"], ["Status"], ["Annual premium", "r"]]} rows={shown.map((c) => { const pr = c.active.reduce((n: number, p: any) => n + p.premium, 0); return [<Link key="a" href={`/admin/customers/${c.id}`}>{c.business}</Link>, c.broker ?? "Direct", c.stage.label, pr ? usd(pr) : c.waiting ? `${usd(c.waiting)} quoted` : c.policies.length ? "None" : "Not quoted"]; })} /></section>
     <section><h2>Brokers</h2><Table empty="No brokers yet." cols={[["Broker"], ["Clients", "r"], ["Bound", "r"], ["Collected premium", "r"], ["Commission, 10%", "r"]]} rows={brokers.map((x) => [x.b, x.n, x.won, usd(x.paid), usd(Math.round(x.paid / 10))])} /></section>
     <section><h2>Quote conversion</h2><div className="funnel">{f.steps.map((s) => <div key={s.name} className={s === f.worst ? "worst" : ""}><b>{s.saw}</b><em><i style={{ width: `${(s.saw / f.started) * 100}%` }} /></em><span>{s.name}<small>{s.stopped ? `${s.stopped} stopped here` : "None stopped here"}</small></span></div>)}
       <div className="won"><b>{f.bought}</b><em><i style={{ width: `${(f.bought / f.started) * 100}%` }} /></em><span>Bound<small>{Math.round((f.bought / f.started) * 100)}% of starts</small></span></div></div>
