@@ -199,3 +199,5 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - The large quotation is a line from our own policy terms, not a made-up testimonial.
 - The sheets of paper show how a premium is worked out rather than a price, because nothing has been quoted yet.
 - A stage can start a quote with several coverages selected, so `/get-started?need=` accepts a list.
+
+**29 Dec 2026: The opening is a framed picture, not a full screen.** The rocket film took up the whole first screen. It is now about half that size, and the headline is printed over it in orange, running past the edges of the frame. The headline shows from the start instead of waiting for the rocket. Phones use the same film, so the separate tall one is gone.
