@@ -144,3 +144,5 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 - Limits and annual premium are in whole dollars unless there are cents. Anything billed, paid or refunded always shows cents.
 - Annual premium means the full-year price of current coverage. Staff and brokers used to see the billed amount under that name, so a customer's $2,900 read as $2,744. A test now compares the two.
 - A direct customer's records never name a broker. The sample policies did, and a test now checks it.
+
+**29 Dec 2026: Less white.** Nearly every page was white boxes on a near-white page. White is now only for cards and fields. Pages sit on sand, the top of each public page and the key figures are peach, and the homepage has one solid orange band. There are no black blocks, because the review said orange and black don't work together.
