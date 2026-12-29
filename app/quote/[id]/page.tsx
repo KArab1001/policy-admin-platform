@@ -28,7 +28,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (q.status === "closed") redirect(me.role === "holder" ? "/cover/quotes" : home(me));
   const step = Math.min(Math.max(Number(sp.step) || q.step + 1, 1), q.step + 1, 4);
   const exit = me.role === "holder" ? "/cover/quotes" : me.role === "broker" ? `/broker/clients/${q.customer_id}` : `/admin/customers/${q.customer_id}`;
-  if (step < 4) return <StepForm key={step} rates={await liveRates()} blocked={step === 2 ? await blockedIn(q.answers.state) : []} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} />;
+  if (step < 4) return <StepForm key={step} client={me.role !== "holder"} rates={await liveRates()} blocked={step === 2 ? await blockedIn(q.answers.state) : []} q={{ id, business: q.business, trade: q.trade, answers: q.answers }} step={step} today={today()} error={sp.error} back={step === 1 ? exit : `/quote/${id}?step=${step - 1}`} />;
 
   const a = q.answers, lines = quoteLines(q), total = quoteTotal(q);
   const late = a.start! < today() || q.expires_on! < today();
@@ -40,7 +40,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (pays.has("workers")) yes.push("Staff who are hurt at work"); else no.push("Staff who are hurt at work");
   if (pays.has("cyber")) yes.push("Hacks and data leaks"); else no.push("Hacks and data leaks");
   return (
-    <Flow className="wide" photo={photoFor(q.trade)} home={exit} line="Your quote is ready" links={<><Link href={`/quote/${id}?step=3`}>Change my answers</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></>} slip={<>
+    <Flow className="wide" photo={photoFor(q.trade)} home={exit} line={me.role === "holder" ? "Your quote is ready" : `Quote for ${q.business}`} links={<><Link href={`/quote/${id}?step=3`}>{me.role === "holder" ? "Change my answers" : "Change the answers"}</Link><Link href={exit}>{me.role === "holder" ? "Save for later" : "Close"}</Link></>} slip={<>
         <div><p className="soft">Quote {q.number} for {q.business}</p><p className="huge" data-total={total}>{usd(total)}</p><p>for a year, about ${(total / 36500).toFixed(2)} a day</p></div>
         <div><YearOf lines={lines} /><div className="ends"><span>{niceDate(a.start!)}</span><span>{niceDate(termEnd(a.start!))}</span></div></div>
         <dl className="lines"><div><dt>Price held until</dt><dd>{niceDate(q.expires_on!)}</dd></div></dl>

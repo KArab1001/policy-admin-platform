@@ -40,8 +40,8 @@ export const GUIDES: Record<string, Guide> = {
     ["Have vehicles?", "There's a card for each one under Vehicle cards."],
     ["Can't see it?", "The certificate appears after your first payment arrives."]], go: ["Open Documents", "/cover/documents"] },
   "quote-for-a-client": { title: "Quote, send and issue", for: "brokers", intro: "Prepare it for them, or let them finish it.", steps: [
-    ["Open New quote", "Add the business, the owner and their email. They log in with that email."],
-    ["Answer the questions", "Address, cover, then amounts. The price builds beside you."],
+    ["Open New quote", "Answer four short questions about the business. The price and your commission build beside you."],
+    ["Say who it's for", "Add the business, the owner and their email. They log in with that email."],
     ["Send it", "Your client gets an email and can buy it themselves."],
     ["Or issue it", "Confirm they agreed to the terms. Cover starts now and they get the bill."],
     ["Assistants", "They can prepare quotes. An agent or the owner has to issue them."]], go: ["New quote", "/broker/new"], more: ["change-for-a-client", "stopped-sale"] },
