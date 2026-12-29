@@ -203,3 +203,9 @@ A certificate link is signed, so nobody can edit it to show another policy. It s
 **29 Dec 2026: The opening is a framed picture, not a full screen.** The rocket film took up the whole first screen. It is now about half that size, and the headline is printed over it in orange, running past the edges of the frame. The headline shows from the start instead of waiting for the rocket. Phones use the same film, so the separate tall one is gone.
 
 **29 Dec 2026: The sliding strip shows sample reviews.** It replaces the sliding business names, which copied corgi.com too closely. The reviews are written for the demo, and the strip is headed "Sample reviews" so nobody takes them for real customers. Each speaker is a policyholder in the sample data. The portraits are drawn, not photos of real people.
+
+**29 Dec 2026: The rocket writes the headline.** The orange headline printed over the frame is gone. The rocket now flies around the sky and writes "Commercial." and "for your business" in handwriting. Each letter is fire at the engine and sets white, like the stars. The rocket then loops, stops in the middle with "insurance" on its side, and freezes there.
+- The headline is still text in the page for screen readers and search. Paused, on a device that asks for less motion, or without scripts, the finished picture shows straight away.
+- Phones have their own square film, because the words would be too small in the wide one.
+- The handwriting is EMS Felix, a free single-line font, so every letter is a path a rocket can fly. It rises at the same angle as the rocket.
+- The review bubbles are white with dark writing and orange names. Peach bubbles on a cream page were too much of the same color.
