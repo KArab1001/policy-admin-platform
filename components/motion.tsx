@@ -14,14 +14,7 @@ function useInView<T extends Element>(share: number) {
 
 export function MotionButton() {
   const on = useMoving();
-  return <button type="button" className="motion" onClick={() => { moving = !now(); heard.forEach((f) => f()); }}>{on ? "Pause" : "Play"}</button>;
-}
-
-/** A still picture that swaps to its moving version while it is on screen. Both start on the same frame. */
-export function Loop({ still, loop, ...img }: { still: string; loop: string } & React.ImgHTMLAttributes<HTMLImageElement>) {
-  const [ref, seen] = useInView<HTMLImageElement>(0.25), on = useMoving(), play = seen && on, [ready, setReady] = useState(false);
-  useEffect(() => { if (!play || ready) return; let gone = false; const i = new Image(); i.src = loop; i.decode().then(() => { if (!gone) setReady(true); }, () => {}); return () => { gone = true; }; }, [play, ready, loop]);
-  return <img ref={ref} {...img} src={play && ready ? loop : still} alt="" />;
+  return <button type="button" className="motion" data-on={on} onClick={() => { moving = !now(); heard.forEach((f) => f()); }}>{on ? "Pause" : "Play"}</button>;
 }
 
 /** A silent clip over its still. `once` plays a single time and holds its last frame, which is the still. */

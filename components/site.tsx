@@ -21,12 +21,12 @@ export function Site({ children }: { children: React.ReactNode }) {
         <nav aria-label="Support"><b>Support</b><Link href="/help">Help</Link><Link href="/claims">Claims</Link><Link href="/contact">Contact</Link><Link href="/legal/complaints">Complaints</Link><Link href="/legal/accessibility">Accessibility</Link></nav>
         <nav aria-label="Legal"><b>Legal</b><Link href="/legal/terms">Terms</Link><Link href="/legal/policy">Policy wording</Link><Link href="/legal/refunds">Refunds</Link><Link href="/legal/privacy">Privacy</Link><Link href="/legal/licensing">Licensing</Link><Link href="/legal/security">Security</Link></nav>
         <nav aria-label="Login"><b>Login</b><Link href="/signin">Customer</Link><Link href="/signin?as=broker">Broker</Link><Link href="/signin?as=admin">Staff</Link></nav></div>
-        <div className="base"><Brand href="/" tag="" /><p>Work trial demo with sample data. Logo used with Corgi&rsquo;s permission. Not a Corgi product.</p><MotionButton /></div></footer>
+        <div className="base"><Brand href="/" tag="" /><p>Work trial demo with sample data. Logo used with Corgi&rsquo;s permission. Not a Corgi product.</p><MotionButton /></div><div className="wordmark" aria-hidden="true"><img src="/corgi.svg" width={83} height={24} alt="" loading="lazy" /></div></footer>
     </div>
   );
 }
 /** A headline, one action, and a picture of what the page is about. The picture settles once, then stays still. */
-export const Lead = ({ title, art = "desk", children }: { title: string; art?: ArtName; children?: React.ReactNode }) => (
-  <section className={art === "desk" ? "opening" : "opening beside2"}><div className="words"><h1>{title}</h1>{children}</div><Art name={art} /></section>);
+export const Lead = ({ title, art, children }: { title: string; art: ArtName; children?: React.ReactNode }) => (
+  <section className="opening"><div className="words"><h1>{title}</h1>{children}</div><Art name={art} /></section>);
 /** A heading with a short list of terms beside it. */
 export const Manage = ({ title, rows }: { title: string; rows: [string, string][] }) => <div className="beside"><h2>{title}</h2><dl>{rows.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></div>;

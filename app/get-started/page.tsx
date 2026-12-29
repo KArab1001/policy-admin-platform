@@ -1,7 +1,7 @@
 import { Ask } from "@/components/ask";
 import { Seen } from "@/components/seen";
 import { blockedIn } from "@/lib/market";
-import { COVERS, STATES, TRADES, type CoverKey } from "@/lib/quote";
+import { STATES, TRADES, allowed } from "@/lib/quote";
 import { liveList } from "@/lib/prices";
 import { ensureSample } from "@/lib/sales";
 import { today } from "@/lib/services";
@@ -11,5 +11,5 @@ export default async function GetStarted({ searchParams }: { searchParams: Promi
   await ensureSample();
   const { trade = "", need = "" } = await searchParams, states = Object.keys(STATES);
   const blocked = Object.fromEntries(await Promise.all(states.map(async (s) => [s, await blockedIn(s)] as const)));
-  return <><Seen /><Ask trade={TRADES.includes(trade) ? trade : ""} need={(COVERS as readonly string[]).includes(need) ? (need as CoverKey) : undefined} list={await liveList()} today={today()} blocked={blocked} /></>;
+  return <><Seen /><Ask trade={TRADES.includes(trade) ? trade : ""} need={allowed(String(need).split(","))} list={await liveList()} today={today()} blocked={blocked} /></>;
 }
