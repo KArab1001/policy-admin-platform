@@ -17,9 +17,9 @@ const NEW: Client = { id: "", business: "", owner: "", email: "", trade: "", str
 const Why = ({ children }: { children: React.ReactNode }) => <small>{children}</small>;
 
 /** Business, coverage, limits, term, then the quote. No price is shown until everything that sets it has been answered. A broker starts with the client. */
-export function Ask({ trade: first, need, today, blocked, list, client }: { client?: ForClient; list: { version: number; rates: Rates }; trade: string; need?: CoverKey; today: string; blocked: Record<string, CoverKey[]> }) {
+export function Ask({ trade: first, need, today, blocked, list, client }: { client?: ForClient; list: { version: number; rates: Rates }; trade: string; need: CoverKey[]; today: string; blocked: Record<string, CoverKey[]> }) {
   const forClient = Boolean(client), KEEP = client ? "corgi-client-quote" : "corgi-quote", picked = client?.clients.find((c) => c.id === client.chosen);
-  const start = need ? [need] : [];
+  const start = need;
   const [who, setWho] = useState<Client>(picked ?? NEW), [adding, setAdding] = useState(Boolean(client) && !picked);
   const [trade, setTrade] = useState(picked?.trade ?? first), [step, setStep] = useState(first ? 1 : 0), [told, setTold] = useState("");
   const [a, setA] = useState<Answers>({ state: picked?.state, vehicleName: "", start: today, covers: start });
